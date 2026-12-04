@@ -1,0 +1,90 @@
+{#
+    WHERE A PUBLISHED EPISODE LANDS.
+
+    The subject of this page is the FEED ADDRESS. It is the one thing a
+    podcaster needs out of a publishing system and cannot work out for
+    themselves, and handing it over is most of what makes this feel like a
+    podcast host rather than a database with a form on it.
+
+    Everything else here is a link to somewhere the episode now is, in the
+    order somebody would check them: the episode's own page (does it play?),
+    the downloads page (is it listed?), the feed (is it in it?).
+
+    A page and not a flash message, because a flash message is gone on the
+    next click and this address is going to be pasted somewhere else.
+#}
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set breadcrumb %}
+        <a href="{{ path('admin_programmes') }}">Programmes</a> /
+        <a href="{{ path('admin_programme_edit', {id: show.id}) }}">{{ show.title }}</a>
+    {% endset %}
+
+    {% set actions %}
+        <a class="ad-button ad-button--primary" href="{{ path('admin_podcast_add') }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} Add another episode
+        </a>
+    {% endset %}
+
+    {{ ui.header(
+        '"' ~ episode.title ~ '" is published',
+        'It has its own page, it is on the downloads page, and it is in the feed.',
+        breadcrumb,
+        actions
+    ) }}
+
+    <div class="ad-feed">
+        <label class="ad-feed__label" for="feed-url">
+            {{ gelicon('basics', 'rss', 'gel-icon gel-icon--text') }}
+            Your podcast feed
+        </label>
+        <input class="ad-feed__url" id="feed-url" type="text" readonly
+               value="{{ feed_url }}"
+               aria-describedby="feed-url-note">
+        <p class="ad-feed__note" id="feed-url-note">
+            This is the address to give Apple Podcasts, Spotify or any other directory. It is the
+            feed for {{ show.title }} and it does not change when you add episodes - submit it
+            once.
+        </p>
+    </div>
+
+    <h2>Check it</h2>
+    <ul class="ad-list">
+        <li>
+            <a href="{{ episode_url }}">The episode's page</a> - the player there is the audio
+            you just uploaded.
+        </li>
+        <li>
+            <a href="{{ downloads_url }}">{{ show.title }}: downloads</a> - every episode with a
+            file, which is what the feed is built from.
+        </li>
+        <li>
+            <a href="{{ feed_url }}">The feed itself</a> - XML. Each episode is an
+            <code class="ad-pid">&lt;item&gt;</code> with an
+            <code class="ad-pid">&lt;enclosure&gt;</code> pointing at its audio.
+        </li>
+    </ul>
+
+    <h2>Change it</h2>
+    <ul class="ad-list">
+        {% if episode_edit_url %}
+            <li>
+                <a href="{{ episode_edit_url }}">Edit this episode's page</a> - its title and
+                description, where a reader sees them.
+            </li>
+        {% endif %}
+        {% if show_edit_url %}
+            <li>
+                <a href="{{ show_edit_url }}">Edit {{ show.title }}</a> - the show's name,
+                description and picture. The picture is the artwork a podcast app shows.
+            </li>
+        {% endif %}
+        <li>
+            <a href="{{ path('admin_programme_edit', {id: show.id}) }}">All of the show's
+            settings</a> - including how often the feed says you publish, and how many episodes
+            it carries.
+        </li>
+    </ul>
+{% endblock %}

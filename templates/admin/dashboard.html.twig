@@ -3,7 +3,15 @@
 
 {% block body %}
     {% set actions %}
-        <a class="ad-button ad-button--primary" href="{{ path('admin_programme_new', {type: 'brand'}) }}">
+        {#- THE PRIMARY ACTION ON THE FRONT OF THE ADMIN, because principle 8
+            says the simplest real user has one show and an audio file. It is
+            the only button here that finishes a job: everything else creates
+            a row and leaves the person with more to do. See
+            App\Admin\Catalogue\PodcastQuickAdd. -#}
+        <a class="ad-button ad-button--primary" href="{{ path('admin_podcast_add') }}">
+            {{ gelicon('basics', 'podcast', 'gel-icon gel-icon--text') }} Add a podcast episode
+        </a>
+        <a class="ad-button" href="{{ path('admin_programme_new', {type: 'brand'}) }}">
             {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New brand
         </a>
         {#- NEW EPISODE, not "new broadcast". A podcaster does not broadcast

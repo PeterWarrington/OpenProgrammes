@@ -105,6 +105,33 @@ class DefaultChannel
     }
 
     /**
+     * The master brand to use when something may already have one.
+     *
+     * A quick-add that hangs an episode off an existing show wants to keep
+     * that show's channel rather than move it onto the default - but it
+     * still needs the playspace guarantee, because a show created before
+     * this resolver existed, or imported, may be attributed to a channel
+     * that cannot play audio. So the preference is honoured and then
+     * CHECKED, by the same check `masterBrand()` applies to its own answer;
+     * with nothing preferred this is `masterBrand()`.
+     *
+     * One method rather than a call site that reads the flag itself: the
+     * whole reason this class exists is that four call sites with four
+     * answers drift apart.
+     *
+     * @throws RuntimeException when there is nothing preferred and the
+     *                          catalogue has no channels at all
+     */
+    public function masterBrandFor(?MasterBrand $preferred): MasterBrand
+    {
+        if ($preferred !== null) {
+            return $this->playable($preferred);
+        }
+
+        return $this->masterBrand();
+    }
+
+    /**
      * The service a broadcast gets when nobody said which channel.
      *
      * A podcast has no broadcasts, so this is only reached by the parts of

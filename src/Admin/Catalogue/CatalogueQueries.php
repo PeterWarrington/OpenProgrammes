@@ -110,6 +110,30 @@ class CatalogueQueries
     }
 
     /**
+     * The shows that are offered as podcasts and can hold an episode.
+     *
+     * A brand or a series with `is_podcastable` set. NOT a collection: a
+     * collection is podcastable and has a feed, but it is a Group, so an
+     * episode cannot be its child (its contents are `membership`) - and this
+     * list exists to answer "which show does this new episode go into".
+     *
+     * Ordered so that the first row is the one a single-show install has, and
+     * `episodes` is there so the quick-add screen can say what is already in
+     * each one rather than showing a bare list of titles.
+     *
+     * @return array[] each: id, pid, type, title, episodes
+     */
+    public function podcastShows(): array
+    {
+        return $this->connection->fetchAll(
+            'SELECT id, pid, type, title, aggregated_episodes_count AS episodes'
+            . ' FROM core_entity'
+            . " WHERE is_podcastable = 1 AND type IN ('brand', 'series')"
+            . ' ORDER BY title ASC, id ASC'
+        );
+    }
+
+    /**
      * Options for a "parent" select: everything that can contain the type
      * being edited, minus the entity itself and its own descendants (which
      * would make a cycle).
@@ -196,6 +220,12 @@ class CatalogueQueries
      * author works inside one programme for an afternoon and should not have
      * to type its name every time.
      *
+     * `$podcastableOnly` narrows the result to rows with `is_podcastable`
+     * set, which is the one picker job - choosing which show a new podcast
+     * episode goes into - whose allow-list is not expressible as a type
+     * list. It is a scope, and like every other scope here it is decided by
+     * the server and never passed in by the client.
+     *
      * @param string[] $types     core_entity discriminators; empty means any
      * @param int[]    $preferIds ids to float to the top, best first
      * @return array{rows: array[], total: int, limit: int, capped: bool}
@@ -205,7 +235,8 @@ class CatalogueQueries
         string $search,
         ?int $excludeSubtreeOf = null,
         int $limit = self::PICKER_LIMIT,
-        array $preferIds = []
+        array $preferIds = [],
+        bool $podcastableOnly = false
     ): array {
         $types = array_values(array_filter($types, function (string $type): bool {
             return isset(self::ENTITY_TYPES[$type]);
@@ -219,6 +250,10 @@ class CatalogueQueries
             $where[] = 'c.type IN (?)';
             $params[] = $types;
             $paramTypes[] = Connection::PARAM_STR_ARRAY;
+        }
+
+        if ($podcastableOnly) {
+            $where[] = 'c.is_podcastable = 1';
         }
 
         $search = trim($search);

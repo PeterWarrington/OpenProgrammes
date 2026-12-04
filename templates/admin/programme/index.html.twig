@@ -3,9 +3,15 @@
 
 {% block body %}
     {% set actions %}
+        {#- The same primary action as the dashboard: the one button on this
+            screen that ends with something published rather than with a row
+            and a next step. The per-type buttons keep their own labels and
+            none of them is primary any more. -#}
+        <a class="ad-button ad-button--primary" href="{{ path('admin_podcast_add') }}">
+            {{ gelicon('basics', 'podcast', 'gel-icon gel-icon--text') }} Add a podcast episode
+        </a>
         {% for key, label in creatable %}
-            <a class="ad-button{{ key == 'brand' ? ' ad-button--primary' : '' }}"
-               href="{{ path('admin_programme_new', {type: key}) }}">
+            <a class="ad-button" href="{{ path('admin_programme_new', {type: key}) }}">
                 {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} {{ label }}
             </a>
         {% endfor %}

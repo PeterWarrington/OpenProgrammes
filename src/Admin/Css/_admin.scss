@@ -1186,6 +1186,80 @@ code,
     border: 1px solid var(--theme-keyline);
 }
 
+// -- Callouts, and the feed address ------------------------------------------
+//
+// A callout is a statement the screen is making, not an error and not a flash
+// message: "this episode goes into Bramble Hill". Same surface and same left
+// keyline as .ad-flash--notice, because it is the same kind of voice; it is a
+// separate class because a flash is transient and consumed on read, and this
+// is part of the page.
+
+.ad-callout {
+    padding: $ad-unit-small + 2px $ad-unit;
+    margin-bottom: $ad-unit;
+    background-color: var(--theme-surface);
+    border-left: 0.3rem solid var(--theme-accent);
+    font-size: 0.9375rem;
+
+    p {
+        margin: 0;
+    }
+
+    p + p {
+        margin-top: 0.25rem;
+    }
+}
+
+// THE FEED ADDRESS. The one thing a podcaster takes away from this system, so
+// it gets the weight of a heading and the shape of something to be copied: a
+// full-width, selectable, monospaced field rather than a line of body copy
+// with a URL in it.
+
+.ad-feed {
+    padding: $ad-unit;
+    margin-bottom: $ad-unit;
+    background-color: var(--theme-surface);
+    border-left: 0.3rem solid var(--theme-accent);
+}
+
+.ad-feed__label {
+    display: block;
+    margin-bottom: $ad-unit-small;
+    color: var(--theme-fg);
+    font-weight: bold;
+}
+
+// `readonly` and not `disabled`: a disabled input cannot be selected, and
+// selecting it is the entire purpose.
+.ad-feed__url {
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    background-color: var(--theme-bg);
+    color: var(--theme-fg);
+    border: 1px solid var(--theme-keyline);
+    border-radius: 0;
+    font-family: var(--theme-font-stack-mono);
+    font-size: 0.9375rem;
+}
+
+.ad-feed__note {
+    margin: $ad-unit-small 0 0;
+    color: var(--theme-fg-muted);
+    font-size: 0.875rem;
+}
+
+// A short list of things that happened, or will. Bulleted, because each entry
+// is a separate claim the screen is making and a plain list reads as prose.
+.ad-list {
+    margin: 0 0 $ad-unit;
+    padding-left: $ad-unit;
+    font-size: 0.9375rem;
+
+    > li {
+        padding: 0.15rem 0;
+    }
+}
+
 // -- Utilities ---------------------------------------------------------------
 
 .ad-u-muted { color: var(--theme-fg-muted); }

@@ -123,6 +123,23 @@ class CatalogueApiController extends AdminJsonController
                     $recent
                 )));
 
+            // Which show a new podcast episode goes into. Brands and series
+            // that are OFFERED AS A PODCAST, and nothing else: picking a
+            // show that has no feed would produce an episode that is
+            // published and not in any feed, which is the exact failure the
+            // quick-add exists to remove. A collection is podcastable too
+            // and is deliberately absent - it is a Group, so an episode
+            // cannot be its child.
+            case 'podcast-show':
+                return $this->json($this->entityAnswer($catalogue->searchCoreEntities(
+                    ['brand', 'series'],
+                    $query,
+                    null,
+                    CatalogueQueries::PICKER_LIMIT,
+                    $recent,
+                    true
+                )));
+
             // A clip, for the clip reference on a content block.
             case 'clip':
                 return $this->json($this->entityAnswer($catalogue->searchCoreEntities(

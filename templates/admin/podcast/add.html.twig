@@ -1,0 +1,73 @@
+{#
+    ADD A PODCAST EPISODE.
+
+    Three fields. The show is only asked about when there is a question to ask
+    - see App\Admin\Controller\PodcastController - so on a one-show install
+    this page is a title, a file and a description, and it says which show it
+    is going into rather than saying nothing.
+
+    No mention anywhere on it of a version, a position, a pid, a media type,
+    an availability window or a channel. Every one of those is set, and none
+    of them is a question a podcaster has an answer to.
+#}
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {{ ui.header(
+        'Add a podcast episode',
+        'A title, the audio and a description. This publishes the episode, puts it on the
+         downloads page and carries it in your RSS feed.',
+        null,
+        null
+    ) }}
+
+    {% if sole_show %}
+        {#- THE SHOW IS ASSUMED, AND SAID. One podcast means no question, but
+            silence would leave somebody wondering where the episode went. -#}
+        <div class="ad-callout">
+            <p>
+                This goes into
+                <strong>{% if sole_show_edit %}<a href="{{ sole_show_edit }}">{{ sole_show.title }}</a>{% else %}{{ sole_show.title }}{% endif %}</strong>,
+                which has
+                {{ sole_show.episodes == 1 ? '1 episode' : sole_show.episodes ~ ' episodes' }}
+                in it.
+            </p>
+            {% if sole_show_feed %}
+                <p class="ad-u-muted">
+                    Its feed is <code class="ad-pid">{{ sole_show_feed }}</code>
+                </p>
+            {% endif %}
+        </div>
+    {% elseif shows is empty %}
+        <div class="ad-callout">
+            <p>
+                There is no podcast on this site yet, so this creates one. You only answer this
+                once - after that, adding an episode is a title and a file.
+            </p>
+        </div>
+    {% endif %}
+
+    {% embed 'admin/_form.html.twig' with {form: form, action: action, enctype: 'multipart/form-data'} %}
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'podcast', 'gel-icon gel-icon--text') }} Publish episode
+            </button>
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_dashboard') }}">Cancel</a>
+        {% endblock %}
+    {% endembed %}
+
+    {#- WHAT HAPPENS, in the author's terms. Not a list of rows written: a
+        list of places the episode will be, which is what somebody about to
+        press the button wants to know and what they will check afterwards. -#}
+    <h2>What this does</h2>
+    <ul class="ad-list">
+        <li>Publishes the episode with its own page, which plays the audio.</li>
+        <li>Adds it to the show's downloads page.</li>
+        <li>Adds it to the RSS feed, with the file attached, so podcast apps pick it up.</li>
+        <li>Tells you the feed address to paste into Apple Podcasts and the rest.</li>
+    </ul>
+    <p class="ad-u-muted">
+        Large files take a while to upload. Nothing is published until the upload finishes.
+    </p>
+{% endblock %}

@@ -66,6 +66,36 @@ admin_maintenance_rebuild:
     defaults: { _controller: App\Admin\Controller\MaintenanceController::rebuild }
     methods: [POST]
 
+# -- The podcast quick-add ---------------------------------------------------
+#
+# The headline journey, and the one route on this list that is a JOB rather
+# than a table: a title, an audio file and a description become a show (if
+# there is none), an episode, a version, an uploaded file, every availability
+# flag and a line in the RSS feed. See
+# App\Admin\Catalogue\PodcastQuickAdd for the sequence and why it is a
+# shortcut through the existing services rather than a second writer.
+#
+# Declared BEFORE the programme routes only for readability - it is the
+# primary action on two screens and this file is read top to bottom. There is
+# no collision to avoid: `/admin/podcast` is its own segment.
+#
+# `{id}` on `published` is the EPISODE's database id, like every other admin
+# `{id}`. The page it renders is about the SHOW's pid, because the feed
+# belongs to the top-level programme - admin screens are keyed by id and
+# public addresses by pid, and the controller resolves one to the other
+# rather than assuming they travel together.
+
+admin_podcast_add:
+    path: /admin/podcast
+    defaults: { _controller: App\Admin\Controller\PodcastController::add }
+    methods: [GET, POST]
+
+admin_podcast_published:
+    path: /admin/podcast/{id}/published
+    defaults: { _controller: App\Admin\Controller\PodcastController::published }
+    requirements: { id: '\d+' }
+    methods: [GET]
+
 # -- Programmes: brand, series, episode, clip, gallery, collection ------------
 
 admin_programmes:

@@ -131,6 +131,7 @@ class Field
      */
     public const PICKER_JOBS = [
         'parent',
+        'podcast-show',
         'promotion-target',
         'picture',
         'clip',
