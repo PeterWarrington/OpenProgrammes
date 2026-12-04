@@ -1,3 +1,17 @@
+# Doctrine's three caches, which are only worth enabling once the metadata and
+# DQL are stable - i.e. in prod, where auto_generate_proxy_classes is off too.
+#
+# These are deliberately *local* caches, not the shared Redis one that
+# cache.programmes uses. Metadata and parsed DQL are derived from code, so each
+# container can hold its own copy and a deploy invalidates them by clearing the
+# cache directory; and they are read on nearly every request, so a network hop
+# would cost more than it saves.
+#   - system cache (metadata + query/DQL): cache.adapter.system, i.e. APCu when
+#     the extension is loaded, falling back to php-files in var/cache.
+#   - result cache: cache.adapter.filesystem, under var/cache. Result sets are
+#     too big for a sensibly sized APCu segment.
+# Both therefore need var/ to be writable by the php-fpm user, and both are
+# emptied by `bin/console cache:clear --env=prod`.
 doctrine:
     orm:
         metadata_cache_driver:
@@ -11,6 +25,8 @@ doctrine:
             id: doctrine.result_cache_provider
 
 services:
+    # Doctrine 2.6 wants its own Doctrine\Common\Cache interface, so the PSR-6
+    # pools are wrapped rather than injected directly.
     doctrine.result_cache_provider:
         class: Symfony\Component\Cache\DoctrineProvider
         public: false
@@ -26,6 +42,6 @@ framework:
     cache:
         pools:
             doctrine.result_cache_pool:
-                adapter: cache.app
+                adapter: cache.adapter.filesystem
             doctrine.system_cache_pool:
-                adapter: cache.system
+                adapter: cache.adapter.system

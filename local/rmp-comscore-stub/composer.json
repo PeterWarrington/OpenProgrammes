@@ -1,0 +1,9 @@
+{
+    "name": "bbc-rmp/comscore",
+    "description": "LOCAL DEV STUB standing in for the private bbc/rmp-comscore package. Not for deployment.",
+    "version": "1.1.0",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": { "RMP\\Comscore\\": "src/" }
+    }
+}

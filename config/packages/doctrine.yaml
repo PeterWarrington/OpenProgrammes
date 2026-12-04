@@ -28,6 +28,15 @@ doctrine:
                         dir: '%kernel.project_dir%/vendor/bbc/programmes-pages-service/src/Data/ProgrammesDb/Entity'
                         is_bundle: false
                         prefix: BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity
+                    # The one app-owned table in ProgrammesDB: uploaded media
+                    # files. src/ is not a bundle, so auto_mapping does not
+                    # find it and it has to be named here. The table itself
+                    # arrives by migration - see App\Media\Entity\Media.
+                    Media:
+                        type: annotation
+                        dir: '%kernel.project_dir%/src/Media/Entity'
+                        is_bundle: false
+                        prefix: App\Media\Entity
                 filters:
                     embargoed_filter:
                         class: BBC\ProgrammesPagesService\Data\ProgrammesDb\Filter\EmbargoedFilter

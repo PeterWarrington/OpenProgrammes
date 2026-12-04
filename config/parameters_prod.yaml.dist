@@ -26,3 +26,15 @@ parameters:
     receng_video_key: $receng_video_key
     receng_audio_key: $receng_audio_key
 
+    # Brand identity. Defaults rather than deploy-time placeholders: the name
+    # is configuration with a default, not a required variable. Override per
+    # environment if the deployment is for a different broadcaster.
+    brand_name: 'OpenProgrammes'
+    brand_short_name: 'OpenProgrammes'
+    # EMPTY BY DEFAULT, and empty means the element is not rendered at all.
+    # A default that appears on a public page is a default a visitor reads, and
+    # "change this in parameters.yaml" is not addressed to them.
+    brand_tagline: ''
+    # Empty means the brand name in the footer is text rather than a link.
+    # '#' was a link that went nowhere.
+    brand_url: ''

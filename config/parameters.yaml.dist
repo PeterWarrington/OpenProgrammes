@@ -2,7 +2,7 @@
 # Set parameters here that may be different on each deployment target of the app, e.g. development, staging, production.
 # http://symfony.com/doc/current/best_practices/configuration.html#infrastructure-related-configuration
 parameters:
-    database_host:     127.0.0.1
+    database_host:     db
     database_port:     3306
     database_name:     programmesdb
     database_user:     developer
@@ -24,3 +24,65 @@ parameters:
     fixture_secure_key: developer
     receng_video_key: 'videokey'
     receng_audio_key: 'audiokey'
+
+    # ------------------------------------------------------------------------
+    # Brand identity
+    #
+    # The broadcaster's name is configuration, never code. Nothing in src/,
+    # templates/, the stylesheets, a class name, a service id, a table name or
+    # a migration may contain it - these four values are the only place it
+    # appears, and they are what is edited when this is deployed for someone
+    # else. They reach templates as the Twig globals brand_name,
+    # brand_short_name, brand_tagline and brand_url (config/packages/twig.yaml)
+    # and reach the page chrome through App\Branding\SiteChrome.
+    # ------------------------------------------------------------------------
+    brand_name: 'OpenProgrammes'
+    brand_short_name: 'OpenProgrammes'
+    # EMPTY BY DEFAULT, and empty means the element is not rendered at all.
+    # A default that appears on a public page is a default a visitor reads, and
+    # "change this in parameters.yaml" is not addressed to them.
+    brand_tagline: ''
+    # Empty means the brand name in the footer is text rather than a link.
+    # '#' was a link that went nowhere.
+    brand_url: ''
+
+    # ------------------------------------------------------------------------
+    # Admin
+    #
+    # The publishing system at /admin. One account, and its password lives
+    # here as a hash and NOWHERE ELSE - not in code, not in a fixture, not in
+    # a migration.
+    #
+    # There is deliberately no default. An empty hash means no administrator
+    # has been configured, and then every /admin request is refused with 503
+    # and an explanation; it does NOT mean admin is open. Shipping a working
+    # default password in a repository intended for publication would be
+    # shipping a back door.
+    #
+    # Generate the hash with:
+    #
+    #     docker-compose exec -u www-data php bin/console admin:password
+    #
+    # which asks for the password without echo and prints the line to paste
+    # below. `admin_username` is the name that goes with it.
+    #
+    # See App\Admin\Security\AdminAuthenticator for how it is checked, and why
+    # this is a hand-written credential rather than a Symfony firewall.
+    # ------------------------------------------------------------------------
+    admin_username: 'admin'
+    admin_password_hash: ''
+
+    # ------------------------------------------------------------------------
+    # The default channel
+    #
+    # A broadcaster's schema insists that a programme belongs to a channel; a
+    # podcaster has no opinion about which. This names the master brand (and
+    # service) that anything created without a channel belongs to, by its
+    # `mid`/`sid`.
+    #
+    # Empty means "work it out": App\Admin\Catalogue\DefaultChannel looks for
+    # `podcasts`, which the seed creates for exactly this, and falls back to
+    # any channel that can play audio. Set it to a mid of your own if you run
+    # channels and want a different default.
+    # ------------------------------------------------------------------------
+    default_channel: ''

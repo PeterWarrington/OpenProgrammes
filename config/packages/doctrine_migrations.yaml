@@ -1,0 +1,17 @@
+# Schema management for ProgrammesDB.
+#
+# The entities this app maps live in the vendor package
+# (bbc/programmes-pages-service), so they cannot be edited to add columns or
+# tables. Migrations are therefore the only place project-specific schema can
+# live, and are the supported way to build the database - prefer them over
+# `doctrine:schema:create`, which only ever reproduces the vendor entities.
+#
+# Migrations sit in /migrations rather than under src/, because src/ is
+# psr-4-mapped to App\ and these classes are in the DoctrineMigrations
+# namespace. doctrine/migrations 1.x loads them by including the files in
+# dir_name, so they need no composer autoload entry.
+doctrine_migrations:
+    dir_name: '%kernel.project_dir%/migrations'
+    namespace: DoctrineMigrations
+    table_name: migration_versions
+    name: Application Migrations

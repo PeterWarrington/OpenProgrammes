@@ -1,5 +1,13 @@
 framework:
     assets:
+        # Prod serves the *revved* build: `yarn run gulp-ci` (gulp distribution)
+        # fingerprints every file under web/assets and deletes the unrevved
+        # original, so the manifest is the only way to resolve a name.
+        # `yarn run gulp` does NOT write this file, and prod will not boot
+        # without it - use gulp-ci for anything running in prod.
         json_manifest_path: '%kernel.project_dir%/web/assets/rev-manifest.json'
-        base_path: ~
-        base_url: ['https://programmes.files.bbci.co.uk/programmes-frontend']
+        # Assets are served off the same origin as the pages, by nginx out of
+        # web/assets (upstream this was an absolute CDN base_url with the
+        # assets directory as its document root, hence base_path: ~). Keeping
+        # base_path means manifest keys stay relative - 'css/ds2013.css'.
+        base_path: 'assets'

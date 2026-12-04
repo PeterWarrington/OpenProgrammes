@@ -1,12 +1,9 @@
+# Prod only tightens the timeouts; the client itself is configured in
+# config/packages/csa_guzzle.yaml. It deliberately presents no client
+# certificate - see the comment there.
 csa_guzzle:
     clients:
         default:
-            alias: 'GuzzleHttp\ClientInterface'
             config:
-                headers:
-                    user-agent: 'bbc.co.uk-programmes/%cosmos_component_release% (%cosmos_environment%)'
-                cert: '/etc/pki/tls/certs/client.crt'
-                ssl_key: '/etc/pki/tls/private/client.key'
-                verify: true
                 timeout: 20
                 connect_timeout: 5

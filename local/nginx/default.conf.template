@@ -1,0 +1,126 @@
+# Rendered by the nginx image's envsubst entrypoint: ${APP_ENV} and
+# ${PHP_FPM_ADDR} come from the environment of the web container (see
+# docker-compose.yml). NGINX_ENVSUBST_FILTER is set there too, so nginx's own
+# $variables are left alone.
+
+server {
+    listen 80 default_server;
+    server_name _;
+
+    root /app/web;
+    index index.php;
+
+    # The app streams some large pages; don't buffer them to disk.
+    #
+    # The body limit has to clear an uploaded media file, so it is paired with
+    # the `app.media.max_upload_bytes` parameter in config/services.yaml (2 GiB)
+    # and with upload_max_filesize/post_max_size in local/php/php.ini. nginx
+    # rejects an over-large body with 413 before PHP sees it, so the
+    # application's own limit - which has a legible error message - only gets a
+    # say if this is the larger of the two.
+    client_max_body_size 2048m;
+    sendfile on;
+    tcp_nopush on;
+
+    # Trailing-slash canonicalisation: /programmes/ -> /programmes.
+    #
+    # Every route in this application is declared without a trailing slash, and
+    # Symfony 3.4 cannot fix the mismatch itself: RedirectableUrlMatcher only
+    # ever ADDS a slash (it retries the path with one appended) and bails out
+    # when the path already ends in one. So the compiled matcher extends it and
+    # still 404s on /programmes/. Upstream had Varnish in front doing this
+    # normalisation; this restores it.
+    #
+    # "/" itself cannot match: the capture needs at least one character before
+    # the final slash. The query string is carried over, nginx appending it to a
+    # replacement that has none of its own.
+    #
+    # 301 rather than 308: a permanent redirect is the right canonical signal
+    # and is cacheable, and nothing here POSTs to a trailing-slash URL (which a
+    # 301 would turn into a GET), because every link the application generates
+    # is already slash-less.
+    # Relative Location headers. nginx listens on 80 inside the container and
+    # the port mapping makes it :8000 outside, so an absolute redirect would
+    # send a browser to http://localhost/programmes and lose the port
+    # (port_in_redirect cannot help: nginx genuinely believes it is on 80).
+    # A relative Location is resolved by the client against the origin it
+    # actually used, which is correct behind any port mapping or proxy.
+    absolute_redirect off;
+
+    rewrite ^(/.+)/$ $1 permanent;
+
+    # Revved assets: `yarn run gulp-ci` fingerprints the content into the
+    # filename and deletes the unrevved original, so a given URL can never
+    # change. Cache it for a year and stop logging it.
+    location /assets/ {
+        try_files $uri =404;
+        # One Cache-Control, set here rather than with `expires`, which would
+        # emit a second (max-age-only) copy of the header alongside this one.
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        access_log off;
+        # Source maps are built but are not something to advertise.
+        location ~ \.map$ { return 404; }
+    }
+
+    # Uploaded media, handed over by the application.
+    #
+    # Files live in var/media, OUTSIDE the web root, and are only ever reached
+    # through App\Controller\Media\MediaController (or ImageController), which
+    # authorises the request and then names the file here with
+    # `X-Accel-Redirect: /_media/<path>`. `internal` means this location can be
+    # reached only by such a handoff and never by a client asking for
+    # /_media/... directly, so the controller stays the only door - while nginx
+    # still does the sending, which is what gives <video> seeking real HTTP
+    # Range support (206 + Content-Range) instead of streaming a 2GB file
+    # through php-fpm. See App\Media\MediaResponder.
+    #
+    # The prefix must match the `app.media.x_accel_prefix` parameter, and the
+    # alias the `app.media.storage_path` one, both in config/services.yaml.
+    location /_media/ {
+        internal;
+        alias /app/var/media/;
+        access_log off;
+        # Content-Type, Cache-Control and Content-Disposition from the
+        # controller's response survive the handoff, so they are not repeated
+        # here. An arbitrary X-* header does not survive it - nginx starts a
+        # fresh internal request - so the one that matters for a file served
+        # inline has to be set here instead.
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    location = /favicon.ico { try_files $uri =404; access_log off; expires 1d; }
+    location = /robots.txt  { try_files $uri =404; access_log off; }
+
+    # Everything else is the application. No directory listings, no PHP
+    # discovery: there is exactly one front controller.
+    location / {
+        try_files $uri /index.php$is_args$args;
+    }
+
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_pass ${PHP_FPM_ADDR};
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_param DOCUMENT_ROOT $document_root;
+
+        # web/index.php reads $_SERVER['APP_ENV'] and $_SERVER['REQUEST_SCHEME']
+        # directly; neither is in the stock fastcgi_params on every nginx build.
+        fastcgi_param APP_ENV ${APP_ENV};
+        fastcgi_param REQUEST_SCHEME $scheme;
+
+        # Styleguide and schedule pages generate large responses and a cold
+        # cache compiles templates on demand.
+        fastcgi_buffer_size 32k;
+        fastcgi_buffers 32 32k;
+        fastcgi_read_timeout 120s;
+
+        internal;
+    }
+
+    # web/app_dev.php is a symlink to index.php kept for upstream URL
+    # compatibility; it is not an entry point here, and nor is anything else.
+    location ~ \.php$ { return 404; }
+
+    # Never serve the dotfiles that sit in the project root.
+    location ~ /\. { return 404; }
+}

@@ -1,6 +1,12 @@
 # Full configuration reference: https://github.com/csarrazi/CsaGuzzleBundle/blob/2.x/src/Resources/doc/configuration_reference.md#configuration-reference
 # Available client config options: http://docs.guzzlephp.org/en/latest/quickstart.html#creating-a-client
 # and http://docs.guzzlephp.org/en/latest/request-options.html
+#
+# This client used to carry a `cert`/`ssl_key` pair, because every API it was
+# handed to sat behind a mutually-authenticated BBC endpoint. All of those
+# clients are now no-ops (see the "External Apis" block in config/services.yaml),
+# so there is no certificate to present and nothing left that needs one. If a
+# client certificate is reintroduced, add it per-environment rather than here.
 csa_guzzle:
     profiler: '%kernel.debug%'
     logger: true
@@ -9,9 +15,7 @@ csa_guzzle:
             alias: 'GuzzleHttp\ClientInterface'
             config:
                 headers:
-                    user-agent: 'bbc.co.uk-programmes/%cosmos_component_release% (%cosmos_environment%)'
-                cert: '/etc/pki/dev.bbc.co.uk.pem'
-                ssl_key: '/etc/pki/dev.bbc.co.uk.pem'
-                verify: false
+                    user-agent: 'programmes-frontend/%cosmos_component_release% (%cosmos_environment%)'
+                verify: true
                 timeout: 60
                 connect_timeout: 10

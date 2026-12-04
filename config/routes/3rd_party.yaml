@@ -12,11 +12,15 @@
 
 ### External Products
 
-iplayer_play:
-    path: /iplayer/episode/{pid}/{version}
-    defaults: { _controller: FrameworkBundle:Redirect:redirect, route: '', version: '' }
-    requirements: { pid: '[0-9b-df-hj-np-tv-z]{8,15}', version: 'hd|ad|sign' }
-    schemes: [https]
+# iplayer_play and playspace_play are gone: playing a programme item is no
+# longer a link off this site. Media is an uploaded file served by
+# App\Controller\Media\MediaController and played by an <audio>/<video>
+# element on the item's own page - see App\DsShared\Helpers\StreamableHelper,
+# which is where the decision used to be made.
+#
+# podcast_download, podcast_download_low and podcast_download_rss went the same
+# way: downloads come from media_download and the feed from
+# programme_episode_downloads_rss, both in config/routes.yaml.
 
 iplayer_episodes:
     path: /iplayer/episodes/{pid}
@@ -50,11 +54,6 @@ playspace_live:
     defaults: { _controller: FrameworkBundle:Redirect:redirect, route: '' }
     requirements: { sid: '[0-9a-z_]{1,}' }
 
-playspace_play:
-    path: /radio/play/{pid}
-    defaults: { _controller: FrameworkBundle:Redirect:redirect, route: '' }
-    requirements: { pid: '[0-9b-df-hj-np-tv-z]{8,15}' }
-
 music_artist:
     path: /music/artists/{mbid}
     defaults: { _controller: FrameworkBundle:Redirect:redirect, route: '' }
@@ -69,7 +68,6 @@ my_tracks:
 atoz_list_all:
     path: /programmes/a-z/all
     defaults: { _controller: FrameworkBundle:Redirect:redirect, route: '' }
-    schemes: [https]
 
 categories_show:
     path: /programmes/{categoryType}/{urlKeyHierarchy}
@@ -106,7 +104,6 @@ programme_broadcasts:
     path: /programmes/{pid}/broadcasts
     defaults: { _controller: FrameworkBundle:Redirect:redirect, route: '' }
     requirements: { pid: '[0-9b-df-hj-np-tv-z]{8,15}' }
-    schemes: [https]
 
 topics:
     path: /programmes/topics
@@ -118,30 +115,9 @@ topics_topic:
     defaults: { _controller: FrameworkBundle:Redirect:redirect, route: '' }
     schemes: [http]
 
-podcast_download:
-    path: /mediaselector/6/redir/version/2.0/mediaset/audio-nondrm-download/proto/https/vpid/{pid}.mp3
-    host: 'open.live.bbc.co.uk'
-    defaults: { _controller: FrameworkBundle:Redirect:redirect, route: '' }
-    schemes: [https]
-
-podcast_download_low:
-    path: /mediaselector/6/redir/version/2.0/mediaset/audio-nondrm-download-low/proto/https/vpid/{pid}.mp3
-    host: 'open.live.bbc.co.uk'
-    defaults: { _controller: FrameworkBundle:Redirect:redirect, route: '' }
-    schemes: [https]
-
-
 podcast_other_podcasts:
     path: /radio/categories/redirect
     defaults: { _controller: FrameworkBundle:Redirect:redirect, route: '' }
-    schemes: [https]
-
-podcast_download_rss:
-    path: /{pid}.rss
-    host: 'podcasts.files.bbci.co.uk'
-    defaults: { _controller: FrameworkBundle:Redirect:redirect, route: '' }
-    requirements: { pid: '[0-9b-df-hj-np-tv-z]{8,15}' }
-
     schemes: [https]
 
 food_recipes:

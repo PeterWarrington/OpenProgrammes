@@ -1,0 +1,36 @@
+# =============================================================================
+# Admin: the publishing system at /admin.
+#
+# The only framework configuration Admin needs is a session. The application
+# had none - every public page is anonymous and cacheable, and nothing asked
+# for one - but Admin needs somewhere to keep "you are logged in", the CSRF
+# token for its forms and the flash messages that report what a save did.
+#
+# Enabling it here rather than in config/packages/framework.yaml keeps the
+# whole of Admin's configuration in one file that can be deleted with it.
+#
+# Sessions are LAZY: Symfony only sends a cookie once something touches the
+# session, and nothing on a public page does (App\Admin\Security\
+# AdminAuthenticator checks for the cookie before reading the session, so even
+# the /admin firewall does not start one for an anonymous request). The public
+# site stays cacheable; see AdminFirewallSubscriber::preventCaching for the
+# other half of that.
+# =============================================================================
+framework:
+    session:
+        # Native file sessions under var/cache/<env>/sessions, which is the
+        # Symfony 3.4 default and already writable by the php-fpm user (the
+        # container entrypoint makes var/ writable). No Redis, no database
+        # table: there is one administrator and one browser.
+        handler_id: ~
+        name: 'OPADMINSESS'
+        cookie_httponly: true
+        # NB there is no `cookie_samesite` here: Symfony 3.4's FrameworkBundle
+        # does not have that option (it arrived in 4.x) and setting it is a
+        # configuration error, not a no-op. `cookie_path: /admin` below is what
+        # keeps the cookie off every other request.
+        # Scoping the cookie to /admin means it is never sent with a public
+        # page request, so a cache in front of this app never sees a Cookie
+        # header on anything it is allowed to store.
+        cookie_path: /admin
+        gc_maxlifetime: 43200

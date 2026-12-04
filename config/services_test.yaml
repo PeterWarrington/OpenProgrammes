@@ -9,7 +9,12 @@ parameters:
     app.idtquiz.service.class: App\ExternalApi\IdtQuiz\IdtQuizStubService
     app.morph.service.lxpromo.class: App\ExternalApi\Morph\Service\LxPromoStubService
     app.receng.service.class: App\ExternalApi\RecEng\Service\RecEngStubService
-    app.recipe.service.class: App\ExternalApi\Recipes\Service\RecipesStubService
+    # Note the name: `app.recipe.service.class` was a typo that overrode
+    # nothing, so these tests have always run against the real RecipesService
+    # with a mocked Guzzle handler underneath it - which is what
+    # RecipesControllerTest wants. Now that the stub is the default in
+    # config/services.yaml, the real class has to be asked for here.
+    app.recipes.service.class: App\ExternalApi\Recipes\Service\RecipesService
     app.favourites.service.class: App\ExternalApi\FavouritesButton\Service\FavouritesButtonStubService
     app.tupac.service.class: App\ExternalApi\Tupac\Service\TupacStubService
     app.isite.article_service.class: App\ExternalApi\Isite\Service\ArticleFakeService
@@ -31,4 +36,9 @@ services:
     # aliases are prefixed with test. For example:
     #
     # test.App\Service\MyService: '@App\Service\MyService'
+
+    # Admin's write-side denormalisation service. Tests\App\Admin\
+    # Denormalisation\DenormaliserTest drives it directly against the test
+    # database, because what it is asserting is what the SQL did.
+    test.App\Admin\Denormalisation\Denormaliser: '@App\Admin\Denormalisation\Denormaliser'
 

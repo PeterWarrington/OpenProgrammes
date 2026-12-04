@@ -105,8 +105,7 @@ programme_suggestions:
 
 programme_episode_downloads_rss:
     path: /programmes/{pid}/episodes/downloads.rss
-    controller: App\Controller\RedirectAndCacheController::redirectAction
-    defaults: { route: podcast_download_rss, permanent: true }
+    defaults: { _controller: App\Controller\Podcast\PodcastRssController }
     requirements: { pid: '[0-9b-df-hj-np-tv-z]{8,15}' }
 
 # Podcast
@@ -139,10 +138,18 @@ programme_clips:
     defaults: { _controller: App\Controller\Clips\ListController }
     requirements: { pid: '[0-9b-df-hj-np-tv-z]{8,15}' }
 
-# SMP Playlist page
-programme_smp_playlist:
-    path: /programmes/{pid}/playlist.json
-    defaults: { _controller: App\Controller\SmpPlaylist\SmpPlaylistController }
+# EVERY PROGRAMME ON ONE CHANNEL, A TO Z.
+#
+# Linked from the front page when a channel has no schedule - which is always
+# the case for a podcast channel, since nothing is broadcast on one - and from
+# every schedule page. See App\Controller\AtozController.
+#
+# `/programmes/a-z/all` is a 404 placeholder in config/routes/3rd_party.yaml
+# for a page this fork never served; "all" cannot match the pid requirement
+# below, so the two do not collide.
+service_atoz:
+    path: /programmes/a-z/{pid}
+    defaults: { _controller: App\Controller\AtozController }
     requirements: { pid: '[0-9b-df-hj-np-tv-z]{8,15}' }
 
 # Schedules
@@ -185,6 +192,41 @@ schedules_on_now:
     path: /schedules/network/{networkUrlKey}/on-now
     defaults: { _controller: App\Controller\Schedules\Lazyload\OnNowController }
     requirements: { networkUrlKey: '[a-zA-Z0-9]{2,35}' }
+
+# Uploaded media
+#
+# An audio or video file, addressed by the pid of the Version it belongs to
+# (App\Media\MediaUrlGenerator). `media_file` is what an <audio>/<video>
+# element plays; `media_download` is the attachment variant a podcast
+# <enclosure> points at. Both go through App\Controller\Media\MediaController,
+# which authorises before any bytes move - the files are outside web/ and
+# nginx will not serve them directly.
+#
+# The extension is part of the path rather than guessed, so one URL identifies
+# exactly one representation and a cache can never hold it under the wrong
+# type.
+media_file:
+    path: /media/{pid}.{extension}
+    defaults: { _controller: App\Controller\Media\MediaController, download: false }
+    requirements: { pid: '[0-9b-df-hj-np-tv-z]{8,15}', extension: '[a-z0-9]{2,5}' }
+
+media_download:
+    path: /media/download/{pid}.{extension}
+    defaults: { _controller: App\Controller\Media\MediaController, download: true }
+    requirements: { pid: '[0-9b-df-hj-np-tv-z]{8,15}', extension: '[a-z0-9]{2,5}' }
+
+# Images
+#
+# The URL shape every image presenter builds (see
+# App\Branding\ImageUrlBuilder); replaces the external image-resizing service
+# the markup used to point the browser at. App\Controller\ImageController
+# serves the uploaded file for {filename}, falling back to a flat placeholder
+# at the requested aspect ratio when there is no upload for it. Recipes are
+# parsed but not applied; see that class for why.
+local_image:
+    path: /images/ic/{recipe}/{filename}
+    defaults: { _controller: App\Controller\ImageController }
+    requirements: { recipe: '\d{1,4}x(\d{1,4}|n)(_b)?', filename: '[A-Za-z0-9._-]{1,80}' }
 
 # Simple routes
 

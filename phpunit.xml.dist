@@ -10,9 +10,14 @@
     <php>
         <ini name="error_reporting" value="-1" />
         <ini name="memory_limit" value="2048M"/>
-        <env name="KERNEL_CLASS" value="App\Kernel" />
-        <env name="APP_ENV" value="test" />
-        <env name="APP_DEBUG" value="1" />
+        <!-- force="true" so these win over whatever the shell exports. The
+             application container runs with APP_ENV=prod, and without force
+             PHPUnit leaves an already-set variable alone - which booted the
+             prod kernel for every functional test and lost the test.client
+             service. The suite is always the test environment. -->
+        <env name="KERNEL_CLASS" value="App\Kernel" force="true" />
+        <env name="APP_ENV" value="test" force="true" />
+        <env name="APP_DEBUG" value="1" force="true" />
 
         <env name="SHELL_VERBOSITY" value="-1" />
         <server name="SYMFONY_DEPRECATIONS_HELPER" value="weak_vendors" />

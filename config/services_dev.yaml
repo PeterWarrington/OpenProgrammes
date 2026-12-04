@@ -1,6 +1,16 @@
+# Loaded only when APP_ENV=dev (and dev_fixture). Anything that has to hold in
+# every environment belongs in config/services.yaml - including the no-op
+# external API clients, which used to live here. See the "External Apis" block
+# there for why.
 parameters:
+    # Dev prints the metrics it would have sent to the log, rather than
+    # discarding them as the default NullMetricBackend does.
     app.metric_backend.class: App\Metrics\Backend\LogMetricBackend
 
     app.vote.accountwrapperurl: 'https://account-wrapper.test.files.bbci.co.uk/vote-wrapper.min.js'
 
+    # Cosmos dials are deployment config upstream, mounted at
+    # /etc/cosmos-dials/dials.json. There is no such mount here, so dev reads
+    # the committed defaults in ./dials.json instead. App\Cosmos\Dials treats a
+    # missing file as "no dials set", so prod is harmless without it.
     app.cosmos.dials.path: '../dials.json'

@@ -10,10 +10,25 @@ framework:
     cache:
         pools:
             cache.programmes:
-                # symfony support many adapters for different cache providers. cache.adapter.psr6 is a proxy adapter,
-                # using cache.adapter.psr6 we can use any adapter class which implements the AdapterInterface
+                # The application cache: mapped domain objects, schedules, the
+                # branding/orbit responses. Upstream this was a Redis cluster
+                # shared by every app container, reached through the
+                # cache.adapter.psr6 proxy and cache.default_redis_provider
+                # (which is still defined in config/services.yaml).
+                #
+                # There is no Redis in this deployment, and pointing
+                # App\Redis\RedisClusterFactory at a single non-cluster-mode
+                # node does not work - the factory would catch the
+                # RedisClusterException and silently degrade every request to a
+                # NullAdapter, i.e. no caching at all plus a logged error per
+                # request. cache.default_filesystem_provider caches for real,
+                # is shared by every php-fpm worker on the host, and needs
+                # nothing running. Point `provider` back at
+                # cache.default_redis_provider once there is a cluster to talk
+                # to - only that one line has to change, and the test
+                # environment swaps the same line for cache.null_provider.
                 adapter: 'cache.adapter.psr6'
-                provider: 'cache.default_redis_provider'
+                provider: 'cache.default_filesystem_provider'
                 # the only aim of default_lifetime is to prevent setting permanent keys, please don't use the default_lifetime in the code.
                 # PSR-6 consider "0" or NULL value as a way to store the key for as long as the implementation allows.
                 default_lifetime: 120

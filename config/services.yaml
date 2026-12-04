@@ -11,40 +11,138 @@ parameters:
     aws_s3_region: eu-west-1
 
     app.default_locale: 'en_GB'
-    app.orbit_client.class: BBC\BrandingClient\OrbitClient
-    app.branding_client.class: BBC\BrandingClient\BrandingClient
+
+    # ------------------------------------------------------------------------
+    # Page furniture clients.
+    #
+    # Orbit (the global nav/footer) and branding (per-network colours and
+    # typography) were served by an external web service upstream. There is no
+    # such service here, so both are served locally:
+    #
+    #   branding -> App\Branding\LocalBrandingClient, which returns a real
+    #     Branding built by App\Branding\SiteChrome: the compiled br-* class
+    #     stylesheet, this site's masthead and footer, and the real palette.
+    #     It replaces BrandingStubClient, which answered with literal
+    #     <branding-head/> placeholders and a single #eeeeee body colour -
+    #     which is why every br-* class was inert and the site rendered
+    #     unstyled.
+    #
+    #   orbit -> App\Branding\LocalOrbitClient, which emits NOTHING. All page
+    #     chrome lives in branding; see the class docblock for why. It replaces
+    #     OrbitStubClient, which printed visible <orbit-head> /
+    #     <orbit-request-params> debug markup into every page.
+    #
+    # These are the permanent defaults for every environment, not a dev
+    # convenience.
+    # ------------------------------------------------------------------------
+    # ------------------------------------------------------------------------
+    # Uploaded media
+    #
+    # Where uploaded audio, video and images are stored, and how they are sent.
+    #
+    # The store is deliberately OUTSIDE web/: nothing serves it statically, so
+    # every byte leaves through a controller that can authorise the request
+    # first (App\Controller\Media\MediaController,
+    # App\Controller\ImageController). var/ is the right parent because the
+    # container entrypoint already makes it writable by the php-fpm user and
+    # `cache:clear` only touches var/cache - but this is a path, so point it at
+    # a mounted volume for a real deployment.
+    #
+    # x_accel_prefix is the `internal;` nginx location that re-serves a stored
+    # file once a controller has named it in X-Accel-Redirect; it must match
+    # local/nginx/default.conf.template. Setting it to '' makes every media
+    # response go through PHP instead, which is slower but needs no web-server
+    # cooperation. See App\Media\MediaResponder.
+    # ------------------------------------------------------------------------
+    app.media.storage_path: '%kernel.project_dir%/var/media'
+    app.media.x_accel_prefix: '/_media'
+    app.media.max_upload_bytes: 2147483648
+
+    app.orbit_client.class: App\Branding\LocalOrbitClient
+    app.branding_client.class: App\Branding\LocalBrandingClient
+
     app.morph_client.class: BBC\ProgrammesMorphLibrary\MorphClient
     app.metric_cache.class: App\Metrics\Cache\MetricCacheApcu
-    app.metric_backend.class: App\Metrics\Backend\CloudWatchMetricBackend
+
+    # There is no metrics sink in this deployment. CloudWatchMetricBackend (the
+    # upstream default) calls PutMetricData from kernel.terminate on every
+    # request, so with no AWS credentials present each request would pay the
+    # SDK's credential-provider timeouts and then throw out of terminate().
+    # Discard the metrics instead; services_dev.yaml logs them rather than
+    # dropping them. Point this at a real backend when there is one.
+    app.metric_backend.class: App\Metrics\Backend\NullMetricBackend
     frontend.aws.http_timeout: 15
     frontend.aws.http_connect_timeout: 5
 
+    # ------------------------------------------------------------------------
     # External Apis
+    #
+    # Every one of these `*.class` parameters names a no-op implementation
+    # (`...StubService` / `...FakeService`), and every one of them is a
+    # permanent local default rather than a dev-time swap. The real services
+    # they replace live behind BBC-internal or certificate-protected endpoints
+    # that no longer exist for this app: there is nothing to point them at, so
+    # the no-ops are the production wiring too.
+    #
+    # Each stub answers like a service with nothing to say - an empty result
+    # set, not an error - so the pages that render them come out without those
+    # panels instead of 500ing. Nothing here opens a socket, which is why the
+    # `*.baseurl` parameters below are inert; they are kept because they are
+    # the constructor argument the service classes declare, and because
+    # anything that replaces a stub will want somewhere to point.
+    #
+    # These must not move to config/services_dev.yaml. Symfony only loads
+    # services_<env>.yaml for the running environment, so a dev-only override
+    # would leave prod instantiating the real clients.
+    # ------------------------------------------------------------------------
     app.ada.baseurl: 'https://ada.api.bbci.co.uk'
-    app.ada.class_service.class: App\ExternalApi\Ada\Service\AdaClassService
-    app.ada.programme_service.class: App\ExternalApi\Ada\Service\AdaProgrammeService
+    app.ada.class_service.class: App\ExternalApi\Ada\Service\AdaClassStubService
+    app.ada.programme_service.class: App\ExternalApi\Ada\Service\AdaProgrammeStubService
     app.electron.baseurl: 'https://api.live.bbc.co.uk/electron'
-    app.electron.service.class: App\ExternalApi\Electron\Service\ElectronService
-    app.idtquiz.service.class: App\ExternalApi\IdtQuiz\IdtQuizService
+    app.electron.service.class: App\ExternalApi\Electron\Service\ElectronStubService
+    app.idtquiz.service.class: App\ExternalApi\IdtQuiz\IdtQuizStubService
     app.favourites.baseurl: 'https://www.bbc.co.uk/modules/plugin/musicfavourite/init'
-    app.favourites.service.class: App\ExternalApi\FavouritesButton\Service\FavouritesButtonService
+    app.favourites.service.class: App\ExternalApi\FavouritesButton\Service\FavouritesButtonStubService
+    # Articles and profiles - "Pages" in Admin - are the one pair of these
+    # that is NOT a no-op any more. They are read from this application's own
+    # database by App\ExternalApi\Isite\Service\{Article,Profile}DbService,
+    # which satisfy the same promise/IsiteResult contract the four editorial
+    # controllers already consumed, so no controller, presenter or template
+    # changed. See src/Admin/Editorial/ and the "Pages" section of
+    # local/README.md.
+    #
+    # The two classes below are the whole of the seam: point either one back
+    # at ...\ArticleService (HTTP + XML) or ...\ArticleFakeService (empty
+    # results) and the rest of the wiring still resolves, because the Db
+    # services declare the HTTP constructor arguments too and ignore them.
+    # `app.isite.baseurl` is inert while the Db services are configured; it is
+    # kept because it is the constructor argument those classes declare.
     app.isite.baseurl: 'https://api.live.bbc.co.uk/isite2-content-reader'
-    app.isite.article_service.class: App\ExternalApi\Isite\Service\ArticleService
-    app.isite.profile_service.class: App\ExternalApi\Isite\Service\ProfileService
+    app.isite.article_service.class: App\ExternalApi\Isite\Service\ArticleDbService
+    app.isite.profile_service.class: App\ExternalApi\Isite\Service\ProfileDbService
     app.receng.baseurl: 'https://open.live.bbc.co.uk/recommend/items'
-    app.receng.service.class: App\ExternalApi\RecEng\Service\RecEngService
+    app.receng.service.class: App\ExternalApi\RecEng\Service\RecEngStubService
     app.recipes.baseurl: 'https://api.live.bbc.co.uk/food/recipes'
-    app.recipes.service.class: App\ExternalApi\Recipes\Service\RecipesService
+    # NB `app.recipes.*`, not `app.recipe.*`: config/services_dev.yaml and
+    # config/services_test.yaml both carried a typo'd `app.recipe.service.class`
+    # that overrode nothing, so this was the one client still reaching out.
+    app.recipes.service.class: App\ExternalApi\Recipes\Service\RecipesStubService
     app.morph.baseurl: 'https://morph.api.bbci.co.uk'
-    app.morph.service.lxpromo.class: App\ExternalApi\Morph\Service\LxPromoService
+    app.morph.service.lxpromo.class: App\ExternalApi\Morph\Service\LxPromoStubService
     app.sounds_nav.baseurl: 'https://sounds-nav.api.bbci.co.uk/json'
-    app.sounds_nav.service.class: App\ExternalApi\SoundsNav\Service\SoundsNavService
+    app.sounds_nav.service.class: App\ExternalApi\SoundsNav\Service\SoundsNavStubService
     app.tupac.baseurl: 'https://music-tupac.api.bbc.co.uk'
-    app.tupac.service.class: App\ExternalApi\Tupac\Service\TupacService
+    app.tupac.service.class: App\ExternalApi\Tupac\Service\TupacStubService
     app.services.smallprox.endpoint: 'https://smallprox.vj.tools.bbc.co.uk'
 
     # External JS
-    app.vote.accountwrapperurl: 'https://account-wrapper.files.bbci.co.uk/vote-wrapper.min.js'
+    #
+    # The vote/telescope widget was loaded from an external account-wrapper
+    # bundle. There is no local equivalent and nothing to point this at, so it
+    # is empty by default: templates/shared/telescope/initialisation.html.twig
+    # skips the <script> tag (and the voteWrapper call that would throw
+    # without it) when this is blank. Set it to a URL to re-enable the widget.
+    app.vote.accountwrapperurl: ''
 
     #Dials
     app.cosmos.dials.path: '/etc/cosmos-dials/dials.json'
@@ -57,17 +155,85 @@ services:
         public: false       # Allows optimizing the container by removing unused services; this also means
                             # fetching services directly from the container via $container->get() won't work.
                             # The best practice is to be explicit about your dependencies anyway.
+        # Brand identity, available to any service in this file that declares
+        # one of these argument names. The values live only in
+        # config/parameters.yaml(.dist) - see the block there.
+        bind:
+            $brandName: '%brand_name%'
+            $brandShortName: '%brand_short_name%'
+            $brandTagline: '%brand_tagline%'
+            $brandUrl: '%brand_url%'
+            # Uploaded media; see the app.media.* block above.
+            $mediaStoragePath: '%app.media.storage_path%'
+            $mediaXAccelPrefix: '%app.media.x_accel_prefix%'
+            $mediaMaxUploadBytes: '%app.media.max_upload_bytes%'
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/{ArgumentResolver,Ds2013,DsAmen,DsShared,ExternalApi,Branding,Translate,Twig}'
 
+    # Uploaded media (src/Media). Registered separately so the entity, the
+    # exception and the Doctrine repository can be excluded: none of the three
+    # is a service, and the repository in particular must come from the entity
+    # manager, which is what supplies its class metadata.
+    App\Media\:
+        resource: '../src/Media/*'
+        exclude: '../src/Media/{Entity,Exception,MediaRepository.php}'
+
+    # What is on a channel, and whether it has a schedule (src/Catalogue).
+    # Consulted by the front page, by the A-Z and by the schedule page, so
+    # that the three cannot disagree about whether a channel has a schedule.
+    App\Catalogue\:
+        resource: '../src/Catalogue/*'
+
     # controllers are imported separately to make sure services can be injected
     # as action arguments even if you don't extend any base controller class
     App\Controller\:
         resource: '../src/Controller'
         tags: ['controller.service_arguments']
+
+    # ------------------------------------------------------------------------
+    # Admin: the publishing system (src/Admin).
+    #
+    # Registered separately from App\ above because its controllers need the
+    # controller tag and its value objects are not services. Everything Admin
+    # writes goes through App\Admin\Denormalisation\Denormaliser, which is
+    # what keeps the denormalised columns the read queries filter and sort on
+    # true; see that class and `bin/console admin:rebuild-denormalised`.
+    # ------------------------------------------------------------------------
+    App\Admin\:
+        resource: '../src/Admin/*'
+        exclude: '../src/Admin/{Controller,Form/Field.php,Denormalisation/DenormalisationReport.php}'
+
+    App\Admin\Controller\:
+        resource: '../src/Admin/Controller'
+        tags: ['controller.service_arguments']
+
+    # The channel a programme gets when nobody said which one - which, for
+    # somebody publishing a podcast, is always. `default_channel` names a mid
+    # (and sid) and is empty by default, in which case the resolver's own
+    # fallback chain finds "podcasts". See the class.
+    App\Admin\Catalogue\DefaultChannel:
+        arguments:
+            $nominated: '%default_channel%'
+
+    App\Admin\Security\AdminAuthenticator:
+        arguments:
+            $adminUsername: '%admin_username%'
+            $passwordHash: '%admin_password_hash%'
+
+    App\Admin\Security\AdminFirewallSubscriber:
+        tags:
+            - { name: 'kernel.event_subscriber' }
+
+    # The editing surface writes through to the public page straight away.
+    # `cache.programmes` is a private service id and cannot be autowired, so
+    # it is handed over explicitly here - see the class for why the whole pool
+    # is cleared rather than selected keys.
+    App\Admin\Wysiwyg\ProgrammeCacheReset:
+        arguments: ['@cache.programmes']
+
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
@@ -88,6 +254,39 @@ services:
 
     App\ValueObject\CosmosInfo:
         arguments: ['%cosmos_component_release%', '%cosmos_environment%']
+
+    # Page titles and the fallback social image. src/ValueObject is not in the
+    # App\ resource glob above, so this is registered by hand; $brandName comes
+    # from the bind block at the top of this file.
+    App\ValueObject\MetaContextFactory: ~
+
+    # ------------------------------------------------------------------------
+    # Seed data: the example catalogue (src/Seed), behind
+    # `bin/console app:seed:catalogue`.
+    #
+    # It lives in src/ and not in tests/ because it is PRODUCT data - the
+    # example a fresh installation comes up with - and because going through
+    # App\Media\MediaUploader and App\Admin\Editorial\DocumentStore, which
+    # is what keeps the seeded rows identical to the ones Admin writes, needs
+    # the container.
+    # ------------------------------------------------------------------------
+    App\Seed\:
+        resource: '../src/Seed/*'
+
+    App\Seed\Command\:
+        resource: '../src/Seed/Command'
+
+    App\Seed\MediaSeeder:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+
+    # Network logos are optional files: the extension checks whether one is
+    # actually present before emitting an <img> for it, so it needs to know
+    # where the document root is. Which logos exist is a function of which
+    # networks the catalogue has, so a fork ships its own set, or none.
+    App\Twig\NetworkLogoExtension:
+        arguments:
+            $webRoot: '%kernel.project_dir%/web'
 
     App\Redis\RedisClusterFactory: ~
 
@@ -110,6 +309,17 @@ services:
 
     cache.null_provider:
         class: Symfony\Component\Cache\Adapter\NullAdapter
+
+    # The backing store for the cache.programmes pool (see
+    # config/packages/framework.yaml). Lives under var/cache, so it is shared
+    # by every php-fpm worker and emptied by cache:clear along with everything
+    # else that is derived rather than authoritative.
+    cache.default_filesystem_provider:
+        class: Symfony\Component\Cache\Adapter\FilesystemAdapter
+        arguments:
+            $namespace: 'programmes'
+            $defaultLifetime: 0
+            $directory: '%kernel.cache_dir%/programmes'
 
     # we need an instance of RedisCluster, default Redis class doesn't support cluster mode.
     # RedisCluster class support most Redis operations
@@ -152,6 +362,20 @@ services:
             - '@cache.programmes'
             - env: '%app.feed_env.branding%'
               cacheKeyPrefix: 'programmes-frontend.%cosmos_component_release%.branding'
+            # Fourth argument, for App\Branding\LocalBrandingClient. The three
+            # above are the upstream signature and are kept so the
+            # app.branding_client.class parameter can still be pointed at the
+            # real client or at the vendor stub; PHP ignores a surplus
+            # constructor argument, so this is harmless to either.
+            - '@App\Branding\SiteChrome'
+
+    App\Branding\SiteChrome:
+        arguments:
+            $locale: '%app.default_locale%'
+
+    App\Branding\Theme\PaletteReader:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
 
     BBC\ProgrammesMorphLibrary\MorphClient:
         class: '%app.morph_client.class%'

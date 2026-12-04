@@ -1,0 +1,546 @@
+# =============================================================================
+# Admin: the publishing system.
+#
+# Every route here is under /admin, which is the prefix
+# App\Admin\Security\AdminFirewallSubscriber refuses unauthenticated. That is
+# the whole access-control rule: a new route is protected by being under the
+# prefix, with nothing to remember and nothing to add to a list. (There is no
+# SecurityBundle in this application to hold an access_control list anyway -
+# see App\Admin\Security\AdminAuthenticator.)
+#
+# Admin is routes in the same application, NOT a second front controller.
+# nginx exposes exactly one entry point: `location = /index.php` is `internal`
+# and anything else matching \.php$ returns 404 (local/nginx/default.conf
+# .template), so a separate admin.php would be unreachable by design.
+#
+# WHY THIS FILE IS CALLED `0-admin.yaml`:
+#
+# Kernel::configureRoutes() imports config/routes/* as a sorted glob, and
+# config/routes/3rd_party.yaml - which sorts before anything starting with a
+# letter - ends with
+#
+#     network:
+#         path: /{networkUrlKey}
+#         requirements: { networkUrlKey: '[a-zA-Z0-9]{2,35}' }
+#
+# a single-segment catch-all for URL *generation* against pages this
+# application never served. Symfony matches in registration order, so that
+# route swallows `/admin` and every other one-segment path registered after
+# it: /admin returned 404 (a redirect to an empty route) until this file was
+# renamed to sort first. The leading `0-` is the whole of the fix, and it has
+# to stay.
+#
+# The alternative would be tightening that catch-all's requirement, but
+# 3rd_party.yaml is shared and its job is to generate links to a site that is
+# not this one; making Admin's own file load first is the change that only
+# affects Admin.
+#
+# `{id}` is always a DATABASE id, not a pid. Admin edits rows, and a row is
+# what has an id; pids are the public identifiers and are shown, searched and
+# generated but never used to address an editing screen. The `\d+`
+# requirements are what keep /admin/programmes/new from being read as an id.
+# =============================================================================
+
+admin_dashboard:
+    path: /admin
+    defaults: { _controller: App\Admin\Controller\DashboardController }
+    methods: [GET]
+
+admin_login:
+    path: /admin/login
+    defaults: { _controller: App\Admin\Controller\SecurityController::login }
+    methods: [GET, POST]
+
+admin_logout:
+    path: /admin/logout
+    defaults: { _controller: App\Admin\Controller\SecurityController::logout }
+    methods: [POST]
+
+admin_maintenance:
+    path: /admin/maintenance
+    defaults: { _controller: App\Admin\Controller\MaintenanceController::index }
+    methods: [GET]
+
+admin_maintenance_rebuild:
+    path: /admin/maintenance/rebuild
+    defaults: { _controller: App\Admin\Controller\MaintenanceController::rebuild }
+    methods: [POST]
+
+# -- Programmes: brand, series, episode, clip, gallery, collection ------------
+
+admin_programmes:
+    path: /admin/programmes
+    defaults: { _controller: App\Admin\Controller\ProgrammeController::index }
+    methods: [GET]
+
+admin_programme_new:
+    path: /admin/programmes/new
+    defaults: { _controller: App\Admin\Controller\ProgrammeController::new }
+    methods: [GET, POST]
+
+admin_programme_edit:
+    path: /admin/programmes/{id}
+    defaults: { _controller: App\Admin\Controller\ProgrammeController::edit }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_programme_delete:
+    path: /admin/programmes/{id}/delete
+    defaults: { _controller: App\Admin\Controller\ProgrammeController::delete }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+# -- Versions and the media attached to them ---------------------------------
+
+admin_versions:
+    path: /admin/programmes/{id}/versions
+    defaults: { _controller: App\Admin\Controller\VersionController::index }
+    requirements: { id: '\d+' }
+    methods: [GET]
+
+admin_version_new:
+    path: /admin/programmes/{id}/versions/new
+    defaults: { _controller: App\Admin\Controller\VersionController::new }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_version_edit:
+    path: /admin/versions/{id}
+    defaults: { _controller: App\Admin\Controller\VersionController::edit }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_version_delete:
+    path: /admin/versions/{id}/delete
+    defaults: { _controller: App\Admin\Controller\VersionController::delete }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+admin_media_upload:
+    path: /admin/versions/{id}/media
+    defaults: { _controller: App\Admin\Controller\VersionController::upload }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+admin_media_delete:
+    path: /admin/media/{id}/delete
+    defaults: { _controller: App\Admin\Controller\VersionController::removeMedia }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+# -- What is inside a gallery or a collection --------------------------------
+#
+# Membership, not parentage. A gallery's pictures and a collection's
+# programmes come from the `membership` table, which is what
+# ImageRepository::findByGroup() and
+# CoreEntityRepository::findByCoreEntityMembership() read - so without this a
+# gallery can exist, appear in the programme navigation, and be empty.
+
+admin_members:
+    path: /admin/programmes/{id}/members
+    defaults: { _controller: App\Admin\Controller\MembershipController::index }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_member_delete:
+    path: /admin/members/{id}/delete
+    defaults: { _controller: App\Admin\Controller\MembershipController::delete }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+# -- Broadcasts ---------------------------------------------------------------
+
+admin_broadcasts:
+    path: /admin/broadcasts
+    defaults: { _controller: App\Admin\Controller\BroadcastController::index }
+    methods: [GET]
+
+admin_broadcast_new:
+    path: /admin/broadcasts/new
+    defaults: { _controller: App\Admin\Controller\BroadcastController::new }
+    methods: [GET, POST]
+
+admin_broadcast_edit:
+    path: /admin/broadcasts/{id}
+    defaults: { _controller: App\Admin\Controller\BroadcastController::edit }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_broadcast_delete:
+    path: /admin/broadcasts/{id}/delete
+    defaults: { _controller: App\Admin\Controller\BroadcastController::delete }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+# -- Images -------------------------------------------------------------------
+
+admin_images:
+    path: /admin/images
+    defaults: { _controller: App\Admin\Controller\ImageController::index }
+    methods: [GET]
+
+admin_image_new:
+    path: /admin/images/new
+    defaults: { _controller: App\Admin\Controller\ImageController::new }
+    methods: [GET, POST]
+
+admin_image_edit:
+    path: /admin/images/{id}
+    defaults: { _controller: App\Admin\Controller\ImageController::edit }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_image_delete:
+    path: /admin/images/{id}/delete
+    defaults: { _controller: App\Admin\Controller\ImageController::delete }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+# -- Promotions ---------------------------------------------------------------
+
+admin_promotions:
+    path: /admin/promotions
+    defaults: { _controller: App\Admin\Controller\PromotionController::index }
+    methods: [GET]
+
+admin_promotion_new:
+    path: /admin/promotions/new
+    defaults: { _controller: App\Admin\Controller\PromotionController::new }
+    methods: [GET, POST]
+
+admin_promotion_edit:
+    path: /admin/promotions/{id}
+    defaults: { _controller: App\Admin\Controller\PromotionController::edit }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_promotion_delete:
+    path: /admin/promotions/{id}/delete
+    defaults: { _controller: App\Admin\Controller\PromotionController::delete }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+# -- Contributors, and their contributions to programmes ---------------------
+
+admin_contributors:
+    path: /admin/contributors
+    defaults: { _controller: App\Admin\Controller\ContributorController::index }
+    methods: [GET]
+
+admin_contributor_new:
+    path: /admin/contributors/new
+    defaults: { _controller: App\Admin\Controller\ContributorController::new }
+    methods: [GET, POST]
+
+admin_contributor_edit:
+    path: /admin/contributors/{id}
+    defaults: { _controller: App\Admin\Controller\ContributorController::edit }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_contributor_delete:
+    path: /admin/contributors/{id}/delete
+    defaults: { _controller: App\Admin\Controller\ContributorController::delete }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+admin_contributions:
+    path: /admin/programmes/{id}/contributions
+    defaults: { _controller: App\Admin\Controller\ContributorController::contributions }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_contribution_delete:
+    path: /admin/contributions/{id}/delete
+    defaults: { _controller: App\Admin\Controller\ContributorController::deleteContribution }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+# -- Networks, services and master brands ------------------------------------
+#
+# One section, because they are one subject: a Network is what a viewer calls a
+# channel, a Service is the stream a broadcast goes out on, and a MasterBrand
+# is what a programme is attributed to. A catalogue needs all three before a
+# single broadcast can exist.
+
+admin_services:
+    path: /admin/services
+    defaults: { _controller: App\Admin\Controller\ServiceController::index }
+    methods: [GET]
+
+# WHICH SERVICES THIS SITE USES. A setup task rather than a settings screen
+# nobody finds: the seed ships TV, Radio and Podcast, and somebody publishing
+# only a podcast should be able to turn the other two off in one place without
+# learning that "hidden" means `master_brand.position IS NULL`. It stays
+# reachable afterwards - it is a setting, not a wizard step that vanishes.
+admin_site_services:
+    path: /admin/services/site
+    defaults: { _controller: App\Admin\Controller\ServiceController::site }
+    methods: [GET, POST]
+
+admin_network_new:
+    path: /admin/services/networks/new
+    defaults: { _controller: App\Admin\Controller\ServiceController::newNetwork }
+    methods: [GET, POST]
+
+admin_network_edit:
+    path: /admin/services/networks/{id}
+    defaults: { _controller: App\Admin\Controller\ServiceController::editNetwork }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_service_new:
+    path: /admin/services/services/new
+    defaults: { _controller: App\Admin\Controller\ServiceController::newService }
+    methods: [GET, POST]
+
+admin_service_edit:
+    path: /admin/services/services/{id}
+    defaults: { _controller: App\Admin\Controller\ServiceController::editService }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_master_brand_new:
+    path: /admin/services/master-brands/new
+    defaults: { _controller: App\Admin\Controller\ServiceController::newMasterBrand }
+    methods: [GET, POST]
+
+admin_master_brand_edit:
+    path: /admin/services/master-brands/{id}
+    defaults: { _controller: App\Admin\Controller\ServiceController::editMasterBrand }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+# -- Pages: editorial articles and profiles ----------------------------------
+#
+# "Pages", never "iSite" - see App\Admin\Controller\DocumentController. The
+# path is /admin/pages rather than /admin/articles because an article and a
+# profile are one kind of thing to edit and were one section to build.
+#
+# `/admin/pages/new` is declared BEFORE `/admin/pages/{id}`: Symfony matches
+# in registration order and `new` would otherwise have to be excluded by the
+# `\d+` requirement alone. The block and row routes are addressed by their own
+# id under `/admin/pages/blocks/{id}` and `/admin/pages/rows/{id}`, which
+# cannot collide with `/admin/pages/{id}` because `blocks` and `rows` are not
+# digits.
+
+admin_documents:
+    path: /admin/pages
+    defaults: { _controller: App\Admin\Controller\DocumentController::index }
+    methods: [GET]
+
+admin_document_new:
+    path: /admin/pages/new
+    defaults: { _controller: App\Admin\Controller\DocumentController::new }
+    methods: [GET, POST]
+
+admin_document_block_new:
+    path: /admin/pages/{id}/blocks/new
+    defaults: { _controller: App\Admin\Controller\DocumentController::newBlock }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_document_block_edit:
+    path: /admin/pages/blocks/{id}
+    defaults: { _controller: App\Admin\Controller\DocumentController::editBlock }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_document_block_delete:
+    path: /admin/pages/blocks/{id}/delete
+    defaults: { _controller: App\Admin\Controller\DocumentController::deleteBlock }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+admin_document_row_new:
+    path: /admin/pages/{id}/rows
+    defaults: { _controller: App\Admin\Controller\DocumentController::newRow }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+admin_document_row_delete:
+    path: /admin/pages/rows/{id}/delete
+    defaults: { _controller: App\Admin\Controller\DocumentController::deleteRow }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+admin_document_state:
+    path: /admin/pages/{id}/state
+    defaults: { _controller: App\Admin\Controller\DocumentController::state }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+admin_document_editor:
+    path: /admin/pages/{id}/editor
+    defaults: { _controller: App\Admin\Controller\EditorController::index }
+    requirements: { id: '\d+' }
+    methods: [GET]
+
+admin_document_edit:
+    path: /admin/pages/{id}
+    defaults: { _controller: App\Admin\Controller\DocumentController::edit }
+    requirements: { id: '\d+' }
+    methods: [GET, POST]
+
+admin_document_delete:
+    path: /admin/pages/{id}/delete
+    defaults: { _controller: App\Admin\Controller\DocumentController::delete }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+# -- The editor's JSON API ---------------------------------------------------
+#
+# Session- or Basic-authenticated behind the SAME firewall as every other
+# admin route (App\Admin\Security\AdminFirewallSubscriber is a deny-by-default
+# prefix rule, so these are protected by being here), CSRF-checked on
+# mutations by App\Admin\Controller\Api\EditorApiController itself - Form
+# ::handle() does that for the form screens and a JSON endpoint has to do it
+# for itself.
+
+admin_api_palette:
+    path: /admin/api/palette
+    defaults: { _controller: App\Admin\Controller\Api\EditorApiController::palette }
+    methods: [GET]
+
+admin_api_document:
+    path: /admin/api/pages/{id}
+    defaults: { _controller: App\Admin\Controller\Api\EditorApiController::document }
+    requirements: { id: '\d+' }
+    methods: [GET]
+
+admin_api_document_save:
+    path: /admin/api/pages/{id}/save
+    defaults: { _controller: App\Admin\Controller\Api\EditorApiController::saveDocument }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+admin_api_document_state:
+    path: /admin/api/pages/{id}/state
+    defaults: { _controller: App\Admin\Controller\Api\EditorApiController::state }
+    requirements: { id: '\d+' }
+    methods: [POST]
+
+# -- WYSIWYG: the public page, with editing turned on ------------------------
+#
+# `/admin/edit/<the public path>`. The controller matches the rest of the path
+# against the router, refuses anything that is not in
+# App\Admin\Wysiwyg\SurfaceRegistry, and otherwise re-runs the real public
+# route as a sub-request with editing switched on. There is no second
+# renderer; see App\Admin\Wysiwyg\PageRenderer.
+#
+# `path` is greedy and may be empty, which is how the controller generates its
+# own base address for the shell to prefix in-site links with.
+
+admin_wysiwyg:
+    path: /admin/edit/{path}
+    defaults: { _controller: App\Admin\Controller\WysiwygController::edit, path: '' }
+    requirements: { path: '.*' }
+    methods: [GET]
+
+# -- The inline editing API -------------------------------------------------
+#
+# Same protection as every other /admin path (the deny-by-default prefix rule
+# in App\Admin\Security\AdminFirewallSubscriber), and the same hand-rolled
+# CSRF check as the document API, because Form::handle() cannot do it for a
+# JSON body.
+
+admin_api_edit_field:
+    path: /admin/api/edit/field
+    defaults: { _controller: App\Admin\Controller\Api\InlineApiController::field }
+    methods: [POST]
+
+admin_api_edit_choices:
+    path: /admin/api/edit/choices
+    defaults: { _controller: App\Admin\Controller\Api\InlineApiController::choices }
+    methods: [GET]
+
+admin_api_block_render:
+    path: /admin/api/blocks/render
+    defaults: { _controller: App\Admin\Controller\Api\InlineApiController::renderBlock }
+    methods: [POST]
+
+admin_api_nav:
+    path: /admin/api/nav
+    defaults: { _controller: App\Admin\Controller\Api\InlineApiController::nav }
+    methods: [GET, POST]
+
+# -- The catalogue API: search, browse, and create in context ---------------
+#
+# Every picker in the editing surface talks to `search`, and `for` names the
+# JOB rather than the table - `promotion-target`, `parent`, `clip`, `person`.
+# The SCOPING of each job (which types are offered, whose subtree is excluded
+# so a cycle cannot be made) is decided in the controller, not passed by the
+# client, so a picker can ask the wrong question and still not get a wrong
+# answer. None of them ever returns everything; see
+# App\Admin\Catalogue\CatalogueQueries::PICKER_LIMIT.
+#
+# `promotion` and `child` are the write endpoints, and neither asks where the
+# thing goes: the context is the programme whose page is open. That is
+# docs/admin-editing-design.md section 1 - "an episode does not have a parent
+# field; it belongs to a programme because somebody added it to that
+# programme" - expressed as an API rather than as a form.
+
+admin_api_catalogue_search:
+    path: /admin/api/catalogue/search
+    defaults: { _controller: App\Admin\Controller\Api\CatalogueApiController::search }
+    methods: [GET]
+
+admin_api_catalogue_tree:
+    path: /admin/api/catalogue/tree
+    defaults: { _controller: App\Admin\Controller\Api\CatalogueApiController::tree }
+    methods: [GET]
+
+admin_api_catalogue_programme:
+    path: /admin/api/catalogue/programme/{id}
+    defaults: { _controller: App\Admin\Controller\Api\CatalogueApiController::programme }
+    requirements: { id: '\d+' }
+    methods: [GET]
+
+admin_api_catalogue_promotion:
+    path: /admin/api/catalogue/promotion
+    defaults: { _controller: App\Admin\Controller\Api\CatalogueApiController::promotion }
+    methods: [POST]
+
+admin_api_catalogue_child:
+    path: /admin/api/catalogue/child
+    defaults: { _controller: App\Admin\Controller\Api\CatalogueApiController::child }
+    methods: [POST]
+
+# `credit`, `member` and `parent` are the other three writes the editing
+# surface makes, and each one is a different table from the others on purpose:
+#
+#   credit  -> `contribution`: a contributor, a credit role from the shared
+#              vocabulary, and a position. `contributions_count` is
+#              denormalised and the public page checks it before rendering the
+#              panel at all.
+#   member  -> `membership`: what is INSIDE a gallery or a collection, which
+#              is NOT `core_entity.parent_id`. A gallery whose pictures were
+#              added as children has a page and the page is empty.
+#   parent  -> `core_entity.parent_id`: the one place a parent is a field.
+#              Creation never asks (see `child`); MOVING something has to,
+#              because the answer is by definition not the page you are on.
+#              Cycle-safe at the write and not only at the search.
+
+admin_api_catalogue_credit:
+    path: /admin/api/catalogue/credit
+    defaults: { _controller: App\Admin\Controller\Api\CatalogueApiController::credit }
+    methods: [POST]
+
+admin_api_catalogue_member:
+    path: /admin/api/catalogue/member
+    defaults: { _controller: App\Admin\Controller\Api\CatalogueApiController::member }
+    methods: [POST]
+
+admin_api_catalogue_parent:
+    path: /admin/api/catalogue/parent
+    defaults: { _controller: App\Admin\Controller\Api\CatalogueApiController::parent }
+    methods: [POST]
+
+# A picture added from inside the page editor. Multipart, not JSON, because it
+# carries a file; CSRF comes in as a header or a `_token` field either way.
+# The `image` row it makes is an ordinary library row shared by pid, not a
+# private copy for one page - see the method's docblock.
+admin_api_add_picture:
+    path: /admin/api/edit/picture
+    defaults: { _controller: App\Admin\Controller\Api\InlineApiController::addPicture }
+    methods: [POST]

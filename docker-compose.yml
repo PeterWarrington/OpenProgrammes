@@ -1,0 +1,88 @@
+# The local stack, shaped like the deployed one: nginx in front of php-fpm,
+# MariaDB behind it, APP_ENV=prod by default.
+#
+# Driven with the standalone binary - `docker-compose <cmd>`, not
+# `docker compose <cmd>`; see "Running the stack" in local/README.md.
+#
+#   docker-compose up -d --build        bring it up
+#   docker-compose exec php bin/console ...
+#   docker-compose logs -f php          the application log
+#
+# APP_ENV can be overridden for a debugging session:
+#   APP_ENV=dev docker-compose up -d
+
+services:
+    db:
+        # MariaDB is not interchangeable here: config/packages/doctrine.yaml
+        # registers MySQL-only DQL (MATCH_AGAINST, GROUP_CONCAT) and
+        # core_entity carries three FULLTEXT indexes.
+        image: mariadb:10.5
+        container_name: progs-db
+        command: >-
+            --character-set-server=utf8
+            --collation-server=utf8_general_ci
+        environment:
+            MARIADB_ROOT_PASSWORD: root
+            MARIADB_DATABASE: programmesdb
+            MARIADB_USER: developer
+            MARIADB_PASSWORD: developer
+        volumes:
+            - dbdata:/var/lib/mysql
+        ports:
+            # Published so a GUI client on the host can reach it. The app does
+            # not use this; it talks to `db` over the compose network.
+            - '3306:3306'
+        healthcheck:
+            test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    php:
+        # Also the image for bin/console, composer and phpunit, so the CLI and
+        # the web requests see exactly the same extensions and php.ini.
+        build:
+            context: ./local
+            dockerfile: Dockerfile
+        image: programmes-php
+        container_name: progs-php
+        depends_on:
+            db:
+                # The entrypoint warms the prod cache before fpm accepts
+                # connections, and migrations are usually the next thing run,
+                # so wait for a database that can actually answer.
+                condition: service_healthy
+        environment:
+            APP_ENV: '${APP_ENV:-prod}'
+        volumes:
+            # The code is bind-mounted rather than copied in, because the point
+            # of this stack is to run the checkout you are editing. An image for
+            # real deployment would COPY the tree and build the cache in.
+            - '.:/app'
+
+    web:
+        image: nginx:1.27-alpine
+        container_name: progs-web
+        depends_on:
+            - php
+        environment:
+            APP_ENV: '${APP_ENV:-prod}'
+            PHP_FPM_ADDR: 'php:9000'
+            # Only substitute these two in the config template; nginx's own
+            # $uri, $scheme and friends must survive envsubst untouched.
+            NGINX_ENVSUBST_FILTER: '^(APP_ENV|PHP_FPM_ADDR)$$'
+        volumes:
+            # Read-only: nginx serves static files out of web/ and nothing else.
+            - '.:/app:ro'
+            - './local/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro'
+        ports:
+            - '8000:80'
+
+volumes:
+    dbdata:
+        # The pre-existing volume, kept by name so current data survives.
+        name: progs-dbdata
+
+networks:
+    default:
+        name: progs

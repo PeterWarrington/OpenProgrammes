@@ -10,3 +10,9 @@ twig:
     strict_variables: '%kernel.debug%'
     globals:
         voteaccountwrapperurl: '%app.vote.accountwrapperurl%'
+        # Brand identity. Templates say {{ brand_name }}; the value lives only
+        # in config/parameters.yaml(.dist). See the block there.
+        brand_name: '%brand_name%'
+        brand_short_name: '%brand_short_name%'
+        brand_tagline: '%brand_tagline%'
+        brand_url: '%brand_url%'

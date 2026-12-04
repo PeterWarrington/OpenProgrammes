@@ -1,0 +1,24 @@
+# Admin, in the test environment.
+#
+# The credential is pinned here so the auth-boundary tests do not depend on
+# whatever is in the developer's own config/parameters.yaml - which is
+# gitignored, is different on every machine, and may legitimately have an EMPTY
+# hash (which closes Admin entirely). A test that passes or fails depending on
+# that is not a test.
+#
+# The hash below is `password_hash('test-admin-password', PASSWORD_DEFAULT)`.
+# It is a test fixture, not a credential: it guards nothing, it is only ever
+# loaded with APP_ENV=test, and the plaintext is in the tests that use it
+# (Tests\App\Admin\Security\AdminFirewallTest::PASSWORD).
+parameters:
+    admin_username: 'admin'
+    admin_password_hash: '$2y$10$LPldc5UJEnMK6RrF87Wqle6j9a2smAj115IzVlO6PI/ZK.ZYDZJ8m'
+
+framework:
+    session:
+        # The session is enabled for every environment in
+        # config/packages/admin.yaml. Under the test client there is no real
+        # request and no place to put a cookie, so native file sessions either
+        # warn about headers or leak between tests; the mock storage is what
+        # Symfony provides for exactly this.
+        storage_id: session.storage.mock_file

@@ -1,23 +1,51 @@
 {
-    "name": "bbc/programmes-frontend",
+    "name": "openprogrammes/openprogrammes",
     "license": "Apache-2.0",
     "type": "project",
-    "description": "The frontend for bbc.co.uk/programmes",
+    "description": "OpenProgrammes: a self-hosted catalogue, schedules and publishing system for a broadcaster's programmes.",
     "autoload": {
-        "psr-4": { "App\\": "src" }
+        "psr-4": {
+            "App\\": "src"
+        }
     },
     "autoload-dev": {
-        "psr-4": { "Tests\\App\\": "tests/" }
+        "psr-4": {
+            "Tests\\App\\": "tests/"
+        }
     },
     "repositories": [
-        { "type": "vcs", "url": "git@github.com:bbc/branding-client.git" },
-        { "type": "vcs", "url": "git@github.com:bbc/gel-iconography-assets.git" },
-        { "type": "vcs", "url": "git@github.com:bbc/DoctrineExtensions.git" },
-        { "type": "vcs", "url": "git@github.com:bbc/programmes-pages-service.git" },
-        { "type": "vcs", "url": "git@github.com:bbc/programmes-morph-library.git" },
-        { "type": "vcs", "url": "git@github.com:bbc/rmp-translate.git" },
-        { "type": "vcs", "url": "git@github.com:bbc/rmp-monitoringhandler.git" },
-        { "type": "vcs", "url": "git@github.com:bbc/rmp-comscore.git" }
+        {
+            "type": "vcs",
+            "url": "https://github.com/bbc/branding-client.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/bbc/DoctrineExtensions.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/bbc/programmes-pages-service.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/bbc/programmes-caching-library.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/bbc/programmes-morph-library.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/bbc/rmp-translate.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/bbc/rmp-monitoringhandler.git"
+        },
+        {
+            "type": "path",
+            "url": "local/rmp-comscore-stub"
+        }
     ],
     "require": {
         "php": ">=7.1.3",
@@ -30,12 +58,13 @@
         "bbc-rmp/comscore": "^1.1.0",
         "bbc-rmp/translate": "^1.8",
         "bbc/branding-client": "^v2.6.2",
-        "bbc/gel-iconography-assets": "^2.0",
+        "bbc/doctrine-extensions": "dev-fix-add-cast-to-string#b814c1d4875eb947ac219c337b933535e1af3002 as 2.4.137",
         "bbc/programmes-morph-library": "^1.0",
-        "bbc/programmes-pages-service": "dev-master@dev",
+        "bbc/programmes-pages-service": "dev-master#ab59921cdfd90103b81c224672c378bba95d3bba",
         "cakephp/chronos": "^1.1",
         "csa/guzzle-bundle": "^3.0.1",
         "doctrine/doctrine-bundle": "^1.8",
+        "doctrine/doctrine-migrations-bundle": "^1.3",
         "doctrine/orm": "2.6.*",
         "fzaninotto/faker": "^1.8",
         "incenteev/composer-parameter-handler": "^2.1",
@@ -53,7 +82,7 @@
         "symfony/web-link": "^3.4",
         "symfony/web-profiler-bundle": "^3.4",
         "symfony/yaml": "^3.4",
-        "twig/twig": "^2.0"
+        "twig/twig": "^2.11"
     },
     "require-dev": {
         "doctrine/doctrine-fixtures-bundle": "^3.0",
@@ -74,13 +103,11 @@
     "scripts": {
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
-            "assets:install --symlink --relative %PUBLIC_DIR%": "symfony-cmd",
-            "security-checker security:check": "script"
+            "assets:install --symlink --relative %PUBLIC_DIR%": "symfony-cmd"
         },
         "post-install-cmd": [
             "Incenteev\\ParameterHandler\\ScriptHandler::buildParameters",
-            "@auto-scripts",
-            "php script/update-gelicons.php"
+            "@auto-scripts"
         ],
         "post-update-cmd": [
             "Incenteev\\ParameterHandler\\ScriptHandler::buildParameters",
