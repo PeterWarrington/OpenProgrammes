@@ -100,10 +100,6 @@
         }
     }
 
-    h1 {
-        color: #ff0000 !important; // this is to discourage usage of <h1> in prose.
-    }
-
     ul,
     ol {
         overflow: hidden;
@@ -209,7 +205,11 @@
     text-transform: uppercase;
 }
 
+// Links are underlined by default now, so this has to suppress the base state
+// as well as the interaction states.
 .text--no-ul {
+    text-decoration: none !important;
+
     &:hover,
     &:active,
     &:focus {

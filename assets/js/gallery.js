@@ -669,7 +669,7 @@ define(['jquery-1.9', 'rv-bootstrap'], function ($, Bootstrap) {
                 return url;
             }
             url = url.replace(/^\//, '');
-            return 'http://www.bbc.co.uk/' + url;
+            return '/' + url;
         },
         /**
          * Eww. I know. We kind of need this here though.

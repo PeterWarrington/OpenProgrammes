@@ -1,0 +1,145 @@
+// =============================================================================
+// Theme base
+// =============================================================================
+//
+// Loaded LAST in both design-system stylesheets so it settles the global look
+// after every component has had its say.
+//
+// The discipline, restated because it is easy to lose: flat dark surfaces, one
+// bright accent, hairline keylines, the system font stack, normal-weight
+// headings. Separation comes from 1px rules and a surface swap, never from
+// elevation. No shadows, no gradients, no radii beyond code blocks and
+// avatars, no webfonts.
+
+html {
+    background-color: var(--theme-bg);
+}
+
+html,
+body {
+    color: var(--theme-fg);
+    font-family: var(--theme-font-stack);
+}
+
+body {
+    background-color: var(--theme-bg);
+}
+
+// GEL typography is Reith Sans/Serif, which is BBC-proprietary and cannot
+// ship. The templates still put this class on <html> (it is GEL's hook for
+// the vertical rhythm); it must never pull a webfont.
+.b-reith-sans-font,
+.b-reith-serif-font {
+    font-family: var(--theme-font-stack);
+}
+
+code,
+kbd,
+pre,
+samp {
+    font-family: var(--theme-font-stack-mono);
+}
+
+// -----------------------------------------------------------------------------
+// Headings: accent-coloured and NORMAL weight. This is the single most
+// characteristic rule of the design. Do not bold them.
+// -----------------------------------------------------------------------------
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    margin-top: 0;
+    font-weight: normal;
+    color: var(--theme-accent);
+}
+
+// Headings inside a highlight surface sit on the accent, so they take its ink.
+.br-box-highlight {
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        color: var(--theme-accent-fg);
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Links: accent, normal weight, underlined only on interaction.
+// -----------------------------------------------------------------------------
+// Underlined, always. Colour on its own is not a sufficient signal, and this
+// design has no other affordance to spare - there are no buttons, no raised
+// surfaces and no weight changes to lean on.
+//
+// Deliberately at element specificity (0,0,1) so that a component which has
+// already said `text-decoration: none` by class - CTAs, icon boxes, the
+// date pickers, `.text--no-ul`, `.deemphasize` - keeps winning. The two design
+// systems used to declare this at `.programmes-page a` / `.amen a:link`
+// specificity, which overrode all of those.
+a {
+    color: var(--theme-accent);
+    text-decoration: underline;
+}
+
+.programmes-page a,
+.amen a {
+    font-weight: normal;
+}
+
+.programmes-page a:hover,
+.programmes-page a:focus,
+.programmes-page a:active,
+.amen a:hover,
+.amen a:focus,
+.amen a:active {
+    color: var(--theme-accent-hover);
+}
+
+// -----------------------------------------------------------------------------
+// Surfaces and rules
+// -----------------------------------------------------------------------------
+hr {
+    height: 0;
+    border: 0;
+    border-top: 1px solid var(--theme-keyline);
+}
+
+::selection {
+    background: #82828273;
+}
+
+:focus-visible {
+    outline: 2px solid var(--theme-accent);
+    outline-offset: 1px;
+}
+
+// -----------------------------------------------------------------------------
+// Nothing in this theme is raised off the page. A blanket guard, deliberately:
+// separation here is keylines and surface swaps, and the fastest way for this
+// design to start looking generated is for a shadow to reappear in a
+// component nobody is looking at. <kbd> is the one documented exception.
+// Override per-component if you ever genuinely need to.
+// -----------------------------------------------------------------------------
+.programmes-page,
+.amen,
+.br-masthead,
+.br-site-footer {
+    *:not(kbd),
+    *::before,
+    *::after {
+        box-shadow: none;
+        text-shadow: none;
+    }
+}
+
+.error-code-display {
+    font-weight: bold;
+    font-size: 50pt;
+}
+
+#schedule-header {
+    padding: 8px;
+}

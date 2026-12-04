@@ -1,0 +1,12 @@
+// Foundations every theme partial needs: the real GEL breakpoint scale
+// (gel1b 320 -> gel5 1280), sass-mq, the GEL spacing units and the palette.
+//
+// The spacing units are `!default` so that the design-system stylesheets,
+// which define them for themselves, stay authoritative; the breakpoint map in
+// DsAmen/Css/Core/_breakpoints.scss is `!default` for the same reason.
+$gel-unit-small: 8px !default;
+$gel-unit-large: 16px !default;
+
+@import 'DsAmen/Css/Core/breakpoints';
+@import 'sass-mq/mq';
+@import 'Branding/Css/palette';

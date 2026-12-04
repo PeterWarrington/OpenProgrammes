@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!--
+    Site icon. Deliberately a mark and not a wordmark: the broadcaster's name
+    is configuration (the brand_* parameters), so it cannot be drawn into an
+    asset. Flat accent field, three dark bars - a schedule. No gradient, no
+    radius, no shadow, in keeping with the rest of the design.
+    Colours are the theme accent and its ink; see src/Branding/Css/_palette.scss.
+  -->
+  <rect width="32" height="32" fill="#15e2ce"/>
+  <rect x="6" y="8" width="20" height="3" fill="#0b1f1d"/>
+  <rect x="6" y="14.5" width="14" height="3" fill="#0b1f1d"/>
+  <rect x="6" y="21" width="20" height="3" fill="#0b1f1d"/>
+</svg>

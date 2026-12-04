@@ -3,21 +3,10 @@
 
 // p-g-p stands for programmes-group-padding
 
+// The measure is the theme's, not a fixed page width: the masthead, the
+// footer, .br-page and this all have to agree or the content steps in and out
+// as you scroll. See src/Branding/Css/_palette.scss.
 .p-g-p {
-    padding: 0 8px;
-
-    @media screen and (min-width: 400px) {
-        padding: 0 16px;
-    }
-
-    @media screen and (min-width: 1008px) {
-        max-width: 1008px;
-        margin: 0 auto;
-    }
-
-    @media screen and (min-width: 1280px) {
-        .b-pw-1280 & {
-            max-width: 1280px;
-        }
-    }
+    max-width: var(--theme-measure);
+    margin: 0 auto;
 }

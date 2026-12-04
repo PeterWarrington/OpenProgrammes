@@ -1,0 +1,38 @@
+/**
+ * Admin stylesheet
+ *
+ * The publishing system at /admin. One stylesheet, loaded on its own: Admin
+ * does not use the public site's chrome (App\Branding\SiteChrome) or either
+ * design system, so this has to stand up by itself - which is why it calls
+ * `theme-root-properties` for the var(--theme-*) custom properties and imports
+ * the icon convention.
+ *
+ * The palette is imported, never copied. src/Branding/Css/_palette.scss is the
+ * single source of colour for the whole site and Admin is not allowed its own:
+ * see the long comment at the top of src/Admin/Css/_admin.scss for the rules
+ * this file keeps.
+ *
+ * Like every other stylesheet here it only exists at a revved filename, so it
+ * must go through `yarn run gulp-ci` and appear in
+ * web/assets/rev-manifest.json. A plain `yarn run gulp` leaves the manifest
+ * pointing at names that are no longer there and the stylesheet 404s while the
+ * page still returns 200.
+ */
+
+$mq-responsive: true;
+$ie: false;
+
+@import 'Branding/Css/foundations';
+
+@include theme-root-properties;
+
+@import 'Branding/Css/gel-icon';
+@import 'Admin/Css/admin';
+
+// The picker, shared with the editing surface's stylesheet. The form screens'
+// choice fields are upgraded in the browser by web/assets/js/admin-forms.js,
+// which mounts the SAME assets/js-admin/editor/Picker.jsx component the
+// editing surface mounts - so it brings the component's own `.wy-` class
+// names with it, and this is where they come from. A `.ad-`-prefixed copy
+// would be a second set of rules for one component.
+@import 'Admin/Css/picker';

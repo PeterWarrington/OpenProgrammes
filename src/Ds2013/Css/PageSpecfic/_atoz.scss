@@ -1,0 +1,111 @@
+// =============================================================================
+// A TO Z: every programme on one channel.
+// =============================================================================
+//
+// Reached from the front page when a channel has no schedule, and from every
+// schedule page. Per docs/design-tokens.md: keylines, accent normal-weight
+// headings, flat, radius 0.
+
+.atoz {
+    padding-top: $gel-unit-large;
+}
+
+.atoz__head {
+    padding-bottom: $gel-unit-large;
+    margin-bottom: $gel-unit-large;
+    border-bottom: 1px solid var(--theme-keyline-strong);
+}
+
+.atoz__title {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: normal;
+    line-height: 1.2;
+    color: var(--theme-accent);
+}
+
+.atoz__tagline {
+    margin: $gel-unit-small 0 0;
+    color: var(--theme-fg-muted);
+}
+
+.atoz__elsewhere {
+    margin: $gel-unit-small 0 0;
+    font-size: 0.875rem;
+}
+
+// -- The jump links -----------------------------------------------------------
+//
+// Only the letters that have something under them; see the template. A row of
+// twenty-six of which three work is twenty-three dead links.
+.atoz__jump {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 0 $gel-unit-large;
+    padding: 0;
+}
+
+.atoz__jump__item {
+    margin: 0 $gel-unit-large $gel-unit-small 0;
+
+    a {
+        display: inline-block;
+        min-width: 2em;
+        padding: 0.2em 0.4em;
+        border: 1px solid var(--theme-keyline);
+        text-align: center;
+        text-decoration: none;
+
+        &:hover,
+        &:focus {
+            border-color: var(--theme-accent);
+        }
+    }
+}
+
+// -- The letters --------------------------------------------------------------
+.atoz__group {
+    margin-bottom: $gel-unit-large * 2;
+}
+
+.atoz__letter {
+    margin: 0 0 $gel-unit-large;
+    padding-bottom: $gel-unit-small;
+    border-bottom: 1px solid var(--theme-keyline-strong);
+    font-size: 1.5rem;
+    font-weight: normal;
+    color: var(--theme-accent);
+}
+
+.atoz__list {
+    margin: 0;
+    padding: 0;
+}
+
+// One keyline per row, on the TOP, which is the table rule from the design
+// tokens applied to a list.
+.atoz__item {
+    padding: $gel-unit-large 0;
+    border-top: 1px solid var(--theme-keyline);
+
+    &:first-child {
+        border-top: 0;
+    }
+}
+
+.atoz__item__link {
+    display: block;
+    font-size: 1.0625rem;
+}
+
+.atoz__item__synopsis {
+    display: block;
+    margin-top: 0.2em;
+    color: var(--theme-fg-muted);
+    font-size: 0.875rem;
+}
+
+.atoz__nothing {
+    padding: $gel-unit-large 0;
+    color: var(--theme-fg-muted);
+}

@@ -142,6 +142,8 @@ $body-grey: #262525;
 .icon-link {
     display: inline-block;
     display: inline-flex;
+    // An icon control is an affordance, not a link in prose.
+    text-decoration: none;
 
     &:hover,
     &:active,

@@ -17,17 +17,11 @@ abbr[title] {
     border-bottom: 0;
 }
 
-.programmes-page a {
-    text-decoration: none;
-    font-weight: bold;
-
-}
-
-.programmes-page a:hover,
-.programmes-page a:active,
-.programmes-page a:focus {
-    text-decoration: underline;
-}
+// Link decoration is set globally by src/Branding/Css/_theme-base.scss -
+// underlined, with components free to opt out by class. It used to be
+// declared here at `.programmes-page a` specificity, which beat every
+// component's own `text-decoration: none` and left buttons and CTAs underlined
+// as well. Weight is the theme's job too: nothing in this design is bold.
 
 .programmes-page {
     padding-top: $basic-spacing;

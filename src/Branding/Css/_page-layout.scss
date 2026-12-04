@@ -1,0 +1,42 @@
+// =============================================================================
+// Page container
+// =============================================================================
+//
+// `b-g-p` (and `b-g-m`) came from the external page-furniture stylesheet,
+// which also supplied the page's max-width and side gutters. Nothing has
+// defined them since that stylesheet stopped being loaded, which is why page
+// content ran edge to edge at every viewport width.
+//
+// `.br-page` is the single containment, wrapped around the main region by the
+// base templates. It is the same measure as the masthead and the footer, so
+// the chrome and the content line up, with gutters that step with the GEL
+// breakpoints rather than a fixed inset.
+//
+// The legacy classes get the measure but NOT the gutters: they are almost
+// always nested inside .br-page, where another layer of padding would show up
+// as a double inset.
+
+.br-page {
+    max-width: var(--theme-measure);
+    margin-right: auto;
+    margin-left: auto;
+    padding-top: 0;
+    padding-bottom: $gel-unit-large * 2;
+    @include theme-gutters;
+}
+
+.b-g-p,
+.b-g-m,
+.g-f-l,
+.g-o-l {
+    max-width: var(--theme-measure);
+    margin-right: auto;
+    margin-left: auto;
+}
+
+// NB no `overflow-x: hidden` here, tempting though it is as a guard against a
+// stray negative margin. It makes .br-page a scroll container, which silently
+// kills `position: sticky` for every descendant - the schedules fixed nav
+// (src/Ds2013/Css/PageSpecfic/Schedules/_fixed-nav.scss) among them. The
+// components that pull outwards (.pull-out, -8/-16px) now bleed into the
+// gutter, which is what the gutter is for.

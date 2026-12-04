@@ -1,0 +1,141 @@
+// =============================================================================
+// THEME PALETTE - the single source of truth for every colour in the site.
+// =============================================================================
+//
+// Fork the theme by editing THIS FILE and nothing else.
+//
+// Every stylesheet reaches these values one of two ways:
+//
+//   * at runtime, through the CSS custom properties emitted by
+//     `@include theme-root-properties;` below - prefer this in component CSS,
+//     e.g. `color: var(--theme-accent);`
+//   * at build time, through the `$theme-*` Sass variables - needed only where
+//     a colour has to be *computed* (rgba() tints, mix()), because CSS
+//     custom properties cannot be fed to Sass colour functions.
+//
+// App\Branding\Theme\PaletteReader parses the `$theme-<name>: <value>;`
+// declarations out of this file so the PHP side (Branding::getColours(), the
+// <meta name="theme-color">) reports the same colours without a second copy
+// of them existing anywhere. Keep those declarations one-per-line and keep
+// their values literal.
+//
+// Design language: flat dark surfaces, one bright accent, hairline keylines,
+// system fonts. No gradients, no shadows, no radii (bar code blocks and
+// avatars). See the theme notes in local/README.md.
+
+// -- Surfaces ----------------------------------------------------------------
+$theme-bg: #212121;              // page background, everywhere
+$theme-surface: #393737;         // blockquotes, code, inset blocks, popups
+$theme-surface-subtle: #2b2b2b;  // the step between bg and surface
+
+// -- Ink ---------------------------------------------------------------------
+$theme-fg: #ffffff;              // body text
+$theme-fg-muted: #bdbdbd;        // captions, timestamps, de-emphasised text
+
+// -- Accent ------------------------------------------------------------------
+// ALL headings and ALL links. Takes the slot the original design gave to
+// iPlayer pink.
+$theme-accent: #15e2ce;
+$theme-accent-hover: #6ff0e4;    // lifted accent, for :hover
+$theme-accent-fg: #0b1f1d;       // ink that sits ON the accent
+
+// -- Lines and details -------------------------------------------------------
+$theme-keyline: #4b4949;         // the 1px dividers that do all the separating
+$theme-keyline-strong: #ffffff;  // emphatic rules: page header, table rows
+$theme-quote-bar: #dce6f0;       // 0.3rem left bar on blockquotes
+$theme-code-fg: #b4d4e2;         // inline code ink on $theme-surface
+
+// -- Type --------------------------------------------------------------------
+// GEL typography is Reith Sans/Serif, which is BBC-proprietary and cannot
+// ship. We keep GEL's scale and vertical rhythm and render it in the system
+// stack. Nothing anywhere may pull a webfont.
+$theme-font-stack: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
+$theme-font-stack-mono: Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+
+// -- Measures ----------------------------------------------------------------
+$theme-measure: 64rem;           // the one content width: chrome and page
+$theme-code-radius: 0.3rem;      // the ONLY radius in the system
+
+// Side gutters, stepped on the GEL breakpoints. The masthead, the footer and
+// the page container all use these, so the chrome and the content line up.
+$theme-gutter-small: 16px;
+$theme-gutter-medium: 32px;
+$theme-gutter-large: 48px;
+
+@mixin theme-gutters {
+    padding-right: $theme-gutter-small;
+    padding-left: $theme-gutter-small;
+
+    @include mq($from: gel3) {
+        padding-right: $theme-gutter-medium;
+        padding-left: $theme-gutter-medium;
+    }
+
+    @include mq($from: gel4) {
+        padding-right: $theme-gutter-large;
+        padding-left: $theme-gutter-large;
+    }
+}
+
+// =============================================================================
+// Branding palettes
+// =============================================================================
+//
+// The four palettes the `br-*` classes are generated from. `br-{palette}-...`
+// picks one of these; see src/Branding/Css/_branding-classes.scss.
+$theme-palettes: (
+    page: (
+        bg: $theme-bg,
+        text: $theme-fg,
+        link: $theme-accent,
+        linkhover: $theme-accent-hover,
+    ),
+    secondary: (
+        bg: $theme-surface,
+        text: $theme-fg,
+        link: $theme-accent,
+        linkhover: $theme-accent-hover,
+    ),
+    subtle: (
+        bg: $theme-surface-subtle,
+        text: $theme-fg,
+        link: $theme-accent,
+        linkhover: $theme-accent-hover,
+    ),
+    highlight: (
+        bg: $theme-accent,
+        text: $theme-accent-fg,
+        link: $theme-accent-fg,
+        linkhover: $theme-accent-fg,
+    ),
+) !default;
+
+@function theme-palette($palette, $role) {
+    @return map-get(map-get($theme-palettes, $palette), $role);
+}
+
+// =============================================================================
+// :root custom properties
+// =============================================================================
+//
+// Called once per compiled stylesheet, so that a stylesheet loaded on its own
+// (the unbranded/error pages) still resolves every var().
+@mixin theme-root-properties {
+    :root {
+        --theme-bg: #{$theme-bg};
+        --theme-surface: #{$theme-surface};
+        --theme-surface-subtle: #{$theme-surface-subtle};
+        --theme-fg: #{$theme-fg};
+        --theme-fg-muted: #{$theme-fg-muted};
+        --theme-accent: #{$theme-accent};
+        --theme-accent-hover: #{$theme-accent-hover};
+        --theme-accent-fg: #{$theme-accent-fg};
+        --theme-keyline: #{$theme-keyline};
+        --theme-keyline-strong: #{$theme-keyline-strong};
+        --theme-quote-bar: #{$theme-quote-bar};
+        --theme-code-fg: #{$theme-code-fg};
+        --theme-font-stack: #{inspect($theme-font-stack)};
+        --theme-font-stack-mono: #{inspect($theme-font-stack-mono)};
+        --theme-measure: #{$theme-measure};
+    }
+}

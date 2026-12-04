@@ -1,0 +1,39 @@
+/**
+ * The editing surface's own chrome.
+ *
+ * Loaded INTO a real public page by App\Admin\Wysiwyg\PageRenderer, which is
+ * the one thing to keep in mind about every rule in it: this stylesheet is a
+ * guest in somebody else's document. So
+ *
+ *   EVERY selector begins with a `.wy-` class.
+ *
+ * No bare element selectors, no `*`, no `[data-...]` on its own, nothing
+ * descendant-matching into the page. A rule on `h1` here would restyle the
+ * heading the person is editing, and they would have no way of telling
+ * whether what they were looking at was the page or the tool.
+ *
+ * The exceptions are the two `.wy-is-*` classes the editor puts ON page
+ * elements to show that they are editable or selected, and those only ever
+ * set an outline and a cursor - never a colour, a font or a size, because
+ * those would change what the page looks like, which is the one thing the
+ * editing surface must not do.
+ *
+ * Same design language as everything else, from the same palette: flat, one
+ * accent, 1px keylines, system stack, no shadows, no gradients, radius 0
+ * except where the language already allows 0.3rem. Not one literal hex.
+ */
+
+$mq-responsive: true;
+$ie: false;
+
+@import 'Branding/Css/foundations';
+
+@include theme-root-properties;
+
+// The icon convention is deliberately NOT imported. It is the same partial
+// the page already loads, so importing it here would be harmless but it
+// would also be the one set of rules in this stylesheet that is not scoped
+// to a `.wy-` class - and "every selector in here begins with .wy-" is a
+// property worth being able to check with a grep rather than reason about.
+// Nothing in the editing chrome uses a GEL icon.
+@import 'Admin/Css/wysiwyg';

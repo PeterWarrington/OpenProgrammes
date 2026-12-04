@@ -13,6 +13,9 @@
     padding: $wide-spacing;
     display: block;
     position: relative;
+    // Links are underlined by default; a whole clickable panel is an
+    // affordance, not a link in prose, so it opts out in every state.
+    text-decoration: none;
 
     &:hover,
     &:active,

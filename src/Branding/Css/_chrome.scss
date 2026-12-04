@@ -1,0 +1,186 @@
+// =============================================================================
+// Site chrome - the masthead and footer emitted by
+// App\Branding\SiteChrome (Branding::getBodyFirst() / getBodyLast()).
+//
+// This is where the global nav/footer used to be injected by an external
+// service. Flat surfaces, one hairline under the masthead, no elevation.
+// =============================================================================
+
+.br-masthead {
+    background-color: var(--theme-bg);
+    color: var(--theme-fg);
+    border-bottom: 1px solid var(--theme-keyline-strong);
+}
+
+.br-masthead__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    padding-top: $gel-unit-large;
+    padding-bottom: $gel-unit-large;
+    @include theme-gutters;
+}
+
+.br-masthead__brand {
+    margin-right: $gel-unit-large;
+    font-size: 1.25rem;
+    font-weight: normal;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    color: var(--theme-accent);
+    text-decoration: none;
+
+    &:hover,
+    &:focus {
+        color: var(--theme-accent-hover);
+        text-decoration: none;
+    }
+}
+
+.br-masthead__tagline {
+    flex: 1 1 100%;
+    margin: $gel-unit-small 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--theme-fg-muted);
+
+    @include mq($from: gel3) {
+        flex: 0 1 auto;
+        margin: 0;
+    }
+}
+
+// The per-programme strip. Both halves come from the branding placeholders
+// (BrandingPlaceholderResolver), so on a page with no programme context they
+// are genuinely empty and collapse. `:empty` ignores comment nodes, which is
+// exactly what the unresolved placeholders are.
+.br-masthead__context {
+    background-color: var(--theme-surface);
+    color: var(--theme-fg);
+
+    &:empty {
+        display: none;
+    }
+}
+
+.br-masthead__context-inner {
+    @include theme-gutters;
+}
+
+.br-masthead__title {
+    margin: 0;
+    padding: $gel-unit-small 0;
+    font-size: 2rem;
+    font-weight: normal;
+    line-height: 1.3;
+
+    &:empty {
+        display: none;
+    }
+
+    a {
+        color: var(--theme-accent);
+        text-decoration: none;
+
+        &:hover,
+        &:focus {
+            color: var(--theme-accent-hover);
+        }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Navigation (both the global nav and the per-programme nav built by
+// Branding::buildNavItem(), which emits .br-nav__item / .br-nav__link).
+// -----------------------------------------------------------------------------
+.br-nav {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.br-nav__item {
+    margin: 0;
+    list-style: none;
+
+    + .br-nav__item {
+        margin-left: $gel-unit-large;
+    }
+}
+
+.br-nav__link {
+    display: inline-block;
+    padding: 2px 0;
+    font-weight: normal;
+    color: var(--theme-fg);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+
+    &:hover,
+    &:focus,
+    &:active {
+        color: var(--theme-accent);
+        text-decoration: none;
+        border-bottom-color: var(--theme-accent);
+    }
+}
+
+.br-nav--programme {
+    padding-bottom: $gel-unit-small;
+}
+
+// -----------------------------------------------------------------------------
+// Footer
+// -----------------------------------------------------------------------------
+.br-site-footer {
+    margin-top: $gel-unit-large * 2;
+    background-color: var(--theme-bg);
+    color: var(--theme-fg);
+    border-top: 1px solid var(--theme-keyline-strong);
+}
+
+.br-site-footer__inner {
+    padding-top: $gel-unit-large * 2;
+    padding-bottom: $gel-unit-large * 2;
+    @include theme-gutters;
+}
+
+.br-site-footer__brand {
+    margin: 0 0 0.25em;
+    font-size: 1rem;
+    font-weight: normal;
+    color: var(--theme-accent);
+}
+
+.br-site-footer__tagline {
+    max-width: 40em;
+    margin: 0 0 1em;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--theme-fg-muted);
+}
+
+// `.br-site-footer__nav` is gone with the footer's navigation row - it
+// repeated the masthead's items, and on a one-service install it was a single
+// link duplicating the one above it. See App\Branding\SiteChrome::bodyLast().
+
+.br-site-footer__legal {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--theme-fg-muted);
+}
+
+// Printing the chrome is a waste of ink.
+@media print {
+    .br-masthead,
+    .br-site-footer {
+        display: none;
+    }
+}

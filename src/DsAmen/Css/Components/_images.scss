@@ -18,8 +18,11 @@ $rsp-img-bg-color: #111111;
 
 */
 
-// set the placeholder background
-// fade from off-black to off-white (full black/white is too 'bright')
+// The placeholder background for a media box.
+//
+// This used to paint a five-step greyscale test card out of two
+// linear-gradients. There are no gradients anywhere in this design, so it is
+// a flat surface swap instead - the same device every other empty state uses.
 //noinspection SassScssResolvedByNameOnly
 .ratiobox {
     width: 100%;
@@ -27,23 +30,7 @@ $rsp-img-bg-color: #111111;
     height: 0;
     overflow: hidden;
     padding-bottom: 1 / (16 / 9) * 100%; // 16x9 by default
-    background: #111111;
-    background: linear-gradient(
-        to right,
-        #111111 0%,
-        #111111 20%,
-        #404040 20%,
-        #404040 40%,
-        #808080 40%,
-        #808080 60%,
-        #bfbfbf 60%,
-        #bfbfbf 80%,
-        #eeeeee 80%,
-        #eeeeee 100%
-    ),
-    linear-gradient(90deg, #eeeeee, #111111);
-    background-repeat: no-repeat;
-    background-size: 100% 10%, 100% 100%;
+    background: var(--theme-surface-subtle);
 
     > img,
     > .ratiobox__inner {

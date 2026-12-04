@@ -1,0 +1,24 @@
+/**
+ * Branding payload
+ *
+ * Upstream, the br-* classes and the site chrome arrived as a CSS blob from an
+ * external branding web service, injected inline by Branding::getHead(). There
+ * is no such service here: this stylesheet is the replacement, it goes through
+ * the normal asset pipeline (so it is minified, autoprefixed and revved like
+ * everything else) and App\Branding\SiteChrome links it from getHead().
+ *
+ * It must stand on its own - it is the first stylesheet on the page and it is
+ * also the only one on pages that do not load a design system.
+ */
+
+$mq-responsive: true;
+$ie: false;
+
+@import 'Branding/Css/foundations';
+
+@include theme-root-properties;
+
+@import 'Branding/Css/branding-classes';
+@import 'Branding/Css/chrome';
+@import 'Branding/Css/page-layout';
+@import 'Branding/Css/gel-icon';

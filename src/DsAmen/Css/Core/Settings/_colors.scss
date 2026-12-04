@@ -1,157 +1,136 @@
 //
-// Variables for use across the whole project
+// Colours for use across the whole project.
+//
+// These are names *bound to the theme*, not colour definitions. The single
+// source of truth is src/Branding/Css/_palette.scss - fork the theme by
+// editing that one file. Nothing below may introduce a literal colour.
+//
+// This file originally carried a live light palette built around
+// `$iplayer-pink: #f54997`, with the original design's dark palette sitting
+// commented out underneath it. The dark structure is what this design is, so
+// it is the live one now; the accent takes the slot the pink occupied.
 //
 
+@import 'Branding/Css/palette';
+
 //
-// Named colors
+// Named colours
 //
 
-$iplayer-pink: #f54997;
-$white: #ffffff;
-$medium-grey: #323232;
+$accent: $theme-accent;
+$accent-hover: $theme-accent-hover;
+$white: $theme-fg;
+$dark: $theme-accent-fg;
 
-// These are from Amen. Don't know if they're used/needed
+$body-grey: $theme-bg;
+$box-grey: $theme-surface;
+$keyline-grey: $theme-keyline;
+$box-keyline: $theme-keyline;
+$medium-grey: $theme-surface-subtle;
+$medium-grey2: $theme-surface;
 
-//$body-grey: #262525;
-//$box-grey: #3b3a3a;
-//$keyline-grey: #3b3a3b;
-//$box-keyline: #525151;
-//$body-text: #ffffff;
-//$body-link: #ffffff;
-//$body-link-hover: $iplayer-pink;
-//$bbc-radio-three: #9c131b;
-//$bbc-radio-two: #cc6600;
-//$bbc-radio-six-music: #1a4146;
-//$dark: #000000;
-//$alpha-dark: rgba(0, 0, 0, 0.7);
+$body-text: $theme-fg;
+$body-link: $theme-accent;
+$body-link-hover: $theme-accent-hover;
 
-//$light: #cccccc;
-//$light-grey: #e4e4e4;
-//$light-grey-subtle: #929292;
-//$light-grey-subtle2: #a4a4a4;
+$light: $theme-fg-muted;
+$light-grey: $theme-fg-muted;
+$light-grey-subtle: $theme-fg-muted;
 
-//$medium-grey2: #404040;
-//$alpha-medium-grey: rgba(50, 50, 50, 0.3);
-//$medium-grey-subtle: #434343;
-//$medium-grey-subtle2: #333333;
-//$blue: #3179b5;
-//$music-blue: #a0e2f5;
+$alpha-dark: rgba($theme-bg, 0.7);
+$alpha-medium-grey: rgba($theme-surface, 0.3);
+
 //
-//$rmp-card-color: #3b424c !default;
-//$richtrack-bar-color: $iplayer-pink !default;
+// Colours bound to concrete locations
 //
-//.clr-pink {
-//    color: $iplayer-pink;
-//}
+
+$body-bg-color: $theme-bg;
+$body-color: $theme-fg;
+
+// Retained because components still reference it by its old name. It is the
+// accent now, not a pink.
+$iplayer-pink: $accent;
+$richtrack-bar-color: $accent !default;
+$rmp-card-color: $theme-surface !default;
+
 //
-//.clr-pink-bg {
-//    background-color: $iplayer-pink;
-//}
+// Colour utility classes. Values come from the custom properties so that a
+// theme override at runtime is picked up without recompiling.
 //
-//.clr-pink-bdr {
-//    border-color: $iplayer-pink;
-//}
-//
-//.clr-grey {
-//    color: $body-grey;
-//}
-//
-//.clr-grey-bg {
-//    background-color: $body-grey;
-//}
-//
-//.clr-grey-bdr {
-//    border-color: $body-grey;
-//}
-//
-//.clr-black {
-//    color: $dark;
-//}
-//
-//.clr-light-grey {
-//    color: $light-grey;
-//}
-//
-//.clr-light-grey-bdr {
-//    border-color: $light-grey;
-//}
-//
-//.clr-light-grey-subtle {
-//    color: $light-grey-subtle;
-//}
-//
-//.clr-light-grey-subtle2 {
-//    color: $light-grey-subtle2;
-//}
-//
-//.clr-medium-grey-bg {
-//    background-color: $medium-grey;
-//}
-//
-//.clr-medium-grey2-bdr {
-//    border-color: $medium-grey2;
-//}
-//
-//.clr-alpha-medium-grey-bg {
-//    background-color: $alpha-medium-grey;
-//}
-//
-//.clr-medium-grey-subtle {
-//    color: $medium-grey-subtle;
-//}
-//
-//.clr-medium-grey-subtle-bg {
-//    background-color: $medium-grey-subtle;
-//}
-//
-//.clr-medium-grey-subtle-bdr {
-//    border-color: $medium-grey-subtle;
-//}
-//
-//.clr-white {
-//    color: $white;
-//}
-//
-//.clr-white-bg {
-//    background-color: $white;
-//}
-//
-//.clr-alpha-black-bg {
-//    background-color: $alpha-dark;
-//}
-//
-//.clr-blue-bg {
-//    background-color: $blue;
-//}
-//
-////
-//// Colors binding to concrete locations
-////
-//
-//$body-bg-color: $body-grey;
-//$body-color: #bdbdbd;
-//
-//
-//.clr-body {
-//    color: $body-bg-color;
-//}
-//
-//.clr-body-bg {
-//    background-color: $body-bg-color;
-//}
-//
-//.clr-body-bdr {
-//    border-color: $body-bg-color;
-//}
-//
-//.clr-text {
-//    color: $body-color;
-//}
-//
-//.clr-text-bg {
-//    background-color: $body-color;
-//}
-//
-//.clr-text-bdr {
-//    border-color: $body-color;
-//}
+
+.clr-accent {
+    color: var(--theme-accent);
+}
+
+.clr-accent-bg {
+    background-color: var(--theme-accent);
+}
+
+.clr-accent-bdr {
+    border-color: var(--theme-accent);
+}
+
+.clr-body,
+.clr-grey {
+    color: var(--theme-bg);
+}
+
+.clr-body-bg,
+.clr-grey-bg {
+    background-color: var(--theme-bg);
+}
+
+.clr-body-bdr,
+.clr-grey-bdr {
+    border-color: var(--theme-bg);
+}
+
+.clr-text {
+    color: var(--theme-fg);
+}
+
+.clr-text-bg {
+    background-color: var(--theme-fg);
+}
+
+.clr-text-bdr {
+    border-color: var(--theme-fg);
+}
+
+.clr-white {
+    color: var(--theme-fg);
+}
+
+.clr-white-bg {
+    background-color: var(--theme-fg);
+}
+
+.clr-light-grey,
+.clr-light-grey-subtle {
+    color: var(--theme-fg-muted);
+}
+
+.clr-light-grey-bdr {
+    border-color: var(--theme-keyline);
+}
+
+.clr-medium-grey-bg {
+    background-color: var(--theme-surface-subtle);
+}
+
+.clr-medium-grey2-bdr,
+.clr-medium-grey-subtle-bdr {
+    border-color: var(--theme-keyline);
+}
+
+.clr-medium-grey-subtle {
+    color: var(--theme-fg-muted);
+}
+
+.clr-medium-grey-subtle-bg {
+    background-color: var(--theme-surface);
+}
+
+.clr-keyline-bdr {
+    border-color: var(--theme-keyline);
+}

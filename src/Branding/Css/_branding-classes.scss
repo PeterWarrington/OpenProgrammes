@@ -1,0 +1,224 @@
+// =============================================================================
+// The br-* class contract
+// =============================================================================
+//
+// Upstream these classes arrived as a CSS payload from a branding web service
+// (`Branding::getHead()`). There is no such service here, so we generate them
+// ourselves from the four palettes in _palette.scss. They are emitted into
+// their own stylesheet (assets/sass/branding.scss) which
+// App\Branding\SiteChrome links from getHead().
+//
+// GRAMMAR
+//
+//     br-{palette}-{role}-on{context}{opacity}{--state}
+//
+//     palette   page | secondary | subtle | highlight
+//     role      bg | text | link | linkhover   -> WHICH colour
+//     context   bg | text | border             -> WHICH css property
+//                 bg     -> background-color
+//                 text   -> color
+//                 border -> border-color
+//                 (omitted: color, or background-color for role `bg`)
+//     opacity   (none) | 015 | 080             -> alpha applied to the colour
+//     state     (none) | --hover | --childhover
+//               | --beforeafter | --hover-beforeafter
+//
+// Worked examples, checked against how the templates actually combine them:
+//
+//   .br-page-link-onbg015 .br-page-linkhover-onbg--hover .br-page-bg-ontext--hover
+//     on a paginator <a>: a faint accent wash that becomes solid accent with
+//     dark (page background) ink on hover.
+//
+//   .br-secondary-link-onbg + .br-secondary-bg-ontext
+//     on a popup: accent background, surface-dark ink.
+//
+// The whole grammar is generated, not a list of the 52 classes in use, so a
+// template is free to compose a combination nobody has used yet.
+
+$br-roles: (bg, text, link, linkhover);
+$br-opacities: ('': 1, '015': 0.15, '080': 0.8);
+
+// Which contexts, opacities and states are worth emitting. Deliberately not
+// the full cartesian product: a tint or a scrim only means something as a
+// background, ::before/::after keylines only ever carry a border colour, and
+// --childhover only ever tints a container. The full product is ~960 rules
+// and 140KB; this is 272 and covers every combination the templates compose
+// plus the obvious neighbours.
+//
+//     context => (css property, opacities, states)
+$br-contexts: (
+    '':       (color,            ('',),              ('', '--hover')),
+    'bg':     (background-color, ('', '015', '080'), ('', '--hover', '--childhover')),
+    'text':   (color,            ('',),              ('', '--hover')),
+    'border': (border-color,     ('',),              ('', '--hover', '--beforeafter', '--hover-beforeafter')),
+);
+
+/// The css property a given role/context pair writes to. With no context,
+/// `bg` paints a background and everything else paints ink.
+@function br-property($role, $context) {
+    @if $context == '' {
+        @return if($role == bg, background-color, color);
+    }
+    @return nth(map-get($br-contexts, $context), 1);
+}
+
+/// Emit the declaration for one br-* class, wrapped in whatever selector the
+/// state suffix calls for.
+@mixin br-rule($class, $property, $value, $state) {
+    @if $state == '' {
+        .#{$class} { #{$property}: $value; }
+    } @else if $state == '--hover' {
+        .#{$class}:hover,
+        .#{$class}:focus,
+        .#{$class}:active { #{$property}: $value; }
+    } @else if $state == '--childhover' {
+        // No parent selector in CSS. Hovering any descendant also hovers the
+        // container, and :focus-within covers the keyboard equivalent.
+        .#{$class}:hover,
+        .#{$class}:focus-within { #{$property}: $value; }
+    } @else if $state == '--beforeafter' {
+        .#{$class}::before,
+        .#{$class}::after { #{$property}: $value; }
+    } @else if $state == '--hover-beforeafter' {
+        .#{$class}:hover::before,
+        .#{$class}:hover::after,
+        .#{$class}:focus::before,
+        .#{$class}:focus::after { #{$property}: $value; }
+    }
+}
+
+@each $palette, $colours in $theme-palettes {
+    @each $role in $br-roles {
+        $colour: map-get($colours, $role);
+
+        @each $context, $spec in $br-contexts {
+            $property: br-property($role, $context);
+
+            @each $opacity in nth($spec, 2) {
+                $alpha: map-get($br-opacities, $opacity);
+                $value: if($alpha == 1, $colour, rgba($colour, $alpha));
+                $suffix: if($context == '', '', 'on#{$context}') + $opacity;
+                $base: 'br-#{$palette}-#{$role}' + if($suffix == '', '', '-#{$suffix}');
+
+                @each $state in nth($spec, 3) {
+                    @include br-rule($base + $state, $property, $value, $state);
+                }
+            }
+        }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Surfaces - set background AND ink together. The workhorse classes.
+// -----------------------------------------------------------------------------
+@each $palette, $colours in $theme-palettes {
+    .br-box-#{$palette} {
+        background-color: map-get($colours, bg);
+        color: map-get($colours, text);
+
+        a,
+        .br-box-#{$palette}__link {
+            color: map-get($colours, link);
+        }
+
+        a:hover,
+        a:focus,
+        a:active,
+        .br-box-#{$palette}__link:hover,
+        .br-box-#{$palette}__link:focus {
+            color: map-get($colours, linkhover);
+        }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Block links - a whole surface is clickable; the <a> inside carries
+// .br-blocklink__link and takes its colour from the container's palette.
+// -----------------------------------------------------------------------------
+.br-blocklink__link {
+    color: var(--theme-accent);
+}
+
+.br-blocklink {
+    .br-blocklink__link { color: var(--theme-accent); }
+
+    &:hover .br-blocklink__link,
+    &:focus-within .br-blocklink__link { color: var(--theme-accent-hover); }
+}
+
+@each $palette, $colours in $theme-palettes {
+    .br-blocklink-#{$palette} {
+        .br-blocklink__link { color: map-get($colours, link); }
+
+        &:hover .br-blocklink__link,
+        &:focus-within .br-blocklink__link {
+            color: map-get($colours, linkhover);
+            text-decoration: underline;
+        }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Keylines - in this design the hairline IS the separation device. Nothing
+// here is allowed to grow a shadow.
+// -----------------------------------------------------------------------------
+.br-keyline {
+    border-color: var(--theme-keyline);
+}
+
+.br-keyline--table {
+    border-collapse: collapse;
+
+    th,
+    td {
+        border: 0;
+    }
+
+    tr {
+        border-top: 1px solid var(--theme-keyline);
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Misc contract classes
+// -----------------------------------------------------------------------------
+.br-container {
+    max-width: var(--theme-measure);
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.br-text {
+    color: var(--theme-fg);
+}
+
+// A link drawn in body ink that goes accent on hover (the inverse of the
+// normal accent-link treatment).
+.br-linkinvert {
+    color: var(--theme-fg);
+
+    &:hover,
+    &:focus,
+    &:active {
+        color: var(--theme-accent);
+    }
+}
+
+// Looks like a link, isn't one (labels driving :checked toggles).
+.br-pseudolink {
+    color: var(--theme-accent);
+    cursor: pointer;
+
+    &:hover,
+    &:focus {
+        color: var(--theme-accent-hover);
+    }
+}
+
+.br-service-brand-box {
+    background-color: var(--theme-surface);
+}
+
+.br-service-brand-box--alt {
+    background-color: var(--theme-bg);
+}

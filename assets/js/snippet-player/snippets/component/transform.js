@@ -16,7 +16,7 @@ define([
     return {
 
         process: function(callback) {
-            var elems = document.querySelectorAll('bbc-snippet');
+            var elems = document.querySelectorAll('music-snippet');
             var recordIds = [];
             for (var i = 0; i < elems.length; ++i) {
                 recordIds.push(getRecordIdFromSnippetWebComponent(elems[i]));
@@ -55,7 +55,7 @@ define([
                 var elem = container.children[0];
                 index[snippets[i].id] = elem;
             }
-            var elems = document.querySelectorAll('bbc-snippet');
+            var elems = document.querySelectorAll('music-snippet');
             for (var i = 0; i < elems.length; ++i) {
                 var recordId = getRecordIdFromSnippetWebComponent(elems[i]);
                 if (recordId && index[recordId]) {

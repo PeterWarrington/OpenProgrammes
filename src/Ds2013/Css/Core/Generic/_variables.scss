@@ -12,7 +12,16 @@ $wide-half-spacing: $wide-spacing / 2;
 
 /**
  * Reusable colours
+ *
+ * Bound to the theme, not defined here. The single source of truth is
+ * src/Branding/Css/_palette.scss - fork the theme by editing that one file.
+ * The old names are kept because components still reference them; the accent
+ * takes the slot iPlayer pink occupied.
  */
 
-$iplayer-pink: #f54997;
-$iplayer-grey: #262525;
+@import 'Branding/Css/palette';
+
+$accent: $theme-accent;
+$accent-hover: $theme-accent-hover;
+$iplayer-pink: $theme-accent;
+$iplayer-grey: $theme-bg;

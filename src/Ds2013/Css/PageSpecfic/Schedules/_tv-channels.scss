@@ -1,166 +1,62 @@
-// sass-lint:disable class-name-format
 /**
- * TV channels nav
+ * The television channel switcher on a schedule page.
  *
- */
-/**
- * Generic styling
+ * ================== WHY THIS IS TEXT AND NOT A SPRITE =====================
+ *
+ * This file used to be 170 lines, of which 150 were `background-position`
+ * rules - one per channel, plus one per channel for the active and hover
+ * states - indexing into `logos/services_channel_sprite.png`, a single image
+ * holding the upstream broadcaster's channel logos. Both halves of that are
+ * gone: the sprite is not shipped (it is their trade mark), and the rules
+ * were keyed by THEIR network ids, so a catalogue with any other network
+ * rendered the switcher as a row of empty 96x41 boxes.
+ *
+ * A switcher that works for any catalogue cannot be a sprite, because the
+ * catalogue decides what the channels are. So it names them, which is also
+ * what `App\Twig\NetworkLogoExtension` settled on for the footer: the name is
+ * the thing the catalogue always has.
+ *
+ * A fork that does have channel logos can give the item a background image
+ * per network from the nid class the template still emits
+ * (`tv-channels__item--{nid}`) and hide `.tv-channels__name`.
  */
 .tv-channels {
-    width: 194px;
     margin-left: auto;
     margin-right: auto;
-    text-align: center;
     margin-bottom: 8px;
+    text-align: center;
 }
 
 .tv-channels__listitem {
+    display: inline-block;
     vertical-align: top;
 }
 
 .tv-channels__item {
-    width: 96px;
-    height: 41px;
-    background-image: image-url('logos/services_channel_sprite.png');
-    background-repeat: no-repeat;
-    background-position: 0 0;
+    display: block;
+    padding: 6px 12px;
     margin: 0 1px 1px 0;
+    // A 1px keyline and a flat surface swap, which is how this design
+    // language separates things - see the theme notes in local/README.md.
+    border: 1px solid var(--theme-keyline);
+    text-decoration: none;
 }
 
-.tv-channels__item--bbc_world_news {
-    display: none !important; // hide the international service
+.tv-channels__name {
+    display: block;
+    white-space: nowrap;
 }
 
-.tv-channels__item--bbc_one {
-    background-position: 0 0;
+.tv-channels__item:hover,
+.tv-channels__item:focus {
+    border-color: var(--theme-accent);
 }
 
-.tv-channels__item--bbc_two {
-    background-position: 0 -41px;
-}
-
-.tv-channels__item--bbc_three {
-    background-position: 0 -82px;
-}
-
-.tv-channels__item--bbc_four {
-    background-position: 0 -123px;
-}
-
-.tv-channels__item--cbbc {
-    background-position: 0 -164px;
-}
-
-.tv-channels__item--cbeebies {
-    background-position: 0 -205px;
-}
-
-.tv-channels__item--bbc_hd {
-    background-position: 0 -246px;
-}
-
-.tv-channels__item--bbc_news24 {
-    background-position: 0 -287px;
-}
-
-.tv-channels__item--bbc_parliament {
-    background-position: 0 -328px;
-}
-
-.tv-channels__item--bbc_alba {
-    background-position: 0 -369px;
-}
-
-.tv-channels__item--s4cpbs {
-    background-position: 0 -410px;
-}
-
-.tv-channels__item--bbc_one.tv-channels__item--active,
-.tv-channels__item--bbc_one:active,
-.tv-channels__item--bbc_one:focus,
-.tv-channels__item--bbc_one:hover {
-    background-position: -96px 0;
-}
-
-.tv-channels__item--bbc_two.tv-channels__item--active,
-.tv-channels__item--bbc_two:active,
-.tv-channels__item--bbc_two:focus,
-.tv-channels__item--bbc_two:hover {
-    background-position: -96px -41px;
-}
-
-.tv-channels__item--bbc_three.tv-channels__item--active,
-.tv-channels__item--bbc_three:active,
-.tv-channels__item--bbc_three:focus,
-.tv-channels__item--bbc_three:hover {
-    background-position: -96px -82px;
-}
-
-.tv-channels__item--bbc_four.tv-channels__item--active,
-.tv-channels__item--bbc_four:active,
-.tv-channels__item--bbc_four:focus,
-.tv-channels__item--bbc_four:hover {
-    background-position: -96px -123px;
-}
-
-.tv-channels__item--cbbc.tv-channels__item--active,
-.tv-channels__item--cbbc:active,
-.tv-channels__item--cbbc:focus,
-.tv-channels__item--cbbc:hover {
-    background-position: -96px -164px;
-}
-
-.tv-channels__item--cbeebies.tv-channels__item--active,
-.tv-channels__item--cbeebies:active,
-.tv-channels__item--cbeebies:focus,
-.tv-channels__item--cbeebies:hover {
-    background-position: -96px -205px;
-}
-
-.tv-channels__item--bbc_hd.tv-channels__item--active,
-.tv-channels__item--bbc_hd:active,
-.tv-channels__item--bbc_hd:focus,
-.tv-channels__item--bbc_hd:hover {
-    background-position: -96px -246px;
-}
-
-.tv-channels__item--bbc_news24.tv-channels__item--active,
-.tv-channels__item--bbc_news24:active,
-.tv-channels__item--bbc_news24:focus,
-.tv-channels__item--bbc_news24:hover {
-    background-position: -96px -287px;
-}
-
-.tv-channels__item--bbc_parliament.tv-channels__item--active,
-.tv-channels__item--bbc_parliament:active,
-.tv-channels__item--bbc_parliament:focus,
-.tv-channels__item--bbc_parliament:hover {
-    background-position: -96px -328px;
-}
-
-.tv-channels__item--bbc_alba.tv-channels__item--active,
-.tv-channels__item--bbc_alba:active,
-.tv-channels__item--bbc_alba:focus,
-.tv-channels__item--bbc_alba:hover {
-    background-position: -96px -369px;
-}
-
-.tv-channels__item--s4cpbs.tv-channels__item--active,
-.tv-channels__item--s4cpbs:active .tv-channels__item--s4cpbs:focus,
-.tv-channels__item--s4cpbs:hover {
-    background-position: -96px -410px;
-}
-
-@include mq-range ('bpb2') {
-    .tv-channels {
-        width: 388px;
-    }
-}
-
-@include mq-range ('bpw') {
-    .tv-channels {
-        width: 485px;
-    }
+.tv-channels__item--active {
+    border-color: var(--theme-accent);
+    // The current channel reads as current without a second colour: the
+    // palette has one accent and this is what it is for.
+    color: var(--theme-accent);
 }
 
 @include mq-range ('bpe') {

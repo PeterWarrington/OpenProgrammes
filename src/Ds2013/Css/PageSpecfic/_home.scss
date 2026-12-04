@@ -1,7 +1,185 @@
+// =============================================================================
+// THE FRONT PAGE: the channels, as a list.
+// =============================================================================
+//
+// This page used to be four columns of network names linking to schedules.
+// It is now the master brands - the thing a programme belongs to - as a grid
+// of name-plus-picture cards.
+//
+// Per docs/design-tokens.md: flat surfaces, 1px keylines doing all the
+// separating, accent-coloured NORMAL-WEIGHT headings, system font stack, no
+// shadows, no gradients, radius 0. Every colour is a `var(--theme-*)` custom
+// property from src/Branding/Css/_palette.scss, which is not edited here.
+
 a.image-block-link {
     display: block;
 
     &:focus {
         outline: auto;
     }
+}
+
+.home {
+    padding-top: $gel-unit-large;
+}
+
+// -- The banner ---------------------------------------------------------------
+//
+// AN ACCENT BAND WITH DARK INK ON IT. The accent is the only green in the
+// palette and it is a bright one, so every piece of text inside this block has
+// to be re-inked: `--theme-accent-fg` is the colour the palette defines for
+// ink that sits ON the accent, and the normal foreground on #15e2ce is
+// unreadable while the accent itself - which is what a heading is normally
+// coloured - would vanish completely.
+//
+// THE BACKGROUND AND THE INK ARE SET IN THE SAME RULE, deliberately. The bug
+// this avoids has already happened once in this project, on the pull quote:
+// one rule set a surface background and no ink while another set accent ink,
+// and near-black landed on a dark surface. A background without its ink is
+// half a rule.
+//
+// It is inside the page's own container, so its edges line up with the
+// masthead above it and the channel cards below it at every window width.
+.home__intro {
+    padding: $gel-unit-large * 2 $gel-unit-large;
+    margin-bottom: $gel-unit-large * 2;
+    text-align: center;
+    background-color: var(--theme-accent);
+    color: var(--theme-accent-fg);
+
+    // Including links: an anchor that kept the accent colour here would be
+    // invisible. Underlined, because colour alone is not what distinguishes
+    // it any more.
+    a {
+        color: var(--theme-accent-fg);
+        text-decoration: underline;
+
+        &:hover,
+        &:focus {
+            color: var(--theme-accent-fg);
+        }
+    }
+}
+
+.home__title {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: normal;
+    line-height: 1.2;
+    color: var(--theme-accent-fg);
+}
+
+.home__tagline {
+    margin: $gel-unit-small 0 0;
+    color: var(--theme-accent-fg);
+}
+
+.home__welcome {
+    max-width: 48rem;
+    margin: $gel-unit-large auto 0;
+    color: var(--theme-accent-fg);
+
+    p {
+        margin: 0 0 0.75em;
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+    }
+}
+
+.home__count {
+    margin: $gel-unit-large 0 0;
+    color: var(--theme-accent-fg);
+    font-size: 0.875rem;
+}
+
+// -- The channels -------------------------------------------------------------
+//
+// A grid that is one column on a phone and gets wider in steps. `grid-gap`
+// is the only separation between cards; the keyline is on the card itself, so
+// a single card still reads as a card.
+.home__channels {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-gap: $gel-unit-large;
+    margin: 0;
+    padding: 0;
+
+    @include mq($from: gel3) {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    @include mq($from: gel3b) {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    @include mq($from: gel4) {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.home__channel {
+    margin: 0;
+}
+
+.home__channel__link {
+    display: block;
+    border: 1px solid var(--theme-keyline);
+    color: var(--theme-fg);
+    text-decoration: none;
+
+    // Hover moves the KEYLINE, not an elevation. There is no shadow in this
+    // design language and nothing is allowed to look raised.
+    &:hover,
+    &:focus {
+        border-color: var(--theme-accent);
+        text-decoration: none;
+    }
+
+    &:focus {
+        outline: 1px solid var(--theme-accent);
+        outline-offset: 0;
+    }
+}
+
+// A channel with nowhere to go. It keeps the card and loses the affordance:
+// a link that goes nowhere is worse than no link.
+.home__channel__link--inert {
+    cursor: default;
+}
+
+.home__channel__picture {
+    display: block;
+
+    img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+}
+
+.home__channel__name {
+    display: block;
+    padding: $gel-unit-large $gel-unit-large 0;
+    font-size: 1.125rem;
+    font-weight: normal;
+    line-height: 1.2;
+    color: var(--theme-accent);
+}
+
+.home__channel__detail {
+    display: block;
+    padding: 0 $gel-unit-large $gel-unit-large;
+    font-size: 0.8125rem;
+    color: var(--theme-fg-muted);
+}
+
+// -- Nothing to list ----------------------------------------------------------
+//
+// A real state on a new installation, so it is a sentence rather than a blank
+// region. See templates/home/show.html.twig for the two different sentences.
+.home__nothing {
+    padding: $gel-unit-large 0;
+    color: var(--theme-fg-muted);
 }

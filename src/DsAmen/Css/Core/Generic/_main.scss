@@ -51,17 +51,7 @@ button {
     border: 0;
 }
 
-// links are scoped to .amen
-// add amen to your page section containing amen data
-.amen {
-    a:link,
-    a:visited {
-        text-decoration: none;
-    }
-
-    a:hover,
-    a:focus,
-    a:active {
-        text-decoration: underline;
-    }
-}
+// Link decoration is set globally by src/Branding/Css/_theme-base.scss -
+// underlined, with components free to opt out by class. Declaring it at
+// `.amen a:link` specificity here beat every component's own
+// `text-decoration: none`.
