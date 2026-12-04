@@ -1,7 +1,53 @@
-/programmes
-===========
+OpenProgrammes
+==============
 
-/programmes version 3. Finally.
+OpenProgrammes is a platform for organising and displaying video, audio, podcasts, broadcast schedules, and more.
+
+Based on a BBC Open Source release of their /programmes/ site circa 2024.
+
+A self-hosted catalogue, schedules and publishing system for programmes: brands, series and episodes, broadcast schedules, editorial articles and profiles, and the media that goes with them.
+
+The broadcaster's name, the palette and the chrome are configuration, not code
+- see "Brand identity" in local/README.md. `OpenProgrammes` is only the
+default value.
+
+Provenance and licence
+----------------------
+
+OpenProgrammes is derived from the BBC's `programmes-frontend`
+(<https://github.com/bbc/programmes-frontend> no longer available), used under the Apache License
+2.0 - see LICENSE, which is retained unchanged. It has since been made
+self-contained: it talks to no BBC service, carries no BBC branding, and the
+clients for BBC-internal APIs are inert local no-ops.
+
+Running it
+----------
+
+The application runs locally as a production-shaped stack - nginx, php-fpm 7.4
+and MariaDB under compose, with `APP_ENV=prod`:
+
+    cp config/parameters.yaml.dist config/parameters.yaml
+    python3 local/make-gelicons.py
+    yarn install && yarn run gulp-ci
+    docker-compose up -d --build
+    docker-compose exec php composer install --no-plugins --no-scripts --no-interaction
+    docker-compose exec -u www-data php bin/console doctrine:migrations:migrate
+    docker-compose exec -u www-data php bin/console app:seed:catalogue --force
+
+Then <http://localhost:8000/programmes>.
+
+`app:seed:catalogue` fills the database with the **example catalogue**: an
+invented small broadcaster with six channels, a dozen programmes, six days of
+schedules, a podcast, galleries, credits, one feature, four profiles and
+playable sample media. It purges first, and it rebuilds the denormalised
+columns at the end, so it is the only command needed. The broadcaster has no
+name in the data - the site's name is the `brand_name` parameter in
+`config/parameters.yaml`.
+
+**[local/README.md](local/README.md) is the reference** for the stack: how to
+run console commands, composer and the tests against it, how the service
+wiring differs per environment, what is cached where, how the schema and the
+seed data work, and the PHP 7.4 pins that must not be unpinned.
 
 Static Assets
 -------------
@@ -12,30 +58,29 @@ the need to install other packages globally.
 
 Then perform `yarn install`
 
-To perform the development tasks
+To perform the development tasks (`APP_ENV=dev` only - this build does **not**
+write `web/assets/rev-manifest.json`)
 `yarn run gulp`
 
-To perform the dist tasks (for ci)
+To perform the dist tasks. This is what `APP_ENV=prod` needs: it fingerprints
+every asset, deletes the unrevved original and writes the manifest that prod
+resolves every asset through.
 `yarn run gulp-ci`
 
 To watch for file changes
 `yarn run watch`
 
-Composer and cache:clear
-------------------------
+Composer
+--------
 
-**The problem:** If you run composer install then will be executed a group of 
-console commands. One of these is `bin/console cache:clear`. This command try 
-to connect to Redis server in localhost, so composer consider that redis 
-server is in the environment in which is executed, but is only inside the 
-VM, giving errors. Neither Composer nor `cache:clear` accept options to 
-handle this in a better way.
- 
-**Replication:** If you try to run the `clear:cache` console command (with `composer install`) 
-from outside de VM you will have you an error as we cannot connect to redis inside 
-the VM using composer from outside. 
-  
-**Solution:** run `composer install` inside the VM. 
+Always run composer as:
+
+    docker-compose exec php composer <cmd> --no-plugins --no-scripts --no-interaction
+
+`--no-plugins` because `symfony/flex` v1.1.1 is a Composer-1-only plugin, and
+`--no-scripts` because the `post-install-cmd` scripts run `cache:clear` and
+reference a package that is not available here. See "Composer, always" in
+[local/README.md](local/README.md).
 
 
 
@@ -174,18 +219,6 @@ If that looks reasonable, run
 ```
 php /var/www/programmes-frontend/bin/console --env=prod_test_fixture doctrine:schema:update  --force
 ``` 
-
-Dials
----------------------------------
-
-Cosmos Dials allow functionality to be turned on and off without the need for a release of code. In order to create a 
-new dial, add a schema as instructed from 
-[the confluence page](https://confluence.dev.bbc.co.uk/display/platform/Developing+with+Dials#DevelopingwithDials-3:WriteaDialSchema). 
-Then update [dials.json](dials.json) with the previously used default value. Now you should be ready to go.
-
-Release process
----------------------------------
-See [Release Process](docs/release-process.md)
 
 License
 -------
