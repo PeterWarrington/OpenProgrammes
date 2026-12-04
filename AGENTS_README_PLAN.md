@@ -108,46 +108,73 @@ Done
       because drag alone is unreachable by keyboard and touch.
 
 
-In flight
----------
+Landed, not yet seen in a browser
+---------------------------------
 
-One wave, currently running. Nothing here is verified until it reports.
+The seed-stripping wave. Verified mechanically; nobody has looked at it.
 
-- [ ] **Strip the seed** to one TV channel called "TV" and one radio channel
-      called "Radio", with **no programmes** and no sample media. A `--demo`
-      flag seeds the minimum the styleguide's hardcoded pid contract and the
-      verification scripts need.
-- [ ] **Everything works with an empty catalogue** — public pages, admin, the
-      tree, pickers with no results, the denormalisation check.
-- [ ] **Podcast-first first run** — a prominent "Add a podcast episode" on
-      `/admin` and `/admin/programmes` that creates show, master brand,
-      episode, version and audio in the right order, then shows the feed URL.
-      A shortcut *through* the existing services, never a parallel path.
-- [ ] **A default channel** so a podcaster is never asked one. Must carry
-      `streamable_in_playspace` or audio silently will not play.
-- [ ] **Admin navbar alignment** — the band is full-bleed but its contents
-      must share the same container as the masthead and the page. Reported
-      twice; add a cheap mechanical check that the admin's bands agree.
-- [ ] **"On iPlayer" → "On Demand"** — the strings are ours, in
-      `translations/programmes/*.po` across 11 locales. English done properly;
-      other locales neutralised rather than mistranslated.
-- [ ] **Remove the recommender blocks** — dead UI; RecEng is already inert.
-- [ ] **`/admin/programmes` becomes a drill-down** — root programmes, click
-      into series, click into episodes, with breadcrumbs. Search stays as a
-      way in. The list finds things; it does not edit them.
-- [ ] **`/admin/programmes/{id}` opens the WYSIWYG** for that programme's page
-      (note: admin screens are keyed by id, editing surfaces by pid). The form
-      moves behind "All settings".
-- [ ] **Edit description, image, title, navbar and featured** from the root
-      programme page. Title and featured already work; description only works
-      on a brand with no map; image does not work at all.
-- [ ] **Profile key facts** editable in the editor.
-- [ ] **Collection and season pages** — still the "It Lives!" placeholder.
-      Designated droppable.
-- [ ] **Live channel links point at any URL** — replace the hardcoded BBC
-      service map with a per-channel URL so "Watch Live" can go to YouTube.
-      Droppable.
+- [x] **Seed stripped** — `app:seed:catalogue` gives three channels (TV, Radio,
+      Podcast) and **no programmes**. `--demo` adds the minimum the styleguide
+      and the verification scripts need. Sample images gone; two generated
+      media files remain (a tone and a blank slate).
+- [x] **Styleguide degrades** — all 20 pages return 200 on an empty catalogue;
+      7 used to 500. This also fixed the `cta/insitu` 500 that had been
+      documented as permanent, and a latent 500 on an unknown
+      `?branding_context`.
+- [x] **Empty catalogue works** — every public and admin page, every picker,
+      the tree with no nodes, the denormalisation check.
+- [x] **First-run creation proven** — brand, then episode in context, both
+      public, counters refreshed, test content removed afterwards.
+- [x] **Podcast root redirects** to the downloads page (302, configurable).
+      The editing surface *follows* in-site redirects, so editing still works.
+- [x] **Episodes and Podcast views combined** — one nav entry, one URL.
+- [x] **Recommender blocks removed.** Both programme footers now render
+      nothing: every block in them pointed at a deliberately-404ing route.
+      This was also the "nav rendering in boxes at the bottom right" — it was
+      never a misplaced nav, it was a footer made of dead links.
+- [x] **Select services** setup task, and the homepage lists only enabled
+      channels — one flag, consulted by homepage and schedules alike.
+- [x] **Per-service A-Z page**, defined by master brand not broadcasts, so it
+      works for a podcast. "Has a schedule" decided in one method.
+- [x] **Podcast schedule suppression** — no schedule affordance anywhere on a
+      podcast-only install.
+- [x] **Default channel resolver**, guaranteeing `streamable_in_playspace`.
+- [x] **Homepage** rewritten as master-brand cards with the restored banner
+      (accent background, centred, ink set in the same rule).
+- [x] **Admin navbar alignment** — a *different* bug from the first report,
+      plus `local/bin/admin-band-align.sh`, proven to catch it.
+- [x] Maintenance page unlinked and simplified; footer nav removed;
+      `brand_tagline` renders nothing when unset; duplicate podcast title,
+      self-referential "belongs to" box and broken-image glyph all fixed.
 
+Next
+----
+
+- [ ] **The podcast quick-add button.** The missing piece of the headline
+      journey: an episode created in admin currently has no audio, so it is
+      correctly absent from the downloads list and the feed. Everything it
+      needs exists — `DefaultChannel`, `MediaUploader` (which *does* set the
+      downloadable flags), `Denormaliser`, the two-flush rule.
+- [ ] `/admin/programmes` drill-down, and `/admin/programmes/{id}` opening the
+      editor.
+- [ ] Edit description, image and nav from the root programme page.
+- [ ] Profile key facts panel.
+- [ ] Collection and season pages (still "It Lives!").
+- [ ] "On iPlayer" → "On Demand" across `translations/programmes/*.po`.
+- [ ] Live channel URLs; featured items linking to external URLs; the floating
+      admin edit button on public pages.
+
+Unexplained, worth watching
+---------------------------
+
+- [ ] `seeds/media/sample-video-slate.mp4` vanished from the working tree
+      mid-run and had to be regenerated. `seeds/` was untracked at the time;
+      it is committed now.
+- [ ] `document-round-trip.sh` failed once on document 1, then passed five
+      consecutive runs. Both failures followed a re-seed, so possibly a cache
+      artefact. Also: the script checks documents 1-4 but `--demo` seeds five.
+- [ ] Re-seeding needs a `cache.programmes` clear; `cache:clear` does not empty
+      that pool. Documented, but the seed command does not do it automatically.
 
 Backlog
 -------
