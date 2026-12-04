@@ -30,19 +30,26 @@
 # local/bin/wysiwyg-structural-identity.sh). Every stored field - id, key,
 # row, slot, position, type and every member of the payload - IS compared.
 #
+# WHICH DOCUMENTS IT CHECKS: with no arguments, EVERY ONE IT CAN FIND, by
+# asking the API for ids 1..N and keeping the ones that answer 200. It used to
+# be the literal list `1 2 3 4` while `--demo` seeded FIVE - one article and
+# four profiles - so the fifth was never round-tripped, and the one document
+# whose shape nothing else covers is always the one left off a hand-written
+# list. Discovering them means the check follows the seed instead of having to
+# be remembered when the seed changes.
+#
 # Usage:  local/bin/document-round-trip.sh [<document id> ...]
 #         BASE=http://localhost:8000 USER=admin PASS=admin-wave-secret-1
+#         SCAN=40 to look further than the first 20 ids
 
 set -u
 
 BASE="${BASE:-http://localhost:8000}"
 USERNAME="${USER_NAME:-admin}"
 PASSWORD="${PASS:-admin-wave-secret-1}"
+SCAN="${SCAN:-20}"
 
 IDS=("$@")
-if [ ${#IDS[@]} -eq 0 ]; then
-    IDS=(1 2 3 4)
-fi
 
 WORK="$(mktemp -d)"
 JAR="$WORK/cookies"
@@ -64,6 +71,27 @@ CSRF=$(curl -s -b "$JAR" -c "$JAR" "$BASE/admin/api/palette" -o /dev/null -w '%{
 if [ "$CSRF" != "200" ]; then
     echo "Could not sign in (the API answered $CSRF). Check the credentials." >&2
     exit 1
+fi
+
+# Nothing named on the command line: find the documents rather than assume
+# them. A gap in the ids is stepped over rather than ending the scan, because
+# a document that has been deleted leaves one.
+if [ ${#IDS[@]} -eq 0 ]; then
+    for id in $(seq 1 "$SCAN"); do
+        code=$(curl -s -b "$JAR" -c "$JAR" -o /dev/null -w '%{http_code}' \
+            "$BASE/admin/api/pages/$id")
+        if [ "$code" = "200" ]; then
+            IDS+=("$id")
+        fi
+    done
+
+    if [ ${#IDS[@]} -eq 0 ]; then
+        echo "There are no pages in this installation, so there is nothing to round-trip."
+        echo "Seed them with: bin/console app:seed:catalogue --demo --force"
+        exit 0
+    fi
+
+    echo "Found ${#IDS[@]} document(s): ${IDS[*]}"
 fi
 
 fails=0

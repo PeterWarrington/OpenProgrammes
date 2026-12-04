@@ -36,6 +36,12 @@ import {
 } from '../../assets/js-admin/editor/serialise.js';
 import { htmlToProseContent, proseContentToHtml } from '../../assets/js-admin/editor/prosehtml.js';
 import { enterCommand, backspaceCommand, editorKeymap } from '../../assets/js-admin/editor/keys.js';
+import {
+    blockInsertTarget,
+    rowInsertPosition,
+    slotAtPos,
+} from '../../assets/js-admin/editor/editor.js';
+import { emptyRow, emptyProse } from '../../assets/js-admin/editor/serialise.js';
 import { history, undo } from 'prosemirror-history';
 
 let passed = 0;
@@ -684,6 +690,153 @@ test('there is ONE undo history over the whole page', () => {
         -1,
         'and took the edit back out'
     );
+});
+
+// =============================================================================
+// THE EMPTY DOCUMENT
+// =============================================================================
+//
+// `doc` is `(row_group | block)*` - a `*`, not a `+` - so a page with nothing
+// on it is a LEGAL document, and since the seed ships no pages at all it is
+// also the state every page anybody makes starts in. It is not an edge case;
+// it is the only way in.
+//
+// The fault these were written for: the article template only rendered the
+// `data-edit-region="body"` element when the article had rows, so a blank
+// article mounted no editor and neither "Add a row" nor "Add a block" could
+// do anything. That half of it is a template fault and is checked by
+// `local/bin/wysiwyg-blank-page.sh`. This half is the model's: given an empty
+// document, the insert has to decide position 0 rather than nothing.
+
+/** An ARTICLE with no rows and no blocks: what "New page" creates. */
+function blankArticlePayload() {
+    return { document: { id: 9, type: 'article', title: 'A Blank Article' }, rows: [], blocks: [] };
+}
+
+/** A PROFILE with no blocks. No rows either - a profile never has any. */
+function blankProfilePayload() {
+    return { document: { id: 10, type: 'profile', title: 'A Blank Profile' }, rows: [], blocks: [] };
+}
+
+test('an empty document is a legal document and survives the round trip as empty', () => {
+    const doc = documentFromApi(blankArticlePayload());
+    assert.strictEqual(doc.childCount, 0, 'nothing in it');
+    assert.strictEqual(doc.content.size, 0, 'and so position 0 is the end of it');
+    doc.check();
+
+    const out = documentToApi(doc);
+    assert.deepStrictEqual(out.rows, [], 'no rows invented');
+    assert.deepStrictEqual(out.blocks, [], 'and no block nobody asked for');
+});
+
+test('a row goes into an empty document at position 0', () => {
+    const state = EditorState.create({ doc: documentFromApi(blankArticlePayload()), schema });
+
+    const at = rowInsertPosition(state.doc);
+    assert.strictEqual(at, 0, 'position 0, because there is nothing to insert after');
+
+    // And the insert is one ProseMirror can actually make: a transform that
+    // the schema refuses throws here rather than silently doing nothing,
+    // which is how "the button does nothing" would show up.
+    const tr = state.tr.insert(at, emptyRow());
+    assert.ok(tr.docChanged, 'the document changed');
+    tr.doc.check();
+    assert.strictEqual(tr.doc.childCount, 1, 'one row');
+    assert.strictEqual(tr.doc.child(0).type.name, 'row_group');
+    assert.strictEqual(tr.doc.child(0).childCount, 2, 'with its two columns');
+
+    // The selection the command puts in the new row has to resolve, or the
+    // dispatch throws and the row is never committed.
+    const selection = TextSelection.near(tr.doc.resolve(at + 3));
+    assert.ok(selection, 'and the cursor lands inside it');
+
+    // One row, one empty prose block: the save sends exactly that.
+    const out = documentToApi(tr.doc);
+    assert.strictEqual(out.rows.length, 1, 'the save carries the row');
+    assert.strictEqual(out.blocks.length, 1, 'and the empty text block in it');
+    assert.strictEqual(out.blocks[0].slot, 'primary');
+});
+
+test('a block goes into an empty ARTICLE by making a row first', () => {
+    const state = EditorState.create({ doc: documentFromApi(blankArticlePayload()), schema });
+
+    const target = blockInsertTarget(state.doc, null, true);
+    assert.strictEqual(target.at, 0, 'at position 0');
+    assert.strictEqual(target.needsRow, true, 'but a row has to exist first');
+    assert.strictEqual(target.slot, 'primary');
+
+    // What insertBlock() then does: make the row, ask again.
+    const withRow = state.apply(state.tr.insert(target.at, emptyRow()));
+    const second = blockInsertTarget(withRow.doc, null, true);
+    assert.strictEqual(second.needsRow, false, 'now there is a column to put it in');
+    assert.strictEqual(second.slot, 'primary');
+
+    const block = schema.nodes.table_block.create({ key: 'b1', slot: 'primary', payload: {}, html: '' });
+    const tr = withRow.tr.insert(second.at, block);
+    tr.doc.check();
+    const out = documentToApi(tr.doc);
+    assert.strictEqual(out.rows.length, 1, 'one row');
+    assert.strictEqual(out.blocks.length, 2, 'the empty text block and the new one');
+    assert.strictEqual(out.blocks[1].type, 'table', 'and the new one is what was asked for');
+});
+
+test('a block goes into an empty PROFILE at position 0, with no row', () => {
+    const state = EditorState.create({ doc: documentFromApi(blankProfilePayload()), schema });
+
+    const target = blockInsertTarget(state.doc, null, false);
+    assert.strictEqual(target.at, 0, 'position 0');
+    assert.strictEqual(target.needsRow, false, 'a profile has no rows to need');
+    assert.strictEqual(target.slot, 'primary');
+
+    const tr = state.tr.insert(target.at, emptyProse('primary'));
+    tr.doc.check();
+    assert.strictEqual(tr.doc.childCount, 1, 'the block sits directly in the document');
+    assert.strictEqual(tr.doc.child(0).type.name, 'prose');
+
+    const out = documentToApi(tr.doc);
+    assert.strictEqual(out.rows.length, 0, 'and no row group was invented for it');
+    assert.strictEqual(out.blocks.length, 1);
+    assert.strictEqual(out.blocks[0].slot, 'primary', 'it carries its slot instead');
+});
+
+test('an article EMPTIED by deleting its last row is the same case again', () => {
+    // The state most likely to be missed: arrived at from the other
+    // direction, by taking everything out, which is what Delete on the last
+    // block does.
+    let state = EditorState.create({ doc: documentFromApi(articlePayload()), schema });
+    state = state.apply(state.tr.delete(0, state.doc.content.size));
+
+    assert.strictEqual(state.doc.childCount, 0, 'emptied');
+    assert.strictEqual(rowInsertPosition(state.doc), 0, 'and a row still goes in at 0');
+
+    const target = blockInsertTarget(state.doc, null, true);
+    assert.strictEqual(target.at, 0);
+    assert.strictEqual(target.needsRow, true);
+
+    const tr = state.tr.insert(0, emptyRow());
+    tr.doc.check();
+    assert.strictEqual(tr.doc.childCount, 1, 'and the row lands');
+});
+
+test('with something selected a block still goes after it, in its own column', () => {
+    // The regression guard for the refactor that made the empty case
+    // testable: the ordinary case has to answer exactly as it did.
+    const state = EditorState.create({ doc: documentFromApi(articlePayload()), schema });
+
+    let secondary = null;
+    state.doc.descendants((node, pos) => {
+        if (secondary === null && node.attrs && node.attrs.slot === 'secondary'
+            && node.type.name !== 'column') {
+            secondary = { node, pos };
+        }
+    });
+    assert.ok(secondary, 'the fixture has a block in its side column');
+
+    const target = blockInsertTarget(state.doc, secondary, true);
+    assert.strictEqual(target.at, secondary.pos + secondary.node.nodeSize, 'immediately after it');
+    assert.strictEqual(target.needsRow, false);
+    assert.strictEqual(target.slot, 'secondary', 'and in the column it is in');
+    assert.strictEqual(slotAtPos(state.doc, secondary.pos), 'secondary');
 });
 
 test('every key the editor binds resolves to a command', () => {

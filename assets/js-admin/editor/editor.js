@@ -55,6 +55,97 @@ export function readLayout(region) {
     };
 }
 
+/**
+ * WHERE A NEW ROW GOES: the end of the document.
+ *
+ * For a document with NOTHING in it that is position 0, and that is the case
+ * this is a named function for. `doc` is `(row_group | block)*` - a `*`, not a
+ * `+` - precisely so that an empty page round-trips as empty rather than
+ * gaining a text block nobody asked for, which means "no rows and no blocks"
+ * is a legal, reachable and now the USUAL starting state: the seed ships no
+ * pages at all, so every article anybody makes begins here.
+ *
+ * @param {import('prosemirror-model').Node} doc
+ * @returns {number}
+ */
+export function rowInsertPosition(doc) {
+    return doc.content.size;
+}
+
+/**
+ * Which column slot the position `pos` is inside.
+ *
+ * @param {import('prosemirror-model').Node} doc
+ * @param {number} pos
+ * @returns {string}
+ */
+export function slotAtPos(doc, pos) {
+    const $pos = doc.resolve(pos);
+    for (let depth = $pos.depth; depth > 0; depth--) {
+        if ($pos.node(depth).type.name === 'column') {
+            return $pos.node(depth).attrs.slot;
+        }
+    }
+    const node = doc.nodeAt(pos);
+
+    return node ? node.attrs.slot || 'primary' : 'primary';
+}
+
+/**
+ * WHERE A NEW BLOCK GOES, decided from the document and the selection alone.
+ *
+ * Separated from insertBlock() so that it can be asserted in node with no
+ * DOM and no EditorView - see tests/js/document-model.test.js. The four cases
+ * are:
+ *
+ *   something selected    immediately after it, in its own column
+ *   nothing selected,
+ *   rows exist            the end of the last primary column
+ *   nothing selected,
+ *   an empty ARTICLE      `needsRow`: an article holds its blocks inside a
+ *                         column, so a row has to exist first. The caller
+ *                         makes one at `at` and asks again.
+ *   nothing selected,
+ *   an empty PROFILE      position 0. A profile has no rows: its blocks sit
+ *                         directly in `doc` with a slot attribute, so the end
+ *                         of an empty document IS the place.
+ *
+ * @param {import('prosemirror-model').Node} doc
+ * @param {{pos: number, node: object}|null} selected
+ * @param {boolean} isArticle
+ * @returns {{at: number, slot: string, needsRow: boolean}}
+ */
+export function blockInsertTarget(doc, selected, isArticle) {
+    if (selected !== null && selected !== undefined) {
+        return {
+            at: selected.pos + selected.node.nodeSize,
+            slot: slotAtPos(doc, selected.pos),
+            needsRow: false,
+        };
+    }
+
+    let lastColumn = null;
+    doc.descendants((node, pos) => {
+        if (node.type.name === 'column' && node.attrs.slot === 'primary') {
+            lastColumn = { node, pos };
+        }
+    });
+
+    if (lastColumn !== null) {
+        return {
+            at: lastColumn.pos + lastColumn.node.nodeSize - 1,
+            slot: 'primary',
+            needsRow: false,
+        };
+    }
+
+    return {
+        at: rowInsertPosition(doc),
+        slot: 'primary',
+        needsRow: Boolean(isArticle),
+    };
+}
+
 export class DocumentEditor {
     /**
      * @param {HTMLElement} region the `data-edit-region="body"` element
@@ -222,15 +313,7 @@ export class DocumentEditor {
     }
 
     slotAt(pos) {
-        const $pos = this.view.state.doc.resolve(pos);
-        for (let depth = $pos.depth; depth > 0; depth--) {
-            if ($pos.node(depth).type.name === 'column') {
-                return $pos.node(depth).attrs.slot;
-            }
-        }
-        const node = this.view.state.doc.nodeAt(pos);
-
-        return node ? node.attrs.slot || 'primary' : 'primary';
+        return slotAtPos(this.view.state.doc, pos);
     }
 
     /** Put a new block of `blockType` after whatever is selected. */
@@ -241,37 +324,19 @@ export class DocumentEditor {
         }
 
         const state = this.view.state;
-        const selected = this.selected();
-        let at;
-        let slot = 'primary';
+        const target = blockInsertTarget(state.doc, this.selected(), this.isArticle);
 
-        if (selected !== null) {
-            at = selected.pos + selected.node.nodeSize;
-            slot = this.slotAt(selected.pos);
-        } else {
-            // Nothing selected. For an article the block has to go INSIDE a
-            // column, so the end of the last main column is the place; for a
-            // profile, and for a page with nothing on it at all, the end of
-            // the document is.
-            at = state.doc.content.size;
-            let lastColumn = null;
-            state.doc.descendants((node, pos) => {
-                if (node.type.name === 'column' && node.attrs.slot === 'primary') {
-                    lastColumn = { node, pos };
-                }
-            });
-            if (lastColumn !== null) {
-                at = lastColumn.pos + lastColumn.node.nodeSize - 1;
-            } else if (this.isArticle) {
-                // An article with no rows yet: make one, then put the block
-                // in it. `doc` is `(row_group | block)*`, so an empty article
-                // is a legal document and this is the first thing that
-                // happens to it.
-                const row = emptyRow();
-                this.view.dispatch(state.tr.insert(0, row));
-                return this.insertBlock(blockType);
-            }
+        if (target.needsRow) {
+            // An article with no rows yet: make one, then ask again. An
+            // article holds its blocks inside a column, so there has to be a
+            // column; a profile does not and never takes this branch.
+            this.view.dispatch(state.tr.insert(target.at, emptyRow()));
+
+            return this.insertBlock(blockType);
         }
+
+        const at = target.at;
+        const slot = target.slot;
 
         const node = nodeName === 'prose'
             ? emptyProse(slot)
@@ -299,7 +364,7 @@ export class DocumentEditor {
             return;
         }
         const state = this.view.state;
-        const at = state.doc.content.size;
+        const at = rowInsertPosition(state.doc);
         const tr = state.tr.insert(at, emptyRow());
         tr.setSelection(TextSelection.near(tr.doc.resolve(at + 3)));
         this.view.dispatch(tr.scrollIntoView());

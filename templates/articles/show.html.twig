@@ -24,50 +24,69 @@
                 written out here, beside the markup they describe, rather than
                 copied into JavaScript, which is the only arrangement where
                 changing the layout changes both.
-            #}
-            {% if article.getRowGroups() %}
-                <div class="grid-wrapper"{{ edit_region('body', {
-                    label: 'The page',
-                    rowClass: 'grid',
-                    rowClassWide: 'grid 7/12@bpw2 7/12@bpe',
-                    primaryClass: 'br-box-page prog-box',
-                    secondaryClass: 'grid 5/12@bpw2 5/12@bpe'
-                }) }}>
-                    {% for row in article.getRowGroups() %}
-                        <div class="grid{{ row.getSecondaryBlocks() ? ' 7/12@bpw2 7/12@bpe' : '' }}"{{ edit_region('row', {index: loop.index0}) }}>
-                            <div class="br-box-page prog-box"{{ edit_region('column', {slot: 'primary', index: loop.index0}) }}>
-                                {% if row.getPrimaryBlocks() %}
-                                    {# If we're the first row then show the article title#}
-                                    {% if loop.first %}
-                                        <div class="prog-layout__primary island--vertical">
-                                            <h1{{ edit_field('title', {label: 'Headline'}) }}>{{ article.getTitle() }}</h1>
-                                        </div>
-                                    {% endif %}
 
-                                    {% for block in row.getPrimaryBlocks() %}
-                                        {% if block is not null %} {# Remove this line once all content block types are populated #}
-                                            {{ ds2013('contentBlock', block, true, row.hasPrimaryBlocksOnly()) }}
-                                        {% endif %}
-                                    {% endfor %}
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% if row.getSecondaryBlocks() %}
-                            <div class="grid 5/12@bpw2 5/12@bpe"{{ edit_region('column', {slot: 'secondary', index: loop.index0}) }}>
-                                {% for block in row.getSecondaryBlocks() %}
-                                    {% if block is not null %} {# Remove this line once all content block types are populated #}
-                                        {{ ds2013('contentBlock', block, false) }}
-                                    {% endif %}
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-                    {% endfor %}
-                </div>
-            {% else %}
+                THE BODY REGION IS UNCONDITIONAL, and that is a fix rather
+                than a tidy-up. It used to be inside `{% if article
+                .getRowGroups() %}`, so an article with nothing on it
+                rendered no `data-edit-region="body"` element at all - and
+                the editor mounts on that element. With no element there was
+                no editor; with no editor "Add a row" and "Add a block" were
+                both disabled, and an article you had just created was an
+                article you could not put anything into. The seed now ships
+                NO pages, so every article anybody makes starts in exactly
+                that state: it was not an edge case, it was the only way in.
+                templates/profiles/individual.html.twig already says the same
+                thing about its own region, for the same reason.
+
+                The wrapper is in the published markup too, empty, when there
+                are no rows. An element that exists only while editing is an
+                element the editing surface does not share with the page -
+                see principle 3 and `wysiwyg-structural-identity.sh`.
+            #}
+            {% if not article.getRowGroups() %}
+                {#- The headline, which the first row's primary column carries
+                    once there IS a row (see `loop.first` below). -#}
                 <div class="prog-layout__primary br-box-page island--vertical">
                     <h1{{ edit_field('title', {label: 'Headline'}) }}>{{ article.getTitle() }}</h1>
                 </div>
             {% endif %}
+            <div class="grid-wrapper"{{ edit_region('body', {
+                label: 'The page',
+                rowClass: 'grid',
+                rowClassWide: 'grid 7/12@bpw2 7/12@bpe',
+                primaryClass: 'br-box-page prog-box',
+                secondaryClass: 'grid 5/12@bpw2 5/12@bpe'
+            }) }}>
+                {% for row in article.getRowGroups() %}
+                    <div class="grid{{ row.getSecondaryBlocks() ? ' 7/12@bpw2 7/12@bpe' : '' }}"{{ edit_region('row', {index: loop.index0}) }}>
+                        <div class="br-box-page prog-box"{{ edit_region('column', {slot: 'primary', index: loop.index0}) }}>
+                            {% if row.getPrimaryBlocks() %}
+                                {# If we're the first row then show the article title#}
+                                {% if loop.first %}
+                                    <div class="prog-layout__primary island--vertical">
+                                        <h1{{ edit_field('title', {label: 'Headline'}) }}>{{ article.getTitle() }}</h1>
+                                    </div>
+                                {% endif %}
+
+                                {% for block in row.getPrimaryBlocks() %}
+                                    {% if block is not null %} {# Remove this line once all content block types are populated #}
+                                        {{ ds2013('contentBlock', block, true, row.hasPrimaryBlocksOnly()) }}
+                                    {% endif %}
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if row.getSecondaryBlocks() %}
+                        <div class="grid 5/12@bpw2 5/12@bpe"{{ edit_region('column', {slot: 'secondary', index: loop.index0}) }}>
+                            {% for block in row.getSecondaryBlocks() %}
+                                {% if block is not null %} {# Remove this line once all content block types are populated #}
+                                    {{ ds2013('contentBlock', block, false) }}
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
             {% if article.getChildren() %}
                 <div class="br-box-page prog-box">
                     <div class="component component--box component--box--primary">

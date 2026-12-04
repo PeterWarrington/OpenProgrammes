@@ -147,14 +147,39 @@ The seed-stripping wave. Verified mechanically; nobody has looked at it.
       `brand_tagline` renders nothing when unset; duplicate podcast title,
       self-referential "belongs to" box and broken-image glyph all fixed.
 
+Landed this wave, not yet seen in a browser
+------------------------------------------
+
+- [x] **The podcast quick-add button.** "Add a podcast episode", the primary
+      action on `/admin` and `/admin/programmes`. Title, audio file,
+      description; it makes the show (brand + `is_podcastable` + `podcast`
+      row) if there is none, takes the channel from `DefaultChannel`, creates
+      the episode, then the Version in its own flush, attaches the file
+      through `MediaUploader::attachToVersion()` (which sets every flag
+      itself), refreshes the denormalisation, clears `cache.programmes`, and
+      lands on a page whose subject is the feed URL.
+      `App\Admin\Catalogue\PodcastQuickAdd` + `PodcastController`. Walked
+      from an empty catalogue: the episode plays, is on the downloads page,
+      and is in the feed with a valid `<enclosure url length type>`.
+- [x] **A blank article could not be given a row or a block.**
+      `templates/articles/show.html.twig` wrote the
+      `data-edit-region="body"` element — the thing the editor mounts on —
+      only when the article already had rows, so a page just created had no
+      editor and both buttons were disabled. With no pages in the seed that
+      is *every* page anybody makes. The wrapper is unconditional now, as the
+      profile template's already was and says why.
+      `local/bin/wysiwyg-blank-page.sh` is the check and it fails on the old
+      template; six tests in `tests/js/document-model.test.js` cover the
+      model's half (insert at position 0, article needs a row first, profile
+      does not, and an article emptied by deletion).
+- [x] **The seed command clears `cache.programmes`** (step 6), through the
+      same `ProgrammeCacheReset` every editing write uses.
+- [x] **`document-round-trip.sh` finds the documents** instead of carrying the
+      literal list `1 2 3 4` while `--demo` seeds five.
+
 Next
 ----
 
-- [ ] **The podcast quick-add button.** The missing piece of the headline
-      journey: an episode created in admin currently has no audio, so it is
-      correctly absent from the downloads list and the feed. Everything it
-      needs exists — `DefaultChannel`, `MediaUploader` (which *does* set the
-      downloadable flags), `Denormaliser`, the two-flush rule.
 - [ ] `/admin/programmes` drill-down, and `/admin/programmes/{id}` opening the
       editor.
 - [ ] Edit description, image and nav from the root programme page.
@@ -163,6 +188,8 @@ Next
 - [ ] "On iPlayer" → "On Demand" across `translations/programmes/*.po`.
 - [ ] Live channel URLs; featured items linking to external URLs; the floating
       admin edit button on public pages.
+- [ ] A quick-added episode has no duration, so its feed item has no
+      `<itunes:duration>`. There is no media probe in this application.
 
 Unexplained, worth watching
 ---------------------------
@@ -170,11 +197,17 @@ Unexplained, worth watching
 - [ ] `seeds/media/sample-video-slate.mp4` vanished from the working tree
       mid-run and had to be regenerated. `seeds/` was untracked at the time;
       it is committed now.
-- [ ] `document-round-trip.sh` failed once on document 1, then passed five
-      consecutive runs. Both failures followed a re-seed, so possibly a cache
-      artefact. Also: the script checks documents 1-4 but `--demo` seeds five.
-- [ ] Re-seeding needs a `cache.programmes` clear; `cache:clear` does not empty
-      that pool. Documented, but the seed command does not do it automatically.
+- [x] **The `document-round-trip.sh` failure on document 1 was never flaky.**
+      It is deterministic immediately after a re-seed and never again. The
+      seed wrote `position` PER COLUMN (0,1,2,3 / 0,1 / 0,1 / 0,1) while the
+      editor's `documentToApi()` numbers blocks ACROSS THE DOCUMENT (0–9), so
+      the first round trip rewrote them and the check — which compares every
+      stored field including `position` — saw before ≠ after. From the second
+      run on, the stored data was already the editor's and agreed with itself.
+      Nothing ever rendered differently: blocks are grouped by row and slot
+      before being ordered. `EditorialSeeder` now uses one counter in the
+      editor's traversal order, and the round trip passes straight after a
+      re-seed.
 
 Backlog
 -------
@@ -248,6 +281,9 @@ Run these; they are cheap and they have each caught real faults.
     local/bin/wysiwyg-structural-identity.sh    editing markup == published markup
     local/bin/document-round-trip.sh            documents survive edit and save
     local/bin/wysiwyg-css-scope.sh              editing CSS cannot touch the page
+    local/bin/wysiwyg-blank-page.sh             a page with nothing on it can
+                                                still be edited
+    local/bin/admin-band-align.sh               the admin bands line up
     node tests/js/document-model.test.js        the editor's document model
     node tests/js/form-picker.test.js           the picker degrades without JS
     docker-compose exec php vendor/bin/phpunit --no-coverage
@@ -257,6 +293,7 @@ requires those to match under the same normalisation. That control is the
 reason the result means anything, and it has now caught four separate sources
 of per-request nonces that would otherwise have produced false passes.
 
-PHPUnit baseline: **2741 tests, 8385 assertions, 1 error, 1 failure.** The
+PHPUnit baseline: **2741 tests, 8383 assertions, 1 error, 1 failure.** The
 error and the failure are consequences of two unavailable private BBC packages
-and are expected. If the count moves, say why.
+and are expected. If the count moves, say why. The node suites are
+**25 of 25** (document model) and **22 of 22** (form picker).

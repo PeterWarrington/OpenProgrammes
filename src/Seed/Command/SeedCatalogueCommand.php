@@ -4,6 +4,7 @@ declare(strict_types = 1);
 namespace App\Seed\Command;
 
 use App\Admin\Denormalisation\Denormaliser;
+use App\Admin\Wysiwyg\ProgrammeCacheReset;
 use App\Seed\CataloguePurger;
 use App\Seed\CatalogueSeeder;
 use App\Seed\EditorialSeeder;
@@ -95,12 +96,16 @@ class SeedCatalogueCommand extends Command
     /** @var Denormaliser */
     private $denormaliser;
 
+    /** @var ProgrammeCacheReset */
+    private $cacheReset;
+
     public function __construct(
         CataloguePurger $purger,
         CatalogueSeeder $catalogue,
         EditorialSeeder $editorial,
         MediaSeeder $media,
-        Denormaliser $denormaliser
+        Denormaliser $denormaliser,
+        ProgrammeCacheReset $cacheReset
     ) {
         parent::__construct();
         $this->purger = $purger;
@@ -108,6 +113,7 @@ class SeedCatalogueCommand extends Command
         $this->editorial = $editorial;
         $this->media = $media;
         $this->denormaliser = $denormaliser;
+        $this->cacheReset = $cacheReset;
     }
 
     protected function configure(): void
@@ -192,6 +198,26 @@ class SeedCatalogueCommand extends Command
                 $report->getEntitiesInScope(),
                 $report->getTotalChanged()
             ));
+            // ===================== AND THE READ CACHE =====================
+            //
+            // `cache.programmes` is a SEPARATE POOL and `cache:clear` does
+            // not empty it: it keeps mapped domain objects for 120 seconds,
+            // keyed by query. After a purge-and-reseed every one of those
+            // keys answers for rows that no longer exist, so for two minutes
+            // the site serves the catalogue it had before - which has already
+            // cost one wave a false diagnosis ("the episode is in the feed
+            // and not on the page") and is half of the reason a freshly
+            // seeded install looks broken.
+            //
+            // Last, because it has to happen after the writes rather than
+            // before them. See App\Admin\Wysiwyg\ProgrammeCacheReset for
+            // why the whole pool goes.
+            $io->section('6. Forgetting the cached catalogue');
+            $this->cacheReset->clear();
+            $io->text([
+                'cache.programmes emptied. It is a separate pool from the one `cache:clear`',
+                'empties, and it holds mapped programmes for 120 seconds.',
+            ]);
         } catch (Throwable $e) {
             $io->error($e->getMessage());
             if ($output->isVerbose()) {

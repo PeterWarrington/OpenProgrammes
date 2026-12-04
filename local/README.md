@@ -415,6 +415,77 @@ has no uploaded file is left out of the feed: an item with no `<enclosure>` is
 not a podcast episode. Channel title, author, link and copyright come from the
 `brand_*` parameters.
 
+### "Add a podcast episode": the whole journey as one action
+
+The primary button on `/admin` and on `/admin/programmes`. Three fields - a
+title, an audio file, a description - and everything else is worked out.
+`App\Admin\Catalogue\PodcastQuickAdd` is the service;
+`App\Admin\Controller\PodcastController` is the form and the two pages
+around it.
+
+It exists because the admin could not serve the simplest real user at all.
+Creating an episode through the catalogue screens makes a row with **no
+version**, and therefore no file, and an episode with no file is correctly
+absent from the downloads page and from the feed. That is not five missing
+features; it is one missing action. The parts were all there.
+
+What one press does, in this order:
+
+1. **the show**, if there is none: a `Brand` (not a Series - the feed belongs
+   to the top-level programme and anything below one redirects up to it), with
+   `is_podcastable` set AND a `podcast` row. Both: the flag puts Downloads in
+   the programme nav and switches the feed route on, the row is where the
+   feed's channel metadata comes from. **Flush 1**, because the episode's
+   `position` is a query against a row that has to have an id.
+2. **the channel**, from `App\Admin\Catalogue\DefaultChannel`. The
+   podcaster is never asked. An existing show keeps its own master brand but
+   it is still put through the resolver's `streamable_in_playspace` check -
+   `masterBrandFor()` - because without that flag an *audio* episode silently
+   refuses to play with nothing anywhere saying why.
+3. **the episode**, at the next position under the show, with the description
+   written into all three synopsis columns. **Flush 2**, on its own.
+4. **the version**. **Flush 3**: `version.programme_item_id` is NOT NULL and
+   Doctrine orders INSERTs within a flush as it pleases, so a Version can
+   never share one with its ProgrammeItem.
+5. **the file**, through `App\Media\MediaUploader::attachToVersion()` with
+   `flush: true`. The uploader sets the streamable *and* downloadable flags
+   for audio itself, on the Version and on the Episode, plus the media sets,
+   the media type and the availability dates. **None of them is set by hand
+   here**, and that is the whole reason the page and the feed agree.
+6. **the counters**, `Denormaliser::refresh()`. The uploader cannot know about
+   ancestors, and the show's `available_episodes_count` is what puts the
+   Downloads section in its navigation.
+7. **the read cache**, `ProgrammeCacheReset`. Without it the episode is in the
+   feed and not on the page, or the reverse, for up to 120 seconds.
+
+Then it lands on a page whose subject is **the feed address**, absolute, in a
+selectable field: `/programmes/{pid}/episodes/downloads.rss`, on the show.
+That is the one thing a podcaster needs out of a publishing system and cannot
+work out, and handing it over is most of what makes this a podcast host rather
+than a database with a form on it. Beside it are the three things worth
+checking - the episode's page, the downloads page, the feed - and "Add another
+episode".
+
+**What it asks about the show:** nothing when there is exactly one podcastable
+show (it says which one, rather than saying nothing); one text field for its
+name when there is none, defaulted to `brand_name` and renameable in place
+afterwards; and the ordinary picker when there is more than one, on a new
+`podcast-show` job whose scope - podcastable brands and series - is decided in
+`CatalogueApiController::search()` like every other. That select is
+deliberately **not** pre-selected: defaulting to whichever show sorts first
+would let somebody publish into the wrong feed by not reading the field.
+
+**Video is refused by name**, before the uploader sees it. The uploader would
+accept it and then correctly not mark it downloadable, and the result would be
+an episode that is published, plays, and is silently missing from the feed -
+which is the exact failure this screen exists to remove.
+
+**Known gap:** nothing probes the audio for its duration (there is no media
+probe in this application - `app:media:add` has the same `--duration` option
+for the same reason), so a quick-added episode carries no duration and the
+feed item has no `<itunes:duration>`. Everything else in the item is complete.
+Set it on the version's own screen if it matters.
+
 ### Image recipes are not applied
 
 `/images/ic/{recipe}/{filename}` parses the recipe and then serves the
@@ -903,6 +974,29 @@ serves both shapes.
 round-trip as a page with nothing on it, or opening and closing an empty page
 would add a text block nobody asked for.
 
+**And since the seed stopped shipping pages, the empty document is not an
+edge case - it is the only way in.** Every article and every profile anybody
+makes starts with nothing in it. Two things have to hold for that state, and
+only one of them did:
+
+* **the model**: an insert with nothing to insert after goes to position 0.
+  `rowInsertPosition()` and `blockInsertTarget()` in
+  `assets/js-admin/editor/editor.js` are separate pure functions so that this
+  can be asserted in node with no DOM - see THE EMPTY DOCUMENT in
+  `tests/js/document-model.test.js`. An article needs a row before it can
+  hold a block (`needsRow`); a profile does not, and its block goes straight
+  into `doc` at 0 with its slot on it.
+* **the page**: `templates/articles/show.html.twig` only wrote the
+  `data-edit-region="body"` element when the article HAD rows, and that
+  element is what the editor mounts on. No element, no editor; no editor, and
+  both "Add a row" and "Add a block" were disabled. So an article you had just
+  created was an article you could not put anything into - reported as "can't
+  add a row to a blank article". The wrapper is unconditional now, empty when
+  there are no rows, in the published markup as well as the editing one -
+  `templates/profiles/individual.html.twig` already said exactly this about
+  its own region. `local/bin/wysiwyg-blank-page.sh` is the check, and it fails
+  on the old template.
+
 **The node views contain no block markup.** A block's appearance is
 `node.attrs.html` - the markup its PUBLIC template emits - rendered by the
 server and sent with the document, or fetched from `POST
@@ -1255,8 +1349,27 @@ page the link goes to.
                                                   not two
     local/bin/wysiwyg-css-scope.sh                the editing CSS cannot
                                                   reach into the page
+    local/bin/wysiwyg-blank-page.sh               a page with nothing on it
+                                                  can still be edited
     local/bin/admin-api.sh …                      talk to the JSON API the
                                                   way the editor does
+
+**`document-round-trip.sh` finds the documents rather than being told them.**
+With no arguments it asks the API for ids 1..20 and keeps the ones that answer
+200, stepping over gaps. It used to carry the literal list `1 2 3 4` while
+`--demo` seeded five, so the fifth was never checked - a hand-written list is
+a thing to remember when the seed changes, and nobody did.
+
+**`wysiwyg-blank-page.sh` is the check for the empty case**, which since the
+seed stopped shipping pages is not an edge case but the only starting point.
+It creates a blank article and a blank profile through the real admin, opens
+each one's real editing surface, requires `data-edit-region="body"` - the
+element the editor mounts on - to be there, and deletes both again. The
+article template used to write that element only when the article had rows, so
+a page you had just made was a page you could not put anything into. The
+model's half of the same question ("where does an insert go when there is
+nothing to insert after": position 0) is in
+`tests/js/document-model.test.js`, under THE EMPTY DOCUMENT.
 
 Each has a long header saying what it proves and what it deliberately does
 not. The structural-identity one takes public paths as arguments and, given
@@ -2378,12 +2491,23 @@ Five, in this order, because none of them is optional:
 `--no-media` skips step 4 (nothing will play), `--no-pages` skips step 3. Both
 are only meaningful with `--demo`.
 
-### Clear the cache pool after re-seeding
+### The cache pool is cleared for you now (step 6)
 
-`cache.programmes` holds mapped domain objects for 120 seconds, and a re-seed
-goes in behind it. If the front page still shows the old channels:
+`cache.programmes` holds mapped domain objects for 120 seconds, keyed by
+query, and it is a SEPARATE POOL that `cache:clear` does not empty. A re-seed
+goes in behind it, so for two minutes afterwards the site answers for rows
+that no longer exist - which has already cost one wave a false diagnosis ("the
+episode is in the feed but not on the page") and is half of why a freshly
+seeded install can look broken.
 
-    docker-compose exec -u www-data php bin/console cache:pool:clear cache.app --env=prod
+So `app:seed:catalogue` now ends by emptying it, through
+`App\Admin\Wysiwyg\ProgrammeCacheReset` - the same one-line service every
+write from the editing surface calls, for the same reason. There is nothing to
+remember and nothing to run afterwards.
+
+By hand, if you have changed the database some other way:
+
+    docker-compose exec -u www-data php bin/console cache:pool:clear cache.programmes --env=prod
 
 ### No pictures are attached, in either mode
 

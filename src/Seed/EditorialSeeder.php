@@ -157,9 +157,34 @@ class EditorialSeeder
 
         $blocks = 0;
 
+        // ===================== WHY ONE COUNTER AND NOT 0,1,2 PER COLUMN ===
+        //
+        // `position` here is the position of a block IN THE DOCUMENT, not in
+        // its column: one sequence running row by row, primary column before
+        // secondary, which is exactly the order documentToApi() in
+        // assets/js-admin/editor/serialise.js walks the tree and numbers the
+        // blocks it sends. The editor is what writes this column in normal
+        // use, so its convention is the convention, and the seed has to write
+        // the same thing.
+        //
+        // This is the cause of the unreproducible `document-round-trip.sh`
+        // failure on document 1 that was "seen twice, immediately after a
+        // re-seed, then passed five times". It was never flaky. The seed
+        // wrote per-column positions (0,1,2,3 / 0,1 / 0,1 / 0,1), the first
+        // round trip rewrote them as the editor's 0-9, and the check - which
+        // compares every stored field including `position` - saw them differ.
+        // From the second run on, the stored data was already the editor's,
+        // so it agreed with itself forever after.
+        //
+        // Nothing RENDERED differently either way: blocks are grouped by row
+        // and slot first and only then ordered, and both numberings sort the
+        // same within a column. That is why it only ever showed up as a
+        // difference in a check and never as a wrong page.
+        $position = 0;
+
         // ---- Row one: prose, with the reference material beside it.
         $row = $this->documents->insertRowGroup($id, 0);
-        $blocks += $this->block($id, $row, DocumentStore::SLOT_PRIMARY, 0, BlockTypes::PROSE, [
+        $blocks += $this->block($id, $row, DocumentStore::SLOT_PRIMARY, $position++, BlockTypes::PROSE, [
             'title' => 'A prose block',
             'prose' => '<p>This page was created by <code>app:seed:catalogue --demo</code>. It '
                 . 'exists so that the editing surface has a document to open and so that '
@@ -169,15 +194,15 @@ class EditorialSeeder
                 . 'page you are editing. There is no preview pane, because there is only one '
                 . 'renderer.</p>',
         ]);
-        $blocks += $this->block($id, $row, DocumentStore::SLOT_PRIMARY, 1, BlockTypes::IMAGE, [
+        $blocks += $this->block($id, $row, DocumentStore::SLOT_PRIMARY, $position++, BlockTypes::IMAGE, [
             'image' => self::IMAGE_PID,
             'caption' => 'A picture block. This picture has no file, so the built-in placeholder is served.',
         ]);
-        $blocks += $this->block($id, $row, DocumentStore::SLOT_PRIMARY, 2, BlockTypes::PULL_QUOTE, [
+        $blocks += $this->block($id, $row, DocumentStore::SLOT_PRIMARY, $position++, BlockTypes::PULL_QUOTE, [
             'quote' => 'A pull quote is one sentence, set large, with somebody\'s name under it.',
             'quoteAttribution' => 'A pull quote block',
         ]);
-        $blocks += $this->block($id, $row, DocumentStore::SLOT_PRIMARY, 3, BlockTypes::TABLE, [
+        $blocks += $this->block($id, $row, DocumentStore::SLOT_PRIMARY, $position++, BlockTypes::TABLE, [
             'title' => 'A table block',
             'headings' => ['Column one', 'Column two', 'Column three'],
             'rows' => [
@@ -186,7 +211,7 @@ class EditorialSeeder
                 ['Row three', 'A value', 'Another value'],
             ],
         ]);
-        $blocks += $this->block($id, $row, DocumentStore::SLOT_SECONDARY, 0, BlockTypes::LINKS, [
+        $blocks += $this->block($id, $row, DocumentStore::SLOT_SECONDARY, $position++, BlockTypes::LINKS, [
             'title' => 'A links block',
             'links' => [
                 ['title' => 'A Programme', 'url' => '/programmes/b006q2x0'],
@@ -194,7 +219,7 @@ class EditorialSeeder
                 ['title' => 'A collection', 'url' => '/programmes/p03f6313'],
             ],
         ]);
-        $blocks += $this->block($id, $row, DocumentStore::SLOT_SECONDARY, 1, BlockTypes::FAQ, [
+        $blocks += $this->block($id, $row, DocumentStore::SLOT_SECONDARY, $position++, BlockTypes::FAQ, [
             'title' => 'A questions block',
             'intro' => 'Each question opens on click, and the answers are prose.',
             'questions' => [
@@ -217,7 +242,7 @@ class EditorialSeeder
 
         // ---- Row two: the blocks that point at catalogue rows.
         $row = $this->documents->insertRowGroup($id, 1);
-        $blocks += $this->block($id, $row, DocumentStore::SLOT_PRIMARY, 0, BlockTypes::PROSE, [
+        $blocks += $this->block($id, $row, DocumentStore::SLOT_PRIMARY, $position++, BlockTypes::PROSE, [
             'title' => 'A second row',
             'prose' => '<p>A feature is a list of rows, and each row has a wide column and a '
                 . 'narrow one. A block can be moved between the two, which is the whole of the '
@@ -226,17 +251,17 @@ class EditorialSeeder
                 . '<li>the narrow one holds the things beside it;</li>'
                 . '<li>and a profile has no rows at all, only a flat list.</li></ul>',
         ]);
-        $blocks += $this->block($id, $row, DocumentStore::SLOT_PRIMARY, 1, BlockTypes::CLIPS, [
+        $blocks += $this->block($id, $row, DocumentStore::SLOT_PRIMARY, $position++, BlockTypes::CLIPS, [
             'title' => 'A clips block',
             'clips' => [
                 ['pid' => 'p0170bpd', 'caption' => 'A clip, chosen from the catalogue by pid'],
             ],
         ]);
-        $blocks += $this->block($id, $row, DocumentStore::SLOT_SECONDARY, 0, BlockTypes::GALLERIES, [
+        $blocks += $this->block($id, $row, DocumentStore::SLOT_SECONDARY, $position++, BlockTypes::GALLERIES, [
             'title' => 'A galleries block',
             'galleries' => ['p019kj0y'],
         ]);
-        $blocks += $this->block($id, $row, DocumentStore::SLOT_SECONDARY, 1, BlockTypes::PROMOTIONS, [
+        $blocks += $this->block($id, $row, DocumentStore::SLOT_SECONDARY, $position++, BlockTypes::PROMOTIONS, [
             'title' => 'A promotions block',
             'layout' => 'grid',
             'promotions' => [
