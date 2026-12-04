@@ -10,18 +10,18 @@ use BBC\ProgrammesPagesService\Domain\ValueObject\Synopses;
 
 class BrandsFixtures
 {
-    public static function eastEnders(): Brand
+    public static function quayside(): Brand
     {
         return new Brand(
             [1],
             new Pid('b006m86d'),
-            'EastEnders',
-            'EastEnders',
+            'Quayside',
+            'Quayside',
             new Synopses(
-                'Welcome to Walford, E20.',
-                'Welcome to Walford, E20.'
+                'Three boats, one harbour, and the paperwork that comes with both.',
+                'Three boats, one harbour, and the paperwork that comes with both.'
             ),
-            ImagesFixtures::eastenders(),
+            ImagesFixtures::quayside(),
             0, // promotions count
             0, //related links count
             false, //hasSupportingContent
@@ -34,10 +34,10 @@ class BrandsFixtures
             1, //available episodes count
             0, //aggregated galleries count
             false,
-            OptionsFixture::eastEnders(),
+            OptionsFixture::quayside(),
             null, //parent
             null, //position
-            MasterBrandsFixtures::bbcOne(),
+            MasterBrandsFixtures::lanternTv(),
             [], //genres
             [], //formats
             null, //first broadcast date
@@ -45,18 +45,18 @@ class BrandsFixtures
         );
     }
 
-    public static function bookOfTheWeek()
+    public static function theReadingRoom()
     {
         return new Brand(
             [2],
             new Pid('b006qftk'),
-            'Book of the Week',
-            'Book of the Week',
+            'The Reading Room',
+            'The Reading Room',
             new Synopses(
                 'Serialised book readings, featuring works from various genres',
                 'Serialised book readings, featuring works of non-fiction, biography, autobiography, travel, diaries, essays, humour and history'
             ),
-            ImagesFixtures::bookOfTheWeek(),
+            ImagesFixtures::theReadingRoom(),
             0, // promotions count
             0, //related links count
             false, //hasSupportingContent
@@ -72,7 +72,7 @@ class BrandsFixtures
             OptionsFixture::empty(),
             null, //parent
             null, //position
-            MasterBrandsFixtures::radioFour(),
+            MasterBrandsFixtures::riversideRadio(),
             null, //genres
             null, //formats
             null, //first broadcast date
@@ -80,18 +80,18 @@ class BrandsFixtures
         );
     }
 
-    public static function hardTalk(): Brand
+    public static function theLongInterview(): Brand
     {
         return new Brand(
             [3],
             new Pid('p004t1s0'),
-            'HARDtalk',
-            'HARDtalk',
+            'The Long Interview',
+            'The Long Interview',
             new Synopses(
-                'In-depth, hard-hitting interviews with newsworthy personalities.',
-                'In-depth, hard-hitting interviews with newsworthy personalities.'
+                'Half an hour, one guest, and no second question until the first is answered.',
+                'Half an hour, one guest, and no second question until the first is answered.'
             ),
-            ImagesFixtures::hardTalk(),
+            ImagesFixtures::theLongInterview(),
             0,
             6,
             false,
@@ -104,26 +104,26 @@ class BrandsFixtures
             297,
             0,
             false,
-            OptionsFixture::worldServiceRadio(),
+            OptionsFixture::lanternWorld(),
             null,
             null,
-            MasterBrandsFixtures::worldService(),
+            MasterBrandsFixtures::lanternWorld(),
             []
         );
     }
 
-    public static function wordsAndMusic(): Brand
+    public static function verseAndVariation(): Brand
     {
         return BrandBuilder::any()->with([
             'pid' => new Pid('b006x35f'),
-            'title' => 'Words and Music',
-            'searchTitle' => 'Words and Music',
+            'title' => 'Verse and Variation',
+            'searchTitle' => 'Verse and Variation',
             'synopses' => new Synopses(
-                'A sequence of classical music mixed with well-loved and less familiar poems and prose',
-                'A sequence of classical music interspersed with well-loved and less familiar poems and prose read by leading actors',
+                'New music set against poems and prose, chosen to argue with each other',
+                'New music set against poems and prose, chosen to argue with each other, read by the people who found them',
                 ''
             ),
-            'image' => ImagesFixtures::realityIsNotWhatItSeems(),
+            'image' => ImagesFixtures::aFieldGuideToNowhere(),
             'promotionsCount' => 0,
             'relatedLinksCount' => 0,
             'hasSupportingContent' => false,
@@ -136,11 +136,11 @@ class BrandsFixtures
             'availableEpisodesCount' => 1,
             'aggregatedGalleriesCount' => 0,
             'isPodcastable' => false,
-            'options' => OptionsFixture::radioThree(),
+            'options' => OptionsFixture::nightwave(),
             // optional
             'parent' => null,
             'position' => null,
-            'masterBrand' => MasterBrandsFixtures::radioThree(),
+            'masterBrand' => MasterBrandsFixtures::nightwave(),
             'genres' => null,
             'formats' => null,
             'firstBroadcastDate' => null,

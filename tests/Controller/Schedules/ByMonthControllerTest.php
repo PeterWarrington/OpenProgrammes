@@ -63,7 +63,7 @@ class ByMonthControllerTest extends BaseWebTestCase
         $labels = $this->extractIstatsLabels($crawler);
         $this->assertEquals('schedules_month', $labels['progs_page_type']);
         $this->assertEquals('iplayerradio', $labels['bbc_site']);
-        $this->assertEquals('bbc_radio_five_live_olympics_extra', $labels['event_master_brand']);
+        $this->assertEquals('summerfest_radio', $labels['event_master_brand']);
         $this->assertTrue(is_numeric($labels['app_version']));
     }
 

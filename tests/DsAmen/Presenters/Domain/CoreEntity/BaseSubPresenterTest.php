@@ -68,7 +68,6 @@ abstract class BaseSubPresenterTest extends TestCase
     {
         $routeCollectionBuilder = new RouteCollectionBuilder();
         $routeCollectionBuilder->add('/programmes/{pid}', '', 'find_by_pid');
-        $routeCollectionBuilder->add('/iplayer/episode/{pid}', '', 'iplayer_play');
         $routeCollectionBuilder->add('/iplayer/live/{sid}', '', 'iplayer_live');
 
         return new UrlGenerator(

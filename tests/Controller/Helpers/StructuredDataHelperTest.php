@@ -77,7 +77,6 @@ class StructuredDataHelperTest extends TestCase
         $this->assertKeys([
             '@type',
             'legalName',
-            'logo',
             'name',
             'url',
         ], $broadcasterSchema);

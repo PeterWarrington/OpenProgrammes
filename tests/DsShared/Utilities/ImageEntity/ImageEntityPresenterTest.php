@@ -23,7 +23,7 @@ class ImageEntityPresenterTest extends TestCase
         $this->assertEquals(false, $imagePresenter->getOption('is_bounded'));
 
         // Test generating src url using the defaultWidth argument
-        $this->assertEquals('https://ichef.bbci.co.uk/images/ic/48x27/' . $image->getPid() . '.jpg', $imagePresenter->getSrc());
+        $this->assertEquals('/images/ic/48x27/' . $image->getPid() . '.jpg', $imagePresenter->getSrc());
     }
 
     public function testSettingOptions(): void
@@ -39,8 +39,8 @@ class ImageEntityPresenterTest extends TestCase
         ]);
 
         $this->assertEquals('(min-width: 8.125em) 50vw, 100vw', $imagePresenter->getSizes());
-        $this->assertEquals('https://ichef.bbci.co.uk/images/ic/300x600_b/' . $image->getPid() . '.jpg', $imagePresenter->getSrc());
-        $this->assertEquals('https://ichef.bbci.co.uk/images/ic/320x640_b/' . $image->getPid() . '.jpg 320w', $imagePresenter->getSrcsets());
+        $this->assertEquals('/images/ic/300x600_b/' . $image->getPid() . '.jpg', $imagePresenter->getSrc());
+        $this->assertEquals('/images/ic/320x640_b/' . $image->getPid() . '.jpg 320w', $imagePresenter->getSrcsets());
     }
 
     public function testSizesStringOverride(): void

@@ -26,12 +26,19 @@ class EpisodeControllerPodcastTest extends BaseWebTestCase
         $this->client = static::createClient();
     }
 
-    public function testPodcastApiDoesntReturnAnythingAndUkOnlyIsNotDisplayed()
+    /**
+     * p3000002 has a version flagged downloadable with media sets on it, which
+     * used to be enough to render two download links into an external media
+     * selector. A download is now an uploaded file, and there is none here, so
+     * the button has nothing to point at and is not rendered - the flag alone
+     * no longer promises a file.
+     */
+    public function testDownloadButtonIsNotShownForADownloadableVersionWithNoUploadedFile()
     {
         $this->userVisitEpisode("programmes/p3000002");
 
         $this->thenNoPodcastPanelIsDisplayed();
-        $this->thenDownloadButtonDisplayText('Download');
+        $this->thenDownloadButtonDoesntAppear();
     }
 
     public function testPodcastPanelIsNotLoadedForEpisodesWithNoPodcastableVersions()
@@ -55,14 +62,6 @@ class EpisodeControllerPodcastTest extends BaseWebTestCase
     private function thenNoPodcastPanelIsDisplayed()
     {
         $this->assertSame(0, $this->crawler->filter('#podcast')->count());
-    }
-
-    private function thenDownloadButtonDisplayText($expectedText)
-    {
-        $this->assertEquals(
-            $expectedText,
-            trim($this->crawler->filter('.episode-panel__intro .popup__button label')->text())
-        );
     }
 
     private function thenDownloadButtonDoesntAppear()

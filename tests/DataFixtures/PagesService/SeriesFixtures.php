@@ -9,18 +9,18 @@ use BBC\ProgrammesPagesService\Domain\ValueObject\Synopses;
 
 class SeriesFixtures
 {
-    public static function bookOfTheWeekRealityIsNotWhatItSeems(): Series
+    public static function theReadingRoomAFieldGuideToNowhere(): Series
     {
         return new Series(
             [2, 17],
             new Pid('b084ntjl'),
-            'Reality Is Not What It Seems',
-            'Reality Is Not What It Seems',
+            'A Field Guide to Nowhere',
+            'A Field Guide to Nowhere',
             new Synopses(
-                'Carlo Rovelli\'s provocative account of how science affects our understanding of the world',
-                'Mark Meadows reads scientist Carlo Rovelli\'s provocative exploration of how constantly developing scientific knowledge has changed our understanding of the world around us.'
+                'Five readings from a walking journal kept over one winter on the salt marshes',
+                'Five readings from a walking journal kept over one winter on the salt marshes, where almost nothing is marked on a map and almost everything has a name.'
             ),
-            ImagesFixtures::realityIsNotWhatItSeems(),
+            ImagesFixtures::aFieldGuideToNowhere(),
             0,
             0,
             false,
@@ -34,9 +34,9 @@ class SeriesFixtures
             0,
             true, //ispodcastable, not used yet
             OptionsFixture::empty(),
-            BrandsFixtures::bookOfTheWeek(),
+            BrandsFixtures::theReadingRoom(),
             null,
-            MasterBrandsFixtures::radioFour(),
+            MasterBrandsFixtures::riversideRadio(),
             null, // genres
             null, //formats
             null,

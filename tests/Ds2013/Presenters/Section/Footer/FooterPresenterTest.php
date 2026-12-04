@@ -24,13 +24,13 @@ class FooterPresenterTest extends TestCase
         $mockImage->method('getUrl')->with(112, 'n')->willReturn('image/url.png');
 
         $mockNetwork = $this->createMock(Network::class);
-        $mockNetwork->method('getUrlKey')->willReturn('bbcone');
-        $mockNetwork->method('getName')->willReturn('BBC One');
+        $mockNetwork->method('getUrlKey')->willReturn('lanterntv');
+        $mockNetwork->method('getName')->willReturn('Lantern TV');
 
         $navLinks = ['title' => 'Schedule', 'url' => 'path/to/schedule'];
         $mockNetwork->method('getOption')->with('navigation_links')->willReturn($navLinks);
 
-        $mockNetwork->method('getNid')->willReturn(new Nid('bbc_one'));
+        $mockNetwork->method('getNid')->willReturn(new Nid('lantern_tv'));
         $mockNetwork->method('getImage')->willReturn($mockImage);
 
         $this->mockProgramme = $this->createMock(Programme::class);
@@ -41,9 +41,9 @@ class FooterPresenterTest extends TestCase
     {
         $footerPresenter = new FooterPresenter($this->mockProgramme);
 
-        $this->assertEquals('BBC One', $footerPresenter->getNetworkName());
-        $this->assertEquals('bbcone', $footerPresenter->getNetworkUrlKey());
-        $this->assertEquals('bbc_one', $footerPresenter->getNid());
+        $this->assertEquals('Lantern TV', $footerPresenter->getNetworkName());
+        $this->assertEquals('lanterntv', $footerPresenter->getNetworkUrlKey());
+        $this->assertEquals('lantern_tv', $footerPresenter->getNid());
         $this->assertEquals('image/url.png', $footerPresenter->getNetworkImageUrl());
         $this->assertEquals(['title' => 'Schedule', 'url' => 'path/to/schedule'], $footerPresenter->getNavigationLinks());
     }

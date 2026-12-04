@@ -89,7 +89,7 @@ class CtaPresenterTest extends TestCase
         $this->assertEquals('listen', $presenter->getMediaIconName());
     }
 
-    public function testVideoEpisodeUsesIplayerIcon()
+    public function testVideoEpisodeUsesPlayIcon()
     {
         $coreEntity = $this->createMock(Episode::class);
         $playTranslationHelper = $this->createMock(PlayTranslationsHelper::class);
@@ -100,7 +100,7 @@ class CtaPresenterTest extends TestCase
             ->with($coreEntity)
             ->willReturn(false);
         $presenter = new CtaPresenter($coreEntity, $playTranslationHelper, $router, $streamUrlHelper);
-        $this->assertEquals('iplayer', $presenter->getMediaIconName());
+        $this->assertEquals('play', $presenter->getMediaIconName());
     }
 
     public function testVideoClipUsesPlayIcon()
@@ -115,20 +115,6 @@ class CtaPresenterTest extends TestCase
             ->willReturn(false);
         $presenter = new CtaPresenter($coreEntity, $playTranslationHelper, $router, $streamUrlHelper);
         $this->assertEquals('play', $presenter->getMediaIconName());
-    }
-
-    public function testIplayerClassIsAddedForVideoEpisodes()
-    {
-        $coreEntity = $this->createMock(Episode::class);
-        $playTranslationHelper = $this->createMock(PlayTranslationsHelper::class);
-        $router = $this->createMock(UrlGeneratorInterface::class);
-        $streamUrlHelper = $this->createMock(StreamableHelper::class);
-        $streamUrlHelper->expects($this->once())
-            ->method('shouldTreatProgrammeItemAsAudio')
-            ->with($coreEntity)
-            ->willReturn(false);
-        $presenter = new CtaPresenter($coreEntity, $playTranslationHelper, $router, $streamUrlHelper);
-        $this->assertEquals('iplayer-icon', $presenter->getProductClasses());
     }
 
     public function testUrlForNonEpisodeThrowsException()

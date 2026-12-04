@@ -10,17 +10,17 @@ use BBC\ProgrammesPagesService\Domain\ValueObject\Synopses;
 
 class GalleriesFixtures
 {
-    public static function eastenders(): Gallery
+    public static function quayside(): Gallery
     {
         return GalleryBuilder::any()->with([
                 'pid' => new Pid('p0000001'),
                 'dbAncestryIds' => [1],
-                'title' => 'A Gallery of Eastenders',
+                'title' => 'A Gallery of Quayside',
                 'synopses' => new Synopses('Short Synopsis', 'Medium Synopsis', 'Long Synopsis'),
-                'image' => ImagesFixtures::eastenders(),
-                'options' => OptionsFixture::eastEnders(),
-                'parent' => BrandsFixtures::eastEnders(),
-                'masterBrand' => MasterBrandsFixtures::bbcOne(),
+                'image' => ImagesFixtures::quayside(),
+                'options' => OptionsFixture::quayside(),
+                'parent' => BrandsFixtures::quayside(),
+                'masterBrand' => MasterBrandsFixtures::lanternTv(),
             ])->build();
     }
 }

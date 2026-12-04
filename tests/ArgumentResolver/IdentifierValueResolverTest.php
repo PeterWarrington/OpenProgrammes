@@ -35,12 +35,12 @@ class IdentifierValueResolverTest extends TestCase
     public function testResolveSid()
     {
         $request = Request::create('/');
-        $request->attributes->set('sid', 'bbc_one_london');
+        $request->attributes->set('sid', 'lantern_tv');
         $controller = function (Sid $sid) {
         };
 
         $this->assertEquals(
-            [new Sid('bbc_one_london')],
+            [new Sid('lantern_tv')],
             self::$resolver->getArguments($request, $controller)
         );
     }

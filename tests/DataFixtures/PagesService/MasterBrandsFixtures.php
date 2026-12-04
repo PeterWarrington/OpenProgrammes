@@ -11,25 +11,25 @@ use BBC\ProgrammesPagesService\Domain\ValueObject\Pid;
 
 class MasterBrandsFixtures
 {
-    public static function bbcOne(): MasterBrand
+    public static function lanternTv(): MasterBrand
     {
         return MasterBrandBuilder::any()->with([
-            'mid' => new Mid('bbc_one_london'),
-            'name' => 'BBC One London',
-            'image' => ImagesFixtures::bbcOneLogo(),
-            'network' => ServicesAndNetworksFixtures::networkBbcOne(),
+            'mid' => new Mid('lantern_tv'),
+            'name' => 'Lantern TV',
+            'image' => ImagesFixtures::lanternTvLogo(),
+            'network' => ServicesAndNetworksFixtures::networkLanternTv(),
             'streamableInPlayspace' => true,
             'competitionWarning' => null,
         ])->build();
     }
 
-    public static function radioThree(): MasterBrand
+    public static function nightwave(): MasterBrand
     {
         return MasterBrandBuilder::any()->with([
-            'mid' => new Mid('bbc_radio_three'),
-            'name' => 'BBC Radio 3',
-            'image' => ImagesFixtures::radioThreeLogo(),
-            'network' => ServicesAndNetworksFixtures::networkRadioThree(),
+            'mid' => new Mid('nightwave'),
+            'name' => 'Nightwave',
+            'image' => ImagesFixtures::nightwaveLogo(),
+            'network' => ServicesAndNetworksFixtures::networkNightwave(),
             'streamableInPlayspace' => true,
             'competitionWarning' => VersionBuilder::any()->with([
                 'pid' => new Pid('p00px5zn'),
@@ -37,25 +37,25 @@ class MasterBrandsFixtures
         ])->build();
     }
 
-    public static function radioFour(): MasterBrand
+    public static function riversideRadio(): MasterBrand
     {
         return MasterBrandBuilder::any()->with([
-            'mid' => new Mid('bbc_radio_four'),
-            'name' => 'BBC Radio 4',
-            'image' => ImagesFixtures::radioFourLogo(),
-            'network' => ServicesAndNetworksFixtures::networkRadioFour(),
+            'mid' => new Mid('riverside_radio'),
+            'name' => 'Riverside Radio',
+            'image' => ImagesFixtures::riversideRadioLogo(),
+            'network' => ServicesAndNetworksFixtures::networkRiversideRadio(),
             'streamableInPlayspace' => true,
             'competitionWarning' => null,
         ])->build();
     }
 
-    public static function worldService(): MasterBrand
+    public static function lanternWorld(): MasterBrand
     {
         return MasterBrandBuilder::any()->with([
-            'mid' => new Mid('bbc_world_service'),
-            'name' => 'BBC World Service',
-            'image' => ImagesFixtures::worldServiceLogo(),
-            'network' => ServicesAndNetworksFixtures::networkWorldService(),
+            'mid' => new Mid('lantern_world'),
+            'name' => 'Lantern World',
+            'image' => ImagesFixtures::lanternWorldLogo(),
+            'network' => ServicesAndNetworksFixtures::networkLanternWorld(),
             'streamableInPlayspace' => true,
             'competitionWarning' => null,
         ])->build();

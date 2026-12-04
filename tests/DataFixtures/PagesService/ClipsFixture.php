@@ -12,19 +12,19 @@ use DateTimeImmutable;
 
 class ClipsFixture
 {
-    public static function eastendersAvailable()
+    public static function quaysideAvailable()
     {
         return new Clip(
             [1],
             new Pid('clp00001'),
-            'Available Eastenders Clip',
-            'Available Eastenders Clip',
+            'Available Quayside Clip',
+            'Available Quayside Clip',
             new Synopses(
                 'Short Synopsis',
                 'Medium Synopsis',
                 'Long Synopsis'
             ),
-            ImagesFixtures::eastenders(),
+            ImagesFixtures::quayside(),
             0,
             0,
             false,
@@ -35,10 +35,10 @@ class ClipsFixture
             0,
             0, //aggregatedGalleriesCount
             true,
-            OptionsFixture::eastEnders(),
-            EpisodesFixtures::eastendersAvailable(),
+            OptionsFixture::quayside(),
+            EpisodesFixtures::quaysideAvailable(),
             3, // position
-            MasterBrandsFixtures::bbcOne(),
+            MasterBrandsFixtures::lanternTv(),
             null, //genres
             null, //formats
             null, //First Broadcast date

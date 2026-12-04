@@ -193,10 +193,10 @@ class TitlePresenterTest extends BaseSubPresenterTest
     {
         $streamUrlHelper = $this->createMock(StreamableHelper::class);
         if ($forcePlayoutLinking) {
-            $streamUrlHelper->expects($this->once())->method('getRouteForProgrammeItem')->willReturn('iplayer_play');
+            $streamUrlHelper->expects($this->once())->method('getRouteForProgrammeItem')->willReturn('find_by_pid');
         }
         if ($programme instanceof Clip) {
-            // this could be updated to "playspace_play" when everything is moved to playspace
+            // Everything plays on the item's own page now.
             $streamUrlHelper->expects($this->once())->method('getRouteForProgrammeItem')->willReturn('find_by_pid');
         }
         $titlePresenter = new TitlePresenter(
@@ -221,7 +221,7 @@ class TitlePresenterTest extends BaseSubPresenterTest
         $brand = $this->createMockBrand();
 
         return [
-            'Forcing links to iPlayer' => [$tvEpisode, true, 'http://localhost/iplayer/episode/p0000002'],
+            'Forcing playout linking' => [$tvEpisode, true, 'http://localhost/programmes/p0000002'],
             'Clip links to Find By Pid' => [$clip, false, 'http://localhost/programmes/p0000001'],
             'Brand links to Find By Pid' => [$brand, false, 'http://localhost/programmes/br000001'],
         ];

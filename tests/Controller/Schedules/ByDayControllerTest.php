@@ -102,10 +102,17 @@ class ByDayControllerTest extends BaseWebTestCase
         $dateYesterday = Chronos::yesterday()->format('Y/m/d');
         $dateTwentyDaysAgo = Chronos::today()->addDays(-20)->format('Y/m/d');
         return [
-            'radio-no-date'   => ['p00fzl8v', null, 'iplayerradio-radio2', 'bbc_radio_two', '0', 'today', 'true'],
-            'radio-tomorrow'  => ['p00fzl8v', $dateTomorrow, 'iplayerradio-radio2', 'bbc_radio_two', '+1', 'future', 'true'],
-            'radio-yesterday' => ['p00fzl8v', $dateYesterday, 'iplayerradio-radio2', 'bbc_radio_two', '-1', 'past', 'true'],
-            'tv-with-date'    => ['p00fzl6p', $dateTwentyDaysAgo, 'tvandiplayer', 'bbc_one', '-20', 'past', 'false'],
+            // `bbc_site` is 'iplayerradio' for a radio network and
+            // 'tvandiplayer' for a television one, which are the DEFAULTS in
+            // App\ValueObject\IstatsAnalyticsLabels. It used to be
+            // 'iplayerradio-radio2' here, from that class's table of special
+            // cases - a map from the upstream broadcaster's own network ids to
+            // the names of its own sites. The catalogue's networks are not in
+            // that table and should not be, so the defaults apply.
+            'radio-no-date'   => ['p00fzl8v', null, 'iplayerradio', 'nightwave', '0', 'today', 'true'],
+            'radio-tomorrow'  => ['p00fzl8v', $dateTomorrow, 'iplayerradio', 'nightwave', '+1', 'future', 'true'],
+            'radio-yesterday' => ['p00fzl8v', $dateYesterday, 'iplayerradio', 'nightwave', '-1', 'past', 'true'],
+            'tv-with-date'    => ['p00fzl6p', $dateTwentyDaysAgo, 'tvandiplayer', 'lantern_tv', '-20', 'past', 'false'],
         ];
     }
 

@@ -37,7 +37,6 @@ class TxPresenterTest extends TestCase
 
         $routeCollectionBuilder = new RouteCollectionBuilder();
         $routeCollectionBuilder->add('/programmes/{pid}', '', 'find_by_pid');
-        $routeCollectionBuilder->add('/iplayer/episode/{pid}', '', 'iplayer_play');
         $this->router = new UrlGenerator(
             $routeCollectionBuilder->build(),
             new RequestContext()

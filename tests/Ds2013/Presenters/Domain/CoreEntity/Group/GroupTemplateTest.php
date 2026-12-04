@@ -8,9 +8,9 @@ use Tests\App\TwigEnvironmentProvider;
 
 class GroupTemplateTest extends BaseTemplateTestCase
 {
-    public function testEastendersGallery()
+    public function testQuaysideGallery()
     {
-        $group = GalleriesFixtures::eastenders();
+        $group = GalleriesFixtures::quayside();
         $presenterFactory = TwigEnvironmentProvider::ds2013PresenterFactory();
         $presenter = $presenterFactory->groupPresenter($group, []);
         $crawler = $this->presenterCrawler($presenter);
@@ -41,10 +41,10 @@ class GroupTemplateTest extends BaseTemplateTestCase
         $this->assertCount(1, $h4, 'programme__titles present');
 
         $mainTitle = $h4->filter('.programme__title');
-        $this->assertEquals('A Gallery of Eastenders', $mainTitle->text(), 'Assert main title is A Gallery of Eastenders');
+        $this->assertEquals('A Gallery of Quayside', $mainTitle->text(), 'Assert main title is A Gallery of Quayside');
 
         $subTitles = $h4->filter('.programme__subtitle');
         $this->assertCount(1, $subTitles);
-        $this->assertEquals('EastEnders', $subTitles->text());
+        $this->assertEquals('Quayside', $subTitles->text());
     }
 }

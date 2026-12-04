@@ -58,7 +58,9 @@ class CoreEntityTitlePresenterTest extends BaseTemplateTestCase
         $router = TwigEnvironmentProvider::getSymfonyRouter();
         $network = NetworkBuilder::any()->with(['nid' => new Nid('bbc_radio_three')])->build();
 
-        // Audio Clip whitelisted to go to playspace
+        // An audio clip on a masterbrand that used to be whitelisted for
+        // Playspace. Nothing goes to Playspace any more: the title links to
+        // the clip's own page, which carries the player.
         $masterBrand = MasterBrandBuilder::any()->with(['network' => $network, 'streamableInPlayspace' => true])->build();
         $playspaceAudioClip = ClipBuilder::any()->with([
             'mediaType' => MediaTypeEnum::AUDIO,
@@ -74,7 +76,7 @@ class CoreEntityTitlePresenterTest extends BaseTemplateTestCase
         );
 
         // Asserts
-        $this->assertEquals('http://localhost/radio/play/b09z67gw', $programmeBodyPresenter->getTitleLinkUrl());
+        $this->assertEquals('http://localhost/programmes/b09z67gw', $programmeBodyPresenter->getTitleLinkUrl());
     }
 
     public function testSubtitleIsNosDisplayedForAudioProgrammes()

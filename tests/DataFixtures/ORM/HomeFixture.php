@@ -24,8 +24,12 @@ class HomeFixture extends AbstractFixture implements DependentFixtureInterface
         $this->manager = $manager;
 
         // Programmes
-        $manager->persist(new Episode('b00pk64v', 'The Incredibles'));
-        $manager->persist(new Episode('b016kd9s', '101 Dalmations'));
+        // Two one-off documentaries, matching the example catalogue
+        // (src/Seed/CatalogueSeeder.php). Nothing asserts on the titles -
+        // HomeControllerTest counts them - but there is no reason for a
+        // published repository to carry somebody else's programme names.
+        $manager->persist(new Episode('b00pk64v', 'The Lighthouse Keeper\'s Year'));
+        $manager->persist(new Episode('b016kd9s', 'Two Thousand Winters'));
 
         $this->manager->flush();
     }

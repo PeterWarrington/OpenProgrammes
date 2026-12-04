@@ -42,16 +42,19 @@ class StreamableCtaPresenterTest extends BaseSubPresenterTest
         ];
     }
 
-    /** @dataProvider getLinkLocationPrefixProvider */
-    public function testGetLinkLocationPrefix(bool $forcePlayoutLinking, bool $isIplayer, string $expected): void
+    /**
+     * The link location is an analytics label. It used to depend on whether
+     * the item would have gone to iPlayer; the destination is now the item's
+     * own page whatever it is, so the label only says which component the
+     * click came from.
+     *
+     * @dataProvider getLinkLocationPrefixProvider
+     */
+    public function testGetLinkLocationPrefix(bool $forcePlayoutLinking, string $expected): void
     {
-        $mockClip = $this->createMockClip();
-        $mockStreamableHelper = $this->createMock(StreamableHelper::class);
-        $mockStreamableHelper->expects($this->atLeastOnce())->method('shouldStreamViaIplayer')->willReturn($isIplayer);
-
         $ctaPresenter = new StreamableCtaPresenter(
-            $mockStreamableHelper,
-            $mockClip,
+            $this->createMock(StreamableHelper::class),
+            $this->createMockClip(),
             $this->router,
             [
                 'force_playout_linking' => $forcePlayoutLinking,
@@ -65,9 +68,8 @@ class StreamableCtaPresenterTest extends BaseSubPresenterTest
     public function getLinkLocationPrefixProvider(): array
     {
         return [
-            'Forcing iPlayer linking on TV ProgrammeItem' => [true, true, 'map_iplayer_calltoaction'],
-            'Not forcing iPlayer linking on TV ProgrammeItem' => [false, false, 'programmeobject_calltoaction'],
-            'Forcing iPlayer linking on non-TV ProgrammeItem' => [true, false, 'programmeobject_calltoaction'],
+            'Forcing playout linking' => [true, 'map_playout_calltoaction'],
+            'Not forcing playout linking' => [false, 'programmeobject_calltoaction'],
         ];
     }
 
@@ -87,7 +89,7 @@ class StreamableCtaPresenterTest extends BaseSubPresenterTest
         $radioEpisode = $this->createMockRadioEpisode();
 
         return [
-            'TV episode shows iPlayer CTA icon' => [$tvEpisode, 'iplayer', false],
+            'TV episode shows play CTA icon' => [$tvEpisode, 'play', false],
             'Clip shows play CTA icon' => [$clip, 'play', null],
             'Radio episode shows listen CTA icon' => [$radioEpisode, 'listen', true],
         ];
@@ -105,7 +107,7 @@ class StreamableCtaPresenterTest extends BaseSubPresenterTest
     {
         $episode = $this->createMockTvEpisode();
         $urlHelper = $this->createMock(StreamableHelper::class);
-        $urlHelper->expects($this->once())->method('getRouteForProgrammeItem')->with($episode)->willReturn('iplayer_play');
+        $urlHelper->expects($this->once())->method('getRouteForProgrammeItem')->with($episode)->willReturn('find_by_pid');
         $ctaPresenter = new StreamableCtaPresenter($urlHelper, $episode, $this->router);
         $ctaPresenter->getUrl();
     }

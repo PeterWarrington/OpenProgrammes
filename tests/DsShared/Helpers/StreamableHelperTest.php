@@ -56,18 +56,6 @@ class StreamableHelperTest extends TestCase
         $this->assertSame($expectedOutcome, $helper->shouldTreatProgrammeItemAsAudio($episode));
     }
 
-    public function testShouldStreamViaPlayspace()
-    {
-        $helper = new StreamableHelper();
-        $network = NetworkBuilder::any()->with(['medium' => NetworkMediumEnum::UNKNOWN, 'nid' => new Nid('bbc_radio_three')])->build();
-        $masterBrand = MasterBrandBuilder::any()->with(['network' => $network, 'streamableInPlayspace' => true])->build();
-        $playspaceAudioClip = ClipBuilder::any()->with(['mediaType' => MediaTypeEnum::AUDIO, 'masterBrand' => $masterBrand])->build();
-        $this->assertTrue($helper->shouldStreamViaPlayspace($playspaceAudioClip));
-
-        $episode = EpisodeBuilder::any()->with(['mediaType' => MediaTypeEnum::VIDEO, 'masterBrand' => $masterBrand])->build();
-        $this->assertFalse($helper->shouldStreamViaPlayspace($episode));
-    }
-
     public function itemToRouteProvider(): array
     {
         $videoClip = ClipBuilder::any()->with(['isStreamable' => true, 'mediaType' => MediaTypeEnum::VIDEO])->build();
@@ -80,12 +68,16 @@ class StreamableHelperTest extends TestCase
         $playspaceAudioClip = ClipBuilder::any()->with(['mediaType' => MediaTypeEnum::AUDIO, 'masterBrand' => $masterBrand])->build();
         $playspaceAudioEpisode = EpisodeBuilder::any()->with(['mediaType' => MediaTypeEnum::AUDIO, 'masterBrand' => $masterBrand])->build();
 
+        // Everything plays on its own page now. The cases are kept because
+        // they are exactly the ones that used to go somewhere else - a video
+        // episode to iPlayer, anything on a Playspace masterbrand to
+        // Playspace - and this is what asserts that none of them does.
         return [
-            'episode-video' => [$videoEpisode, 'iplayer_play'],
+            'episode-video' => [$videoEpisode, 'find_by_pid'],
             'clip-not-audio' => [$videoClip, 'find_by_pid'],
             'clip-audio' => [$audioClip, 'find_by_pid'],
-            'playspace-clip-audio' => [$playspaceAudioClip, 'playspace_play'],
-            'playspace-episode' => [$playspaceAudioEpisode, 'playspace_play'],
+            'playspace-clip-audio' => [$playspaceAudioClip, 'find_by_pid'],
+            'playspace-episode' => [$playspaceAudioEpisode, 'find_by_pid'],
         ];
     }
 

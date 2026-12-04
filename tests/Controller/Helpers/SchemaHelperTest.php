@@ -29,6 +29,14 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 class SchemaHelperTest extends TestCase
 {
+    /**
+     * The brand identity is configuration (the brand_* parameters), so the
+     * tests supply their own rather than asserting against a real
+     * broadcaster's name.
+     */
+    private const BRAND_NAME = 'Test Broadcaster';
+    private const BRAND_URL = 'https://broadcaster.example';
+
     /** @var SchemaHelper */
     private $helper;
 
@@ -37,7 +45,12 @@ class SchemaHelperTest extends TestCase
         $router = $this->createConfiguredMock(UrlGeneratorInterface::class, [
             'generate' => 'this/url/was/stubbed',
         ]);
-        $this->helper = new SchemaHelper($router, new StreamableHelper());
+        $this->helper = new SchemaHelper(
+            $router,
+            new StreamableHelper(),
+            self::BRAND_NAME,
+            self::BRAND_URL
+        );
     }
 
     public function testSchemaSeriesOutput()
@@ -54,7 +67,7 @@ class SchemaHelperTest extends TestCase
 
         $this->assertEquals([
             '@type' => 'RadioSeries',
-            'image' => 'https://ichef.bbci.co.uk/images/ic/480xn/b0000003.jpg',
+            'image' => '/images/ic/480xn/b0000003.jpg',
             'description' => 'short',
             'identifier' => 'b0000002',
             'name' => 'some name',
@@ -81,7 +94,7 @@ class SchemaHelperTest extends TestCase
             'episodeNumber' => 12,
             'description' => 'short',
             'datePublished' => '3000-04-15',
-            'image' => 'https://ichef.bbci.co.uk/images/ic/480xn/b0000003.jpg',
+            'image' => '/images/ic/480xn/b0000003.jpg',
             'name' => 'some name',
             'url' => 'this/url/was/stubbed',
         ], $schema);
@@ -103,7 +116,7 @@ class SchemaHelperTest extends TestCase
             'publishedOn' => [
                 '@type' => 'BroadcastService',
                 'broadcaster' => $this->broadcaster(),
-                'name' => 'BBC programmes',
+                'name' => self::BRAND_NAME,
                 'url' => 'this/url/was/stubbed',
             ],
             'duration' => 'PT14M57S',
@@ -121,8 +134,8 @@ class SchemaHelperTest extends TestCase
         $this->assertEquals([
             '@type' => 'BroadcastService',
             'broadcaster' => $this->broadcaster(),
-            'url' => 'https://www.bbc.co.uk/radio',
-            'name' => 'BBC Sounds',
+            'url' => 'this/url/was/stubbed',
+            'name' => self::BRAND_NAME,
         ], $schema['publishedOn']);
     }
 
@@ -135,8 +148,8 @@ class SchemaHelperTest extends TestCase
         $this->assertEquals([
             '@type' => 'BroadcastService',
             'broadcaster' => $this->broadcaster(),
-            'url' => 'https://www.bbc.co.uk/iplayer',
-            'name' => 'BBC iPlayer',
+            'url' => 'this/url/was/stubbed',
+            'name' => self::BRAND_NAME,
         ], $schema['publishedOn']);
     }
 
@@ -161,13 +174,7 @@ class SchemaHelperTest extends TestCase
 
         $this->assertEquals([
             '@type' => 'BroadcastService',
-            'broadcaster' => [
-                '@type' => 'Organization',
-                'legalName' => 'British Broadcasting Corporation',
-                'logo' => 'http://ichef.bbci.co.uk/images/ic/1200x675/p01tqv8z.png',
-                'name' => 'BBC',
-                'url' => 'https://www.bbc.co.uk/',
-            ],
+            'broadcaster' => $this->broadcaster(),
             'name' => $service->getName(),
         ], $schema);
     }
@@ -226,7 +233,7 @@ class SchemaHelperTest extends TestCase
             'name' => 'a clip title',
             'datePublished' => '2030-02-02',
             'url' => 'this/url/was/stubbed',
-            'image' => 'https://ichef.bbci.co.uk/images/ic/480xn/b00819mm.jpg',
+            'image' => '/images/ic/480xn/b00819mm.jpg',
             'description' => 'short',
         ], $schema);
     }
@@ -254,10 +261,9 @@ class SchemaHelperTest extends TestCase
     {
         return [
             '@type' => 'Organization',
-            'legalName' => 'British Broadcasting Corporation',
-            'logo' => 'http://ichef.bbci.co.uk/images/ic/1200x675/p01tqv8z.png',
-            'name' => 'BBC',
-            'url' => 'https://www.bbc.co.uk/',
+            'legalName' => self::BRAND_NAME,
+            'name' => self::BRAND_NAME,
+            'url' => self::BRAND_URL,
         ];
     }
 

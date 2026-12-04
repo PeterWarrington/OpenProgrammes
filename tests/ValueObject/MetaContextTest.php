@@ -21,7 +21,12 @@ class MetaContextTest extends TestCase
         $this->assertSame('url', $metaContext->canonicalUrl());
         $this->assertFalse($metaContext->isRadio());
 
-        $this->assertEquals('https://ichef.bbci.co.uk/images/ic/1x1/p01tqv8z.png', $metaContext->image()->getUrl(1, 1));
+        // The fallback social-card image. The pid is opaque and names no
+        // stored file: App\Controller\ImageController answers any recipe of
+        // any pid with a flat placeholder. (The absolute URL here is built
+        // inside the pinned vendor Image entity; `local_image` rewrites it
+        // onto this origin at render time.)
+        $this->assertEquals('https://ichef.bbci.co.uk/images/ic/1x1/p9hld1ng.png', $metaContext->image()->getUrl(1, 1));
     }
 
     public function testWithProgrammeContext()

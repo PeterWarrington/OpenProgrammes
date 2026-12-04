@@ -53,7 +53,7 @@ class BroadcastsFixture extends AbstractFixture implements DependentFixtureInter
 
     private function buildRadioSchedule()
     {
-        $service = $this->getReference('p00fzl8v'); //bbc_radio_two
+        $service = $this->getReference('p00fzl8v'); //nightwave
 
         $version = $this->getReference('p4000001');
         $programmeItem = $this->getReference('p3000001'); //Yesterday Afternoon Episode
@@ -74,7 +74,7 @@ class BroadcastsFixture extends AbstractFixture implements DependentFixtureInter
 
     private function buildTvSchedule()
     {
-        $service = $this->getReference('p00fzl6p'); //bbc_one_london
+        $service = $this->getReference('p00fzl6p'); //lantern_tv
 
         $version = $this->getReference('p4000001');
         $programmeItem = $this->getReference('p3000001'); //Yesterday Afternoon Episode

@@ -12,83 +12,83 @@ use DateTimeImmutable;
 
 class EpisodesFixtures
 {
-    public static function eastendersAvailable(): Episode
+    public static function quaysideAvailable(): Episode
     {
         return EpisodeBuilder::any()->with([
                 'pid' => new Pid('p0000001'),
                 'dbAncestryIds' => [1],
-                'title' => 'An Episode of Eastenders',
+                'title' => 'An Episode of Quayside',
                 'synopses' => new Synopses('Short Synopsis', 'Medium Synopsis', 'Long Synopsis'),
-                'image' => ImagesFixtures::eastenders(),
+                'image' => ImagesFixtures::quayside(),
                 'isExternallyEmbeddable' => false,
                 'mediaType' => MediaTypeEnum::VIDEO,
-                'options' => OptionsFixture::eastEnders(),
-                'parent' => BrandsFixtures::eastEnders(),
+                'options' => OptionsFixture::quayside(),
+                'parent' => BrandsFixtures::quayside(),
                 'position' => 2,
                 'isStreamable' => true,
-                'masterBrand' => MasterBrandsFixtures::bbcOne(),
+                'masterBrand' => MasterBrandsFixtures::lanternTv(),
                 'streamableUntil' => new DateTimeImmutable('2017-07-01 20:00:00'),
             ])->build();
     }
 
-    public static function eastendersUnavailable(): Episode
+    public static function quaysideUnavailable(): Episode
     {
         return EpisodeBuilder::any()->with([
             'pid' => new Pid('p0000001'),
             'dbAncestryIds' => [1],
-            'title' => 'An Unavailable Episode of Eastenders',
+            'title' => 'An Unavailable Episode of Quayside',
             'synopses' => new Synopses('Short Synopsis', 'Medium Synopsis', 'Long Synopsis'),
-            'image' => ImagesFixtures::eastenders(),
+            'image' => ImagesFixtures::quayside(),
             'mediaType' => MediaTypeEnum::VIDEO,
-            'options' => OptionsFixture::eastEnders(),
-            'parent' => BrandsFixtures::eastEnders(),
+            'options' => OptionsFixture::quayside(),
+            'parent' => BrandsFixtures::quayside(),
             'position' => 1,
             'isStreamable' => false,
-            'masterBrand' => MasterBrandsFixtures::bbcOne(),
+            'masterBrand' => MasterBrandsFixtures::lanternTv(),
         ])->build();
     }
 
-    public static function beyondSpaceAndTimeAvailable(): Episode
+    public static function theLastMileAvailable(): Episode
     {
         return EpisodeBuilder::any()->with([
             'dbAncestryIds' => [2, 17, 222],
             'pid' => new Pid('b0849ccf'),
-            'title' => 'Beyond Space and Time',
+            'title' => 'The Last Mile',
             'synopses' => new Synopses(
-                'Carlo Rovelli\'s account of scientific discovery examines what happened before the Big Bang',
-                'What happened before the Big Bang? Carlo Rovelli\'s account of scientific discovery takes us to the very frontiers of what we know about the creation of our universe.',
-                "Do space and time truly exist? What is reality made of? Can we understand its deep texture? Scientist Carlo Rovelli has spent his whole life exploring these questions and pushing the boundaries of what we know.\n\nHe describes how our understanding of reality has changed throughout the centuries, from the philosophers and scientists of antiquity to contemporary researchers into quantum gravity. \n\nEpisode 5: Beyond Space and Time\nWhat happened before the Big Bang? Rovelli's account of scientific discovery takes us to the very frontiers of what we know about the creation of our universe.\n\nAuthor: Carlo Rovelli\nReader: Mark Meadows\nAbridger/Producer: Sara Davies\n\nA Pier production for BBC Radio 4."
+                'The last reading: eleven miles of sea wall, and what is written on the last gate',
+                'The last of five readings from a winter walking journal. Eleven miles of sea wall, two locked gates and a sentence scratched into the second one.',
+                "A long, short walk, kept as a journal over one winter on the salt marshes - where almost nothing is marked on a map and almost everything has a name, usually given by one family and used by everybody since.\n\nThe readings move outward from the sea wall: the borrow dykes, the counter-wall, the saltings, and finally the mud, which is where the names run out.\n\nEpisode 5: The Last Mile\nEleven miles of sea wall, two locked gates, and a sentence scratched into the second one.\n\nAll names and places in this fixture are invented."
             ),
-            'image' => ImagesFixtures::realityIsNotWhatItSeems(),
+            'image' => ImagesFixtures::aFieldGuideToNowhere(),
             'mediaType' => MediaTypeEnum::AUDIO,
             'options' => OptionsFixture::empty(),
-            'parent' => SeriesFixtures::bookOfTheWeekRealityIsNotWhatItSeems(),
+            'parent' => SeriesFixtures::theReadingRoomAFieldGuideToNowhere(),
             'position' => 5,
             'isStreamable' => true,
-            'masterBrand' => MasterBrandsFixtures::radioFour(),
+            'masterBrand' => MasterBrandsFixtures::riversideRadio(),
             'streamableFrom' => new DateTimeImmutable('2017-06-01 20:00:00'),
         ])->build();
     }
 
-    public static function wordsAndMusicAvailable(): Episode
+    public static function verseAndVariationAvailable(): Episode
     {
         return EpisodeBuilder::any()->with([
             'pid' => new Pid('p0000221'),
             'dbAncestryIds' => [12345],
-            'title' => 'The Chessboard',
+            'title' => 'The Harbour Suite',
             'synopses' => new Synopses(
-                'Readings from Adjoa Andoh and Henry Goodman. Music from Shostakovich to The Rolling Stones',
-                'Readings from Adjoa Andoh and Henry Goodman. Music from Shostakovich to The Rolling Stones. Authors include Han Kang, Shakespeare, Philip Larkin and Omar Khayyam.',
-                'Readings from Adjoa Andoh and Henry Goodman. Music from Shostakovich to The Rolling Stones. Authors include Han Kang, Shakespeare, Philip Larkin and Omar Khayyam.'
+                'Four movements written for a working harbour, with readings between them',
+                'Four movements written for a working harbour, with readings between them: tide tables, a chandler\'s invoice from 1911, and two poems nobody has been able to date.',
+                'Four movements written for a working harbour, with readings between them: tide tables, a chandler\'s invoice from 1911, and two poems nobody has been able to date.'
             ),
-            'image' => ImagesFixtures::theChessboard(),
+            'image' => ImagesFixtures::theHarbourSuite(),
             'mediaType' => MediaTypeEnum::AUDIO,
-            'options' => OptionsFixture::radioThree(),
-            'parent' => BrandsFixtures::wordsAndMusic(),
+            'options' => OptionsFixture::nightwave(),
+            'parent' => BrandsFixtures::verseAndVariation(),
             'position' => 3,
             'isStreamable' => true,
             'isExternallyEmbeddable' => false,
-            'masterBrand' => MasterBrandsFixtures::radioThree(),
+            'masterBrand' => MasterBrandsFixtures::nightwave(),
             'streamableUntil' => null,
             'streamableFrom' => new DateTimeImmutable('2017-06-01 20:00:00'),
         ])->build();

@@ -19,7 +19,7 @@ class ComscoreAnalyticsLabelsTest extends TestCase
      */
     public function testProgramme()
     {
-        $programme = BrandsFixtures::hardTalk();
+        $programme = BrandsFixtures::theLongInterview();
         $istatsLabels = new IstatsAnalyticsLabels($programme, 'programmes_container', '3', null);
         $cosmosInfo = new CosmosInfo('3', 'live');
         $comscoreLabels = new ComscoreAnalyticsLabels($programme, $cosmosInfo, $istatsLabels, 'https://www.bbc.co.uk/programmes/p004t1s0');
@@ -35,15 +35,15 @@ class ComscoreAnalyticsLabelsTest extends TestCase
             'b_app_name' => 'programmes|3',
             'b_page_type' => 'prog',
             'b_site_channel' => 'programmes',
-            'b_site_section' => 'bbc_world_service',
+            'b_site_section' => 'lantern_world',
             'b_prog_type' => 'programmes_container',
             'b_prog_brand_id' => 'p004t1s0',
-            'b_prog_brand' => 'HARDtalk',
-            'b_prog_title' => 'HARDtalk',
+            'b_prog_brand' => 'The Long Interview',
+            'b_prog_title' => 'The Long Interview',
             'c1' => 2,
             'bbc_site' => 'iplayerradio',
             'c7' => 'https://www.bbc.co.uk/programmes/p004t1s0',
-            'c8' => 'HARDtalk',
+            'c8' => 'The Long Interview',
             'ns_c' => 'utf-8',
             'name' => 'programmes.p004t1s0',
         ];
@@ -52,7 +52,7 @@ class ComscoreAnalyticsLabelsTest extends TestCase
 
     public function testNonInternational()
     {
-        $programme = BrandsFixtures::eastEnders();
+        $programme = BrandsFixtures::quayside();
         $istatsLabels = new IstatsAnalyticsLabels($programme, 'programmes_container', '3', null);
         $cosmosInfo = new CosmosInfo('3', 'live');
         $comscoreLabels = new ComscoreAnalyticsLabels($programme, $cosmosInfo, $istatsLabels, 'https://www.bbc.co.uk/programmes/b006m86d');

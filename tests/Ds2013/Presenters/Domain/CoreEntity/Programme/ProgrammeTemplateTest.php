@@ -19,9 +19,9 @@ class ProgrammeTemplateTest extends BaseTemplateTestCase
         ApplicationTime::setTime($now->getTimestamp());
     }
 
-    public function testEastendersEpisode()
+    public function testQuaysideEpisode()
     {
-        $programme = EpisodesFixtures::eastendersAvailable();
+        $programme = EpisodesFixtures::quaysideAvailable();
         $presenterFactory = TwigEnvironmentProvider::ds2013PresenterFactory();
         $presenter = $presenterFactory->programmePresenter($programme, []);
         $crawler = $this->presenterCrawler($presenter);
@@ -48,13 +48,13 @@ class ProgrammeTemplateTest extends BaseTemplateTestCase
         $this->assertHasClasses('cta__overlay', $overlayDiv, 'Overlay container classes');
 
         $overlayLink = $overlayDiv->filterXPath('//a')->first();
-        $this->assertEquals('https://localhost/iplayer/episode/p0000001', $overlayLink->attr('href'));
+        // Play happens on the item's own page now, at its player anchor.
+        $this->assertEquals('http://localhost/programmes/p0000001#play', $overlayLink->attr('href'));
         $this->assertStringStartsWith('30 days left to watch', $overlayLink->attr('title'));
         $this->assertEquals('programmeobjectlink=cta', $overlayLink->attr('data-linktrack'));
         // overlay link icon
         $iconContainer = $overlayLink->filter('.cta__icon');
         $this->assertCount(1, $iconContainer);
-        $this->assertHasClasses('cta__icon iplayer-icon cta__with-link', $iconContainer, 'Icon container classes');
         $this->assertCount(1, $iconContainer->filter('svg.gelicon'), 'svg icon present');
 
         // Test main link target
@@ -67,11 +67,11 @@ class ProgrammeTemplateTest extends BaseTemplateTestCase
         $this->assertCount(1, $h4, 'programme__titles present');
 
         $mainTitle = $h4->filter('.programme__title');
-        $this->assertEquals('EastEnders', $mainTitle->text(), 'Assert main title is EastEnders');
+        $this->assertEquals('Quayside', $mainTitle->text(), 'Assert main title is Quayside');
 
         $subTitles = $h4->filter('.programme__subtitle');
         $this->assertCount(1, $subTitles);
-        $this->assertEquals('An Episode of Eastenders', $subTitles->text());
+        $this->assertEquals('An Episode of Quayside', $subTitles->text());
 
         // Synopsis and Episode x of n
         $synopsisP = $crawler->filter('.programme__synopsis');
@@ -80,11 +80,11 @@ class ProgrammeTemplateTest extends BaseTemplateTestCase
         $this->assertEquals('Short Synopsis', trim($synopsisP->filter('span')->eq(2)->text()), 'Short synopsis is correct');
     }
 
-    public function testBookOfTheWeekEpisode()
+    public function testTheReadingRoomEpisode()
     {
         Chronos::setTestNow(new Chronos('2017-06-01 12:00:00'));
 
-        $programme = EpisodesFixtures::beyondSpaceAndTimeAvailable();
+        $programme = EpisodesFixtures::theLastMileAvailable();
         $presenterFactory = TwigEnvironmentProvider::ds2013PresenterFactory();
         $presenter = $presenterFactory->programmePresenter($programme, []);
 
@@ -112,7 +112,7 @@ class ProgrammeTemplateTest extends BaseTemplateTestCase
         $this->assertHasClasses('cta__overlay', $overlayDiv, 'Overlay container classes');
 
         $overlayLink = $overlayDiv->filterXPath('//a')->first();
-        $this->assertEquals('http://localhost/radio/play/b0849ccf', $overlayLink->attr('href'));
+        $this->assertEquals('http://localhost/programmes/b0849ccf#play', $overlayLink->attr('href'));
         $this->assertStringStartsWith('Listen now', $overlayLink->attr('title'));
         $this->assertEquals('programmeobjectlink=cta', $overlayLink->attr('data-linktrack'));
         // overlay link icon
@@ -131,24 +131,24 @@ class ProgrammeTemplateTest extends BaseTemplateTestCase
         $this->assertCount(1, $h4, 'programme__titles present');
 
         $mainTitle = $h4->filter('.programme__title');
-        $this->assertEquals('Book of the Week', $mainTitle->text(), 'Assert main title is Book of the Week');
+        $this->assertEquals('The Reading Room', $mainTitle->text(), 'Assert main title is The Reading Room');
 
         $subTitles = $h4->filter('.programme__subtitle');
         $this->assertCount(1, $subTitles, 'Programme has subtitles');
 
         // Make sure subtitles have correct text
         $subTitle1 = $subTitles->filter('span')->eq(1);
-        $this->assertEquals('Reality Is Not What It Seems', $subTitle1->text());
+        $this->assertEquals('A Field Guide to Nowhere', $subTitle1->text());
 
         $subTitle1 = $subTitles->filter('span')->eq(2);
-        $this->assertEquals('Beyond Space and Time', $subTitle1->text());
+        $this->assertEquals('The Last Mile', $subTitle1->text());
 
         // Synopsis and Episode x of n
         $synopsisP = $crawler->filter('.programme__synopsis');
         $this->assertCount(1, $synopsisP, 'Programme has synopsis');
         $this->assertContains('5/5', $synopsisP->text(), 'Synopsis contains x/n parent episode count');
         $this->assertEquals(
-            'Carlo Rovelli\'s account of scientific discovery examines what happened before the Big Bang',
+            'The last reading: eleven miles of sea wall, and what is written on the last gate',
             trim($synopsisP->filter('span')->eq(2)->text()),
             'Short synopsis is correct'
         );

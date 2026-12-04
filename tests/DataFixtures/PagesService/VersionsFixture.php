@@ -10,23 +10,23 @@ use BBC\ProgrammesPagesService\Domain\ValueObject\Pid;
 
 class VersionsFixture
 {
-    public static function eastendersEpisodeUnavailable(): Version
+    public static function quaysideEpisodeUnavailable(): Version
     {
         return VersionBuilder::any()
             ->with([
-                'programmeItem' => EpisodesFixtures::eastendersUnavailable(),
+                'programmeItem' => EpisodesFixtures::quaysideUnavailable(),
                 'isStreamable' => false,
                 'isDownloadable' => false,
                 'segmentEventCount' => 0,
             ])->build();
     }
 
-    public static function eastendersEpisodeAvailable(): Version
+    public static function quaysideEpisodeAvailable(): Version
     {
         $versionType = new VersionType('original', 'Original');
         return VersionBuilder::any()
             ->with([
-                'programmeItem' => EpisodesFixtures::eastendersAvailable(),
+                'programmeItem' => EpisodesFixtures::quaysideAvailable(),
                 'pid' => new Pid('v0020001'),
                 'isStreamable' => true,
                 'isDownloadable' => false,
@@ -37,12 +37,12 @@ class VersionsFixture
             ])->build();
     }
 
-    public static function eastendersClipAvailable(): Version
+    public static function quaysideClipAvailable(): Version
     {
         $versionType = new VersionType('original', 'Original');
         return VersionBuilder::any()
             ->with([
-                'programmeItem' => ClipsFixture::eastendersAvailable(),
+                'programmeItem' => ClipsFixture::quaysideAvailable(),
                 'pid' => new Pid('v0010001'),
                 'isStreamable' => true,
                 'isDownloadable' => false,
@@ -53,12 +53,12 @@ class VersionsFixture
             ])->build();
     }
 
-    public static function wordsAndMusicAvailable(): Version
+    public static function verseAndVariationAvailable(): Version
     {
         $versionType = new VersionType('original', 'Original');
         return VersionBuilder::any()
             ->with([
-                'programmeItem' => EpisodesFixtures::wordsAndMusicAvailable(),
+                'programmeItem' => EpisodesFixtures::verseAndVariationAvailable(),
                 'pid' => new Pid('v0010002'),
                 'isStreamable' => true,
                 'isDownloadable' => false,

@@ -34,8 +34,12 @@ class ByNetworkUrlKeyControllerTest extends BaseWebTestCase
     {
         return [
             // redirected url, user requests url
-            'CASE 1: url key with only letters' => ['/schedules/p00fzl6p', '/schedules/network/bbcone'],
-            'CASE 2: url key can contains digits' => ['/schedules/p00fzl8v', '/schedules/network/radio2'],
+            // The url keys come from NetworksAndServicesFixture. "CASE 2"
+            // used to be `radio2`, which carried the digit this case is here
+            // to cover; `nightwave2` keeps the case meaningful now that no
+            // network in the fixture has a digit in its real url key.
+            'CASE 1: url key with only letters' => ['/schedules/p00fzl6p', '/schedules/network/lanterntv'],
+            'CASE 2: url key can contains digits' => ['/schedules/p00fzl8v', '/schedules/network/nightwave2'],
         ];
     }
 

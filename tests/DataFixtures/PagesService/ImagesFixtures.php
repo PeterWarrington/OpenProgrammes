@@ -9,92 +9,92 @@ use BBC\ProgrammesPagesService\Domain\ValueObject\Pid;
 
 class ImagesFixtures
 {
-    public static function bbcOneLogo(): Image
+    public static function lanternTvLogo(): Image
     {
         return ImageBuilder::any()->with([
                 'pid' => new Pid('p02lrnkz'),
-                'title' => 'BBC One Logo',
-                'shortSynopsis' => 'BBC One Logo',
-                'longestSynopsis' => 'BBC One Logo',
+                'title' => 'Lantern TV Logo',
+                'shortSynopsis' => 'Lantern TV Logo',
+                'longestSynopsis' => 'Lantern TV Logo',
         ])->build();
     }
 
-    public static function radioThreeLogo(): Image
+    public static function nightwaveLogo(): Image
     {
         return ImageBuilder::any()->with([
             'pid' => new Pid('p04drxhn'),
-            'title' => 'Radio Three Logo',
-            'shortSynopsis' => 'Radio Three Logo',
-            'longestSynopsis' => 'Radio Three Logo',
+            'title' => 'Nightwave Logo',
+            'shortSynopsis' => 'Nightwave Logo',
+            'longestSynopsis' => 'Nightwave Logo',
         ])->build();
     }
 
-    public static function radioFourLogo(): Image
+    public static function riversideRadioLogo(): Image
     {
         return ImageBuilder::any()->with([
              'pid' => new Pid('p04drxhs'),
-             'title' => 'Radio Four Logo',
-             'shortSynopsis' => 'Radio Four Logo',
-             'longestSynopsis' => 'Radio Four Logo',
+             'title' => 'Riverside Radio Logo',
+             'shortSynopsis' => 'Riverside Radio Logo',
+             'longestSynopsis' => 'Riverside Radio Logo',
          ])->build();
     }
 
-    public static function worldServiceLogo(): Image
+    public static function lanternWorldLogo(): Image
     {
         return ImageBuilder::any()->with([
              'pid' => new Pid('p02wkrw1'),
-             'title' => 'BBC World Service logo',
-             'shortSynopsis' => 'BBC World Service logo',
-             'longestSynopsis' => 'BBC World Service logo',
+             'title' => 'Lantern World logo',
+             'shortSynopsis' => 'Lantern World logo',
+             'longestSynopsis' => 'Lantern World logo',
          ])->build();
     }
 
-    public static function bookOfTheWeek(): Image
+    public static function theReadingRoom(): Image
     {
         return ImageBuilder::any()->with([
              'pid' => new Pid('p04p12bc'),
-             'title' => 'Book of the Week',
-             'shortSynopsis' => 'Image for Book of the Week Brand',
-             'longestSynopsis' => 'Image for Book of the Week Brand',
+             'title' => 'The Reading Room',
+             'shortSynopsis' => 'Image for The Reading Room Brand',
+             'longestSynopsis' => 'Image for The Reading Room Brand',
          ])->build();
     }
 
-    public static function realityIsNotWhatItSeems(): Image
+    public static function aFieldGuideToNowhere(): Image
     {
         return ImageBuilder::any()->with([
              'pid' => new Pid('p04hc8d1'),
-             'title' => 'Reality is not what it seems',
-             'shortSynopsis' => 'Reality is not what it seems',
-             'longestSynopsis' => 'Reality is not what it seems',
+             'title' => 'A Field Guide to Nowhere',
+             'shortSynopsis' => 'A Field Guide to Nowhere',
+             'longestSynopsis' => 'A Field Guide to Nowhere',
          ])->build();
     }
 
-    public static function eastenders(): Image
+    public static function quayside(): Image
     {
         return ImageBuilder::any()->with([
                 'pid' => new Pid('p01vg679'),
-                'title' => 'Eastenders',
-                'shortSynopsis' => 'Image for Eastenders Brand',
-                'longestSynopsis' => 'Image for Eastenders Brand',
+                'title' => 'Quayside',
+                'shortSynopsis' => 'Image for Quayside Brand',
+                'longestSynopsis' => 'Image for Quayside Brand',
         ])->build();
     }
 
-    public static function hardTalk(): Image
+    public static function theLongInterview(): Image
     {
         return ImageBuilder::any()->with([
              'pid' => new Pid('p01tgdld'),
-             'title' => 'Hardtalk',
-             'shortSynopsis' => 'Hardtalk interviews newsmakers and personalities from across the globe.',
-             'longestSynopsis' => 'Hardtalk interviews newsmakers and personalities from across the globe.',
+             'title' => 'The Long Interview',
+             'shortSynopsis' => 'Half an hour, one guest, and no second question until the first is answered.',
+             'longestSynopsis' => 'Half an hour, one guest, and no second question until the first is answered.',
          ])->build();
     }
 
-    public static function theChessboard(): Image
+    public static function theHarbourSuite(): Image
     {
         return ImageBuilder::any()->with([
             'pid' => new Pid('p069d242'),
-            'title' => 'The Chessboard',
-            'shortSynopsis' => 'Readings from Adjoa Andoh and Henry Goodman. Music from Shostakovich to The Rolling Stones',
+            'title' => 'The Harbour Suite',
+            'shortSynopsis' => 'Four movements written for a working harbour, with readings between them.',
         ])->build();
     }
 }

@@ -12,18 +12,18 @@ class OptionsFixture
         return new Options([]);
     }
 
-    public static function bbcOne()
+    public static function lanternTv()
     {
         return new Options(
             [
                 'navigation_links' => [
                     [
                       'title' =>  'Schedule',
-                      'url' =>  '/iplayer/schedules/bbcone',
+                      'url' =>  '/schedules/p00fzl6p',
                     ],
                     [
                       'title' =>  'TV Guide',
-                      'url' =>  '/iplayer/guide',
+                      'url' =>  '/schedules',
                     ],
                 ],
                 'branding_id' => 'br-00117',
@@ -31,7 +31,7 @@ class OptionsFixture
                 'language' => 'en',
                 'nav_override' => 'no',
                 'brand_layout' => '',
-                'pulse_survey' => 'bbcone-programmes',
+                'pulse_survey' => 'lanterntv-programmes',
                 'show_tracklist_inadvance' => 'yes',
                 'show_tracklist_timings' => 'yes',
                 'pid_override_url' => '',
@@ -59,7 +59,7 @@ class OptionsFixture
         );
     }
 
-    public static function radioFour()
+    public static function riversideRadio()
     {
         return new Options(
             [
@@ -77,15 +77,15 @@ class OptionsFixture
                 'live_stream_id' => '',
                 'live_stream_heading' => '',
                 'control-17' => '',
-                'project_space' => 'progs-radio4and4extra',
+                'project_space' => 'progs-riverside',
                 'navigation_links' => [
                     [
                         'title' => 'Schedule',
-                        'url' => '/radio4extra/programmes/schedules/this_week',
+                        'url' => '/riverside/programmes/schedules/this_week',
                     ],
                     [
                         'title' => 'Downloads',
-                        'url' => '/podcasts/radio4extra',
+                        'url' => '/podcasts/riverside',
                     ],
                     [
                         'title' => 'Presenters',
@@ -127,7 +127,7 @@ class OptionsFixture
         );
     }
 
-    public static function radioThree(): Options
+    public static function nightwave(): Options
     {
         return new Options([
             'twitter_block' => null,
@@ -143,15 +143,15 @@ class OptionsFixture
             'live_stream_id' => null,
             'live_stream_heading' => null,
             'control-17' => null,
-            'project_space' => 'progs-radio3',
+            'project_space' => 'progs-nightwave',
             'navigation_links' => [
                 0 => [
                     'title' => 'Schedule',
-                    'url' => '/radio3/programmes/schedules/this_week',
+                    'url' => '/nightwave/programmes/schedules/this_week',
                 ],
                 1 => [
                     'title' => 'Podcasts',
-                    'url' => '/podcasts/radio3',
+                    'url' => '/podcasts/nightwave',
                 ],
                 2 => [
                     'title' => 'Composers',
@@ -198,7 +198,7 @@ class OptionsFixture
         ]);
     }
 
-    public static function worldServiceRadio()
+    public static function lanternWorld()
     {
         return new Options(
             [
@@ -216,31 +216,31 @@ class OptionsFixture
                 'live_stream_id' => '',
                 'live_stream_heading' => '',
                 'control-17' => '',
-                'project_space' => 'progs-worldservice',
+                'project_space' => 'progs-lanternworld',
                 'navigation_links' => [
                     [
                         "title" => "Online schedule",
-                        "url" => "http =>\/\/www.bbc.co.uk\/worldserviceradio\/programmes\/schedules",
+                        "url" => "http =>\/\/example.org\/lanternworld\/programmes\/schedules",
                     ],
                     [
                         "title" => "Programmes",
-                        "url" => "\/worldserviceradio\/programmes\/a-z",
+                        "url" => "\/lanternworld\/programmes\/a-z",
                     ],
                     [
                         "title" => "Downloads",
-                        "url" => "\/podcasts\/worldservice",
+                        "url" => "\/podcasts\/lanternworld",
                     ],
                     [
                         "title" => "Help & FAQs",
-                        "url" => "http =>\/\/www.bbc.co.uk\/worldserviceradio\/help\/faq",
+                        "url" => "http =>\/\/example.org\/lanternworld\/help\/faq",
                     ],
                     [
                         "title" => "Contact us",
-                        "url" => "http =>\/\/www.bbc.co.uk\/worldserviceradio\/help\/contact",
+                        "url" => "http =>\/\/example.org\/lanternworld\/help\/contact",
                     ],
                     [
-                        "title" => "News in 28 languages",
-                        "url" => "http:\/\/www.bbc.co.uk\/worldservice\/languages\/index.shtml",
+                        "title" => "Other languages",
+                        "url" => "http:\/\/example.org\/lanternworld\/languages",
                     ],
                 ],
                 'promoted_programmes' => [
@@ -287,7 +287,7 @@ class OptionsFixture
         );
     }
 
-    public static function eastEnders()
+    public static function quayside()
     {
         return new Options(
             [
@@ -305,16 +305,16 @@ class OptionsFixture
                         'url' => '/programmes/b006m86d/episodes/guide',
                     ],
                     [
-                        'title' => 'Previews & Catch-ups',
+                        'title' => 'Previews',
                         'url' => '/programmes/articles/5R9PFhPQGHpYZzhByTH6cMb/previews-and-catch-ups',
                     ],
                     [
                         'title' => 'Characters',
-                        'url' => 'http://www.bbc.co.uk/programmes/profiles/2nv0rtJZlqCpyLc2qW3w6F7/characters',
+                        'url' => '/programmes/profiles/2nv0rtJZlqCpyLc2qW3w6F7/characters',
                     ],
                     [
                         'title' => 'Latest News',
-                        'url' => 'http://www.bbc.co.uk/programmes/articles/84MPm8ytQGf870zpkZxBqv/latest-news',
+                        'url' => '/programmes/articles/84MPm8ytQGf870zpkZxBqv/latest-news',
                     ],
                     [
                         'title' => 'Backstage',
@@ -325,8 +325,8 @@ class OptionsFixture
                         'url' => '/programmes/articles/Bpdh9gLX8Dz9LzLCYBf3gj/fun-stuff-games-and-quizzes',
                     ],
                     [
-                        'title' => 'Soap Factory',
-                        'url' => 'https://www.mixital.co.uk/channel/eastenders-soap-factory',
+                        'title' => 'The Boatyard Game',
+                        'url' => 'https://example.org/games/the-boatyard-game',
                     ],
                 ],
                 'comments_clips_enabled' => false,
@@ -342,7 +342,7 @@ class OptionsFixture
                 'comingsoon_textonly' => '',
                 'livepromo_block' => '',
                 'prioritytext_block' => '',
-                'project_space' => 'progs-eastenders',
+                'project_space' => 'progs-quayside',
                 'branding_id' => 'br-03777',
                 'theme' => '',
                 'language' => 'en',

@@ -26,7 +26,13 @@ class GuideControllerTest extends BaseWebTestCase
 
         $this->assertResponseStatusCode($this->client, 200);
         // assert type of template
-        $this->assertEquals(1, $crawler->filter('.footer')->count(), 'NON Partial-templates should include a footer');
+        // The programme footer renders nothing now - everything in it
+        // pointed at a deliberately-404 route, so the element is not emitted
+        // at all and this can no longer stand in for "the full template".
+        // See src/Ds2013/Presenters/Section/Footer/footer.html.twig.
+        // `head title`, not `title`: an inline SVG icon carries a <title>
+        // of its own, so the bare selector counts those too.
+        $this->assertEquals(1, $crawler->filter('head title')->count(), 'NON Partial-templates have a head');
         // assert guide items
         $this->assertEquals(3, $crawler->filter('.js-guideitem')->count());
         $this->assertEquals(2, $crawler->filter('.episode-guide__series')->count());

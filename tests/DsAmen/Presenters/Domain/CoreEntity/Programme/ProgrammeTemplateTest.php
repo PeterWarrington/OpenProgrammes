@@ -20,7 +20,7 @@ class ProgrammeTemplateTest extends BaseTemplateTestCase
 
     public function testEpisodeWithCta()
     {
-        $programme = ClipsFixture::eastendersAvailable();
+        $programme = ClipsFixture::quaysideAvailable();
         $presenterFactory = TwigEnvironmentProvider::dsAmenPresenterFactory();
         $presenter = $presenterFactory->programmePresenter($programme, ['image_options' => ['badge_text' => 'New!']]);
         $crawler = $this->presenterCrawler($presenter);
@@ -57,11 +57,11 @@ class ProgrammeTemplateTest extends BaseTemplateTestCase
         $titleElements = $titleWrapper->children();
         $this->assertSame(3, $titleElements->count());
         $this->assertHasClasses('media__meta-row gel-pica-bold', $titleElements->eq(0), 'Title classes');
-        $this->assertSame('Available Eastenders Clip', $titleElements->eq(0)->text());
+        $this->assertSame('Available Quayside Clip', $titleElements->eq(0)->text());
         $this->assertHasClasses('invisible', $titleElements->eq(1), 'Divisor class');
         $this->assertSame('—', $titleElements->eq(1)->text());
         $this->assertHasClasses('media__meta-row gel-pica', $titleElements->eq(2), 'Subtitle classes');
-        $this->assertSame('EastEnders, An Episode of Eastenders', $titleElements->eq(2)->text());
+        $this->assertSame('Quayside, An Episode of Quayside', $titleElements->eq(2)->text());
 
         /* Programme Item image */
         $imageContainer = $outerDiv->children()->eq(1);
@@ -128,7 +128,7 @@ class ProgrammeTemplateTest extends BaseTemplateTestCase
 
     public function testEpisodeWithStandaloneCta()
     {
-        $programme = ClipsFixture::eastendersAvailable();
+        $programme = ClipsFixture::quaysideAvailable();
         $presenterFactory = TwigEnvironmentProvider::dsAmenPresenterFactory();
         $presenter = $presenterFactory->programmePresenter($programme, ['show_image' => false]);
         $crawler = $this->presenterCrawler($presenter);
@@ -165,11 +165,11 @@ class ProgrammeTemplateTest extends BaseTemplateTestCase
         $titleElements = $titleWrapper->children();
         $this->assertSame(3, $titleElements->count());
         $this->assertHasClasses('media__meta-row gel-pica-bold', $titleElements->eq(0), 'Title classes');
-        $this->assertSame('Available Eastenders Clip', $titleElements->eq(0)->text());
+        $this->assertSame('Available Quayside Clip', $titleElements->eq(0)->text());
         $this->assertHasClasses('invisible', $titleElements->eq(1), 'Divisor class');
         $this->assertSame('—', $titleElements->eq(1)->text());
         $this->assertHasClasses('media__meta-row gel-pica', $titleElements->eq(2), 'Subtitle classes');
-        $this->assertSame('EastEnders, An Episode of Eastenders', $titleElements->eq(2)->text());
+        $this->assertSame('Quayside, An Episode of Quayside', $titleElements->eq(2)->text());
 
         /* CTA */
         /* Icon link */

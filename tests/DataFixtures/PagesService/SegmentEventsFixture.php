@@ -11,12 +11,12 @@ use BBC\ProgrammesPagesService\Domain\ValueObject\Synopses;
 
 class SegmentEventsFixture
 {
-    public static function wordsAndMusicAvailable(): array
+    public static function verseAndVariationAvailable(): array
     {
         $segmentEvents = [];
         $segmentEvents[] = SegmentEventBuilder::any()->with([
             'pid' => new Pid('st000001'),
-            'version' => VersionsFixture::wordsAndMusicAvailable(),
+            'version' => VersionsFixture::verseAndVariationAvailable(),
             'segment' => MusicSegmentBuilder::any()->with([
                 'dbId' => 234,
                 'pid' => new Pid('s0010001'),
@@ -45,7 +45,7 @@ class SegmentEventsFixture
 
         $segmentEvents[] = SegmentEventBuilder::any()->with([
             'pid' => new Pid('st000002'),
-            'version' => VersionsFixture::wordsAndMusicAvailable(),
+            'version' => VersionsFixture::verseAndVariationAvailable(),
             'segment' => SegmentBuilder::any()->with([
                 'dbId' => 569,
                 'pid' => new Pid('s0010002'),
@@ -59,7 +59,7 @@ class SegmentEventsFixture
 
         $segmentEvents[] = SegmentEventBuilder::any()->with([
             'pid' => new Pid('st000003'),
-            'version' => VersionsFixture::wordsAndMusicAvailable(),
+            'version' => VersionsFixture::verseAndVariationAvailable(),
             'segment' => MusicSegmentBuilder::any()->with([
                 'dbId' => 5677,
                 'pid' => new Pid('s0010003'),
@@ -89,12 +89,12 @@ class SegmentEventsFixture
         return $segmentEvents;
     }
 
-    public static function eastendersEpisodeAvailable(): array
+    public static function quaysideEpisodeAvailable(): array
     {
         $segmentEvents = [];
         $segmentEvents[] = SegmentEventBuilder::any()->with([
             'pid' => new Pid('st000005'),
-            'version' => VersionsFixture::eastendersEpisodeAvailable(),
+            'version' => VersionsFixture::quaysideEpisodeAvailable(),
             'segment' => SegmentBuilder::any()->with([
                 'dbId' => 588,
                 'pid' => new Pid('s0010003'),
@@ -111,7 +111,7 @@ class SegmentEventsFixture
 
         $segmentEvents[] = SegmentEventBuilder::any()->with([
             'pid' => new Pid('st000005'),
-            'version' => VersionsFixture::eastendersEpisodeAvailable(),
+            'version' => VersionsFixture::quaysideEpisodeAvailable(),
             'segment' => SegmentBuilder::any()->with([
                 'dbId' => 588,
                 'pid' => new Pid('s0010004'),

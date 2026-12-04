@@ -154,7 +154,7 @@ class AbstractMusicSegmentItemPresenterTest extends TestCase
         $segmentEvent = SegmentEventBuilder::any()->with(['segment' => $segment])->build();
         $stub = $this->getPresenter($this->mockContext, $segmentEvent, 'anything', null);
 
-        $this->assertSame('https://www.bbc.co.uk/music/images/records/96x96/recordId', $stub->getImageUrl());
+        $this->assertSame('/images/ic/96x96/recordId.jpg', $stub->getImageUrl());
     }
 
     public function testMusicBrainzImage()
@@ -168,7 +168,7 @@ class AbstractMusicSegmentItemPresenterTest extends TestCase
             ->method('getPrimaryContribution')
             ->willReturn($contribution);
 
-        $this->assertSame('https://ichef.bbci.co.uk/music/images/artists/96x96/something.jpg', $stub->getImageUrl());
+        $this->assertSame('/images/ic/96x96/something.jpg', $stub->getImageUrl());
     }
 
     public function testDefaultImage()
@@ -180,7 +180,7 @@ class AbstractMusicSegmentItemPresenterTest extends TestCase
             ->method('getPrimaryContribution')
             ->willReturn(null);
 
-        $this->assertSame('https://ichef.bbci.co.uk/images/ic/96x96/p01c9cjb.png', $stub->getImageUrl());
+        $this->assertSame('/images/ic/96x96/default.jpg', $stub->getImageUrl());
     }
 
     public function testGetFavouriteButtonTitle()

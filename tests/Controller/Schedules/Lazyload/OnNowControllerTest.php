@@ -17,12 +17,22 @@ class OnNowControllerTest extends BaseWebTestCase
         $this->loadFixtures(["CollapsedBroadcastsFixture"]);
 
         $client = static::createClient();
-        $url = '/schedules/network/bbcone/on-now?partial=legacy_amen';
+        $url = '/schedules/network/lanterntv/on-now?partial=legacy_amen';
 
         $crawler = $client->request('GET', $url);
         $this->assertResponseStatusCode($client, 200);
 
-        $this->assertContains('Watch live', $crawler->filter('.gel-long-primer-bold')->eq(0)->text());
+        // "On now", NOT "Watch live". The live link is
+        // App\DsShared\Helpers\LiveBroadcastHelper::simulcastUrl(), which maps
+        // a service's SID to the live-stream destination it can be watched at.
+        // That map holds the upstream broadcaster's own services and the
+        // external player they streamed on; this application has no
+        // live-stream destination at all, so the panel says what is on and
+        // links to the programme rather than offering a link to somewhere
+        // that does not exist. The partial has always had both branches
+        // (`{% if simulcastUrl %}`); this is the other one.
+        $this->assertContains('On now', $crawler->filter('.gel-long-primer-bold')->eq(0)->text());
+        $this->assertCount(0, $crawler->filter('.gel-long-primer-bold a'));
         $this->assertContains('03:00', $crawler->filter('.gel-long-primer-bold')->eq(1)->text());
         $this->assertContains('Early Episode', $crawler->filter('.media__meta-row')->text());
         $this->assertEquals('/programmes/p3000002', $crawler->filter('.box-link__target')->attr('href'));
@@ -34,12 +44,14 @@ class OnNowControllerTest extends BaseWebTestCase
         $this->loadFixtures(["CollapsedBroadcastsFixture"]);
 
         $client = static::createClient();
-        $url = '/schedules/network/bbcone/on-now?partial=legacy_2013';
+        $url = '/schedules/network/lanterntv/on-now?partial=legacy_2013';
 
         $crawler = $client->request('GET', $url);
         $this->assertResponseStatusCode($client, 200);
 
-        $this->assertContains('Watch live', $crawler->filter('.centi')->eq(0)->text());
+        // "On now", not "Watch live" - see the note in the DsAmen test above.
+        $this->assertContains('On now', $crawler->filter('.centi')->eq(0)->text());
+        $this->assertCount(0, $crawler->filter('.centi a'));
         $this->assertContains('03:00', $crawler->filter('.centi')->eq(1)->text());
         $this->assertContains('Early Episode', $crawler->filter('.programme__title')->text());
         $this->assertEquals('/programmes/p3000002', $crawler->filter('.br-blocklink__link')->attr('href'));
@@ -51,7 +63,7 @@ class OnNowControllerTest extends BaseWebTestCase
         $this->loadFixtures(["BroadcastsFixture"]);
 
         $client = static::createClient();
-        $url = '/schedules/network/bbcone/on-now';
+        $url = '/schedules/network/lanterntv/on-now';
 
         $client->request('GET', $url);
 

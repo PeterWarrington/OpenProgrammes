@@ -31,8 +31,8 @@ class PlayoutPresenterTest extends TestCase
     public function setUp()
     {
         $routeCollectionBuilder = new RouteCollectionBuilder();
-        $routeCollectionBuilder->add('/playspace/{pid}', '', 'playspace_play');
-        $routeCollectionBuilder->add('/iplayer/{pid}', '', 'iplayer_play');
+        // The one route play can resolve to now - the item's own page.
+        $routeCollectionBuilder->add('/programmes/{pid}', '', 'find_by_pid');
         $this->router = new UrlGenerator($routeCollectionBuilder->build(), new RequestContext());
         $this->liveBroadcastHelper = $this->createMock(LiveBroadcastHelper::class);
         $this->streamableHelper = $this->createMock(StreamableHelper::class);
@@ -51,7 +51,7 @@ class PlayoutPresenterTest extends TestCase
     {
         return [
             'radio episode returns radio icon' => [true, 'listen'],
-            'non-radio episode return iplayer icon' => [false, 'iplayer'],
+            'non-radio episode returns play icon' => [false, 'play'],
         ];
     }
 
@@ -197,11 +197,40 @@ class PlayoutPresenterTest extends TestCase
         $cb = $this->createMock(CollapsedBroadcast::class);
 
         return [
+            // A live broadcast is still a link, to the simulcast stream.
             'is watchable live returns simulcasturl' => ['simulcastUrl', $cb, true, ''],
-            'not watchable live radio episode returns playspace url' => ['/playspace/b0000001', $cb, false, 'playspace_play'],
-            'no collapsed broadcast so radio episode returns playspace url' => ['/playspace/b0000001', null, true, 'playspace_play'],
-            'not watchable live non-radio episode returns iplayer url' => ['/iplayer/b0000001', $cb, false, 'iplayer_play'],
-            'no collapsed broadcast so non-radio episode returns iplayer url' => ['/iplayer/b0000001', null, true, 'iplayer_play'],
+            // Everything else resolves to the item's own page, which is where
+            // the player is embedded.
+            'not watchable live episode returns its own page' => ['/programmes/b0000001', $cb, false, 'find_by_pid'],
+            'no collapsed broadcast so episode returns its own page' => ['/programmes/b0000001', null, true, 'find_by_pid'],
+        ];
+    }
+
+    /**
+     * The panel embeds the player for anything playable here, and only falls
+     * back to a link for a live broadcast - which is a simulcast stream, not
+     * this episode's file.
+     *
+     * @dataProvider shouldEmbedPlayerProvider
+     */
+    public function testShouldEmbedPlayer(bool $expected, bool $hasPlayableDestination, bool $isWatchableLive)
+    {
+        $cb = $this->createMock(CollapsedBroadcast::class);
+        $episode = $this->createConfiguredMock(Episode::class, ['hasPlayableDestination' => $hasPlayableDestination]);
+        $this->liveBroadcastHelper->method('isWatchableLive')->willReturn($isWatchableLive);
+
+        $presenter = new PlayoutPresenter($this->liveBroadcastHelper, $this->streamableHelper, $this->router, $episode, $cb, null);
+
+        $this->assertSame($expected, $presenter->shouldEmbedPlayer());
+    }
+
+    public function shouldEmbedPlayerProvider(): array
+    {
+        return [
+            'playable and not live' => [true, true, false],
+            'playable but watchable live' => [false, true, true],
+            'not playable' => [false, false, false],
+            'not playable and watchable live' => [false, false, true],
         ];
     }
 

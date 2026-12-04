@@ -25,10 +25,10 @@ class MasterBrandsFixture extends AbstractFixture implements DependentFixtureInt
     {
         $this->manager = $manager;
 
-        $network = $this->getReference('network_bbc_radio_two');
+        $network = $this->getReference('network_nightwave');
         $this->buildMasterBrand('p1000001', 'p2000001', 'RADIOMASTER', $network);
 
-        $network = $this->getReference('network_bbc_one');
+        $network = $this->getReference('network_lantern_tv');
         $this->buildMasterBrand('p1000002', 'p2000002', 'TVMASTER', $network);
 
         $this->manager->flush();
