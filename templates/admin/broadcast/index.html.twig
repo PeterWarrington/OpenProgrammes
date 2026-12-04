@@ -1,0 +1,85 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set actions %}
+        <a class="ad-button ad-button--primary" href="{{ path('admin_broadcast_new') }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New broadcast
+        </a>
+    {% endset %}
+
+    {{ ui.header(
+        programme ? ('Broadcasts of ' ~ programme.title) : 'Broadcasts',
+        'A version going out on a service at a time. Schedule pages do not read this table: they
+         read collapsed_broadcast, which is regenerated whenever a broadcast changes. There are
+         currently ' ~ collapsedTotal ~ ' collapsed rows.',
+        programme ? '<a href="' ~ path('admin_broadcasts') ~ '">All broadcasts</a>' : null,
+        actions
+    ) }}
+
+    <form class="ad-filter" method="get" action="{{ path('admin_broadcasts') }}">
+        <div class="ad-filter__field">
+            <label class="ad-field__label" for="q">Programme title, programme pid or broadcast pid</label>
+            <input class="ad-input" type="search" id="q" name="q" value="{{ search }}">
+        </div>
+        <button type="submit" class="ad-button">
+            {{ gelicon('basics', 'search', 'gel-icon gel-icon--text') }} Filter
+        </button>
+        {% if search or programme %}
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_broadcasts') }}">Clear</a>
+        {% endif %}
+    </form>
+
+    {% if rows is empty %}
+        <p class="ad-empty">
+            {% if search %}Nothing matches that.
+            {% else %}No broadcasts yet. One needs a version and a service to exist first.
+            {% endif %}
+        </p>
+    {% else %}
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr>
+                        <th>Starts (UTC)</th>
+                        <th>Programme</th>
+                        <th>Service</th>
+                        <th class="ad-table__numeric">Duration</th>
+                        <th>Flags</th>
+                        <th class="ad-table__actions">&nbsp;</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td class="ad-u-nowrap">
+                                <a href="{{ path('admin_broadcast_edit', {id: row.id}) }}">{{ row.start_at|slice(0, 16) }}</a>
+                                <span class="ad-table__sub ad-pid">{{ row.pid }}</span>
+                            </td>
+                            <td class="ad-table__title">
+                                {% if row.programme_item_id %}
+                                    <a href="{{ path('admin_programme_edit', {id: row.programme_item_id}) }}">{{ row.programme_title }}</a>
+                                    <span class="ad-table__sub ad-pid">{{ row.programme_pid }}</span>
+                                {% else %}
+                                    <span class="ad-u-muted">not attributed</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ row.service_name ?: '-' }}</td>
+                            <td class="ad-table__numeric">{{ (row.duration / 60)|round }} min</td>
+                            <td>
+                                {% if row.is_repeat %}<span class="ad-tag">Repeat</span>{% endif %}
+                                {% if row.is_live %}<span class="ad-tag ad-tag--on">Live</span>{% endif %}
+                                {% if row.is_blanked %}<span class="ad-tag">Blanked</span>{% endif %}
+                                {% if row.is_webcast %}<span class="ad-tag">Webcast</span>{% endif %}
+                            </td>
+                            <td class="ad-table__actions">
+                                <a class="ad-button ad-button--small" href="{{ path('admin_broadcast_edit', {id: row.id}) }}">Edit</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ ui.pagination(total, page, perPage, 'admin_broadcasts', {q: search}) }}
+    {% endif %}
+{% endblock %}

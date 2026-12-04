@@ -1,5 +1,8 @@
-{% if download.getProgramme().isDownloadable() %}
-    {% if download.getProgramme().getDownloadableMediaSets()|length == 1 %}
+{#- One uploaded file per version means one download, so this is nearly
+    always the single-link branch; the chooser is kept for the day there is
+    more than one encode again. -#}
+{% if download.hasDownload() %}
+    {% if download.getPodcastUrls()|length == 1 %}
         <div class="buttons__download">
             <a class="link-complex br-linkinvert buttons__download__link"
                data-clicktrack="podcast_download"

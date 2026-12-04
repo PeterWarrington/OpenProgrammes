@@ -89,7 +89,14 @@
         </div>
         <div class="segment__buttons">
             <div class="segment__button segment__button--snippet">
-                <bbc-snippet data-record-id="{{ music.getSegment().getMusicRecordId() }}"></bbc-snippet>
+                {#- The custom element the snippet player swaps for a 30-second
+                    preview, if the music API behind /programmes/snippet/*.json
+                    answers. It is matched by name in
+                    assets/js/snippet-player/snippets/component/transform.js,
+                    so the two have to be renamed together - and were, to drop
+                    the upstream broadcaster's prefix from the one tag of ours
+                    that still carried it in rendered HTML. -#}
+                <music-snippet data-record-id="{{ music.getSegment().getMusicRecordId() }}"></music-snippet>
             </div>
             {% if music.hasMusicFavouritesButton() %}
                 {% set id = "favourites-button-" ~ music.getSegmentEvent().getPid() %}

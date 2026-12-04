@@ -1,0 +1,166 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set actions %}
+        <a class="ad-button ad-button--primary" href="{{ path('admin_programme_new', {type: 'brand'}) }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New brand
+        </a>
+        {#- NEW EPISODE, not "new broadcast". A podcaster does not broadcast
+            anything, and this is the first screen they see. Scheduling is
+            still reachable - the Schedule section in the nav, and a
+            programme's own screen - it is just not what the front of the
+            admin offers first. -#}
+        <a class="ad-button" href="{{ path('admin_programme_new', {type: 'episode'}) }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New episode
+        </a>
+    {% endset %}
+    {{ ui.header(
+        'Dashboard',
+        'What is in the catalogue. Everything published here is written through the entities the
+         public pages read, and every write maintains the denormalised columns those pages filter
+         and sort on.',
+        null,
+        actions
+    ) }}
+
+    {#- SETTING UP. Unlike the list below it, this does not disappear once it
+        has been answered: which channels a site uses is a setting, and a
+        podcast-only install will come back to it. See
+        App\Admin\Controller\ServiceController::site(). -#}
+    <h2>Setting up</h2>
+    <div class="ad-table-scroll">
+        <table class="ad-table">
+            <tbody>
+                <tr>
+                    <td class="ad-table__title">Which services this site uses</td>
+                    <td class="ad-u-muted">
+                        {{ listed_channels }} of {{ total_channels }} listed on the front of the
+                        site. Turn off the ones you do not use.
+                    </td>
+                    <td class="ad-table__actions">
+                        <a class="ad-button ad-button--small" href="{{ path('admin_site_services') }}">Choose</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    {% set setup = prerequisites|filter(p => p.count == 0) %}
+    {% if setup|length %}
+        <h2>Before anything can be published</h2>
+        <p class="ad-u-muted">
+            These have to exist first, in this order. Nothing can be broadcast without a service,
+            and nothing can be attributed without a master brand.
+        </p>
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <tbody>
+                    {% for item in setup %}
+                        <tr>
+                            <td class="ad-table__title">There is no {{ item.label }} yet</td>
+                            <td class="ad-u-muted">{{ item.why }}</td>
+                            <td class="ad-table__actions">
+                                <a class="ad-button ad-button--small" href="{{ path(item.route) }}">Create one</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2>Catalogue</h2>
+    <ul class="ad-tiles">
+        {% for key, label in {
+            'brand': 'Brands',
+            'series': 'Series',
+            'episode': 'Episodes',
+            'clip': 'Clips',
+            'gallery': 'Galleries',
+            'collection': 'Collections'
+        } %}
+            <li class="ad-tile">
+                <a href="{{ path('admin_programmes', {type: key}) }}">
+                    <span class="ad-tile__value">{{ counts[key]|default(0) }}</span>
+                    <span class="ad-tile__label">{{ label }}</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+
+    <h2>Scheduling and media</h2>
+    <ul class="ad-tiles">
+        <li class="ad-tile">
+            <span class="ad-tile__value">{{ counts.version|default(0) }}</span>
+            <span class="ad-tile__label">Versions</span>
+        </li>
+        <li class="ad-tile">
+            <a href="{{ path('admin_broadcasts') }}">
+                <span class="ad-tile__value">{{ counts.broadcast|default(0) }}</span>
+                <span class="ad-tile__label">Broadcasts</span>
+            </a>
+        </li>
+        <li class="ad-tile">
+            <span class="ad-tile__value">{{ counts.media|default(0) }}</span>
+            <span class="ad-tile__label">Uploaded files</span>
+        </li>
+        <li class="ad-tile">
+            <a href="{{ path('admin_images') }}">
+                <span class="ad-tile__value">{{ counts.image|default(0) }}</span>
+                <span class="ad-tile__label">Images</span>
+            </a>
+        </li>
+        <li class="ad-tile">
+            <a href="{{ path('admin_promotions') }}">
+                <span class="ad-tile__value">{{ counts.promotion|default(0) }}</span>
+                <span class="ad-tile__label">Promotions</span>
+            </a>
+        </li>
+        <li class="ad-tile">
+            <a href="{{ path('admin_contributors') }}">
+                <span class="ad-tile__value">{{ counts.contributor|default(0) }}</span>
+                <span class="ad-tile__label">Contributors</span>
+            </a>
+        </li>
+        <li class="ad-tile">
+            <a href="{{ path('admin_services') }}">
+                <span class="ad-tile__value">{{ counts.service|default(0) }}</span>
+                <span class="ad-tile__label">Services</span>
+            </a>
+        </li>
+    </ul>
+
+    <h2>Most recently added</h2>
+    {% if recent is empty %}
+        <p class="ad-empty">Nothing in the catalogue yet.</p>
+    {% else %}
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Parent</th>
+                        <th class="ad-table__numeric">Episodes</th>
+                        <th class="ad-table__numeric">Broadcasts</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in recent|slice(0, 10) %}
+                        <tr>
+                            <td class="ad-table__title">
+                                <a href="{{ path('admin_programme_edit', {id: row.id}) }}">{{ row.title }}</a>
+                                <span class="ad-table__sub ad-pid">{{ row.pid }}</span>
+                            </td>
+                            <td><span class="ad-tag">{{ row.type }}</span></td>
+                            <td class="ad-u-muted">{{ row.parent_title ?: '-' }}</td>
+                            <td class="ad-table__numeric">{{ row.aggregated_episodes_count }}</td>
+                            <td class="ad-table__numeric">{{ row.aggregated_broadcasts_count }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

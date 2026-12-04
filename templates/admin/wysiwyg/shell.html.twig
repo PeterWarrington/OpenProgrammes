@@ -1,0 +1,29 @@
+{#
+    The editing shell: the ONE thing added to a public page to make it
+    editable.
+
+    Everything between the delimiters is removable by a text filter, and
+    local/bin/wysiwyg-structural-identity.sh removes it and the data-edit-*
+    attributes and then diffs what is left against the published page. An
+    empty diff is the proof that the editing surface and the published page
+    are one surface. So: nothing may be added here that changes the page
+    above it, and nothing editing-related may be added to a public template
+    OUTSIDE a data-edit-* attribute.
+
+    The delimiters themselves are written by App\Admin\Wysiwyg\PageRenderer,
+    not here, so that the opening and closing marks cannot drift apart.
+
+    The stylesheet is scoped entirely to `.wy-` class names. It must never
+    style a bare element selector: it is loaded into the real page, and a rule
+    on `h1` here would restyle the thing being edited.
+#}
+<link rel="stylesheet" href="{{ asset('css/wysiwyg.css') }}">
+<div id="wy-root" class="wy-root" aria-live="polite"></div>
+<noscript>
+    <div class="wy-noscript">
+        Editing in place needs JavaScript. The screens under
+        <a href="{{ path('admin_dashboard') }}">Admin</a> change everything on this page without it.
+    </div>
+</noscript>
+<script type="application/json" id="wy-config">{{ configJson|raw }}</script>
+<script src="{{ asset('js/admin-editor.js') }}" defer></script>

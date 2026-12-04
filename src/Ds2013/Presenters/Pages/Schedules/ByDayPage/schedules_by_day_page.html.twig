@@ -117,21 +117,17 @@
                 <li class="tv-channels__listitem">
                     <a class="{{ classes }}"
                        href="{{ path('schedules_by_day', {'pid': network.getDefaultService().getPid(), 'date': schedules_by_day_page.getRouteDate()}) }}">
-                        <span class="visually-hidden">{{ network.getDefaultService().getName() }}</span>
+                        {#- The channel's NAME, visible. It used to be
+                            visually-hidden behind a sprite of channel logos
+                            that is not shipped; see
+                            Css/PageSpecfic/Schedules/_tv-channels.scss. -#}
+                        <span class="tv-channels__name">{{ network.getDefaultService().getName() }}</span>
                     </a>
                 </li>
             {%- endfor -%}
         </ul>
     {%- endif -%}
-    {%- if schedules_by_day_page.getService().isTv() -%}
-        <ul class="nav nav--piped text--right">
-            <li>
-                <a class="deemphasize" href="/showsandtours/">Shows &amp; Tours</a>
-            </li>
-            <li>
-                <a class="deemphasize" href="http://faq.external.bbc.co.uk/questions/television/">Help &amp; FAQ</a>
-            </li>
-        </ul>
-    {%- endif -%}
+    {#- Two hardcoded links to another broadcaster's shows-and-tours and FAQ
+        sites used to sit here. There is nothing to point them at. -#}
 </div>
 {{ ds2013_presenter(schedules_by_day_page.getSiblingServicePresenter()) }}

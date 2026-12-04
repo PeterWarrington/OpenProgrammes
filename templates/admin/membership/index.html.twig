@@ -1,0 +1,96 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set breadcrumb %}
+        <a href="{{ path('admin_programmes') }}">Programmes</a> /
+        <a href="{{ path('admin_programme_edit', {id: group.id}) }}">{{ group.title }}</a>
+    {% endset %}
+
+    {{ ui.header(
+        'Contents of ' ~ group.title,
+        takesImages
+            ? 'A gallery\'s pictures are its members, not its children - the gallery page reads the
+               membership table, so a gallery with none has a page and nothing on it.'
+            : 'A collection\'s programmes are its members, not its children. They can be anywhere
+               in the catalogue, and the same programme can be in several collections.',
+        breadcrumb,
+        null
+    ) }}
+
+    {% if rows is empty %}
+        <p class="ad-empty">
+            Nothing in here yet, so its page would be empty.
+        </p>
+    {% else %}
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr>
+                        {% if takesImages %}<th>Picture</th>{% endif %}
+                        <th>{{ takesImages ? 'Title (alt text)' : 'Programme' }}</th>
+                        <th class="ad-table__numeric">Position</th>
+                        <th class="ad-table__actions">&nbsp;</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            {% if takesImages %}
+                                <td>
+                                    {% if row.image_pid %}
+                                        <img src="{{ path('local_image', {recipe: '160xn', filename: row.image_pid ~ '.' ~ row.extension}) }}"
+                                             alt="{{ row.image_title }}" width="160" loading="lazy">
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                            <td class="ad-table__title">
+                                {% if takesImages %}
+                                    <a href="{{ path('admin_image_edit', {id: row.image_id}) }}">{{ row.image_title }}</a>
+                                    <span class="ad-table__sub ad-pid">{{ row.image_pid }}</span>
+                                {% elseif row.programme_id %}
+                                    <a href="{{ path('admin_programme_edit', {id: row.programme_id}) }}">{{ row.programme_title }}</a>
+                                    <span class="ad-table__sub ad-pid">{{ row.programme_pid }} - {{ row.type }}</span>
+                                {% else %}
+                                    <span class="ad-u-muted">the member has been deleted</span>
+                                {% endif %}
+                            </td>
+                            <td class="ad-table__numeric">{{ row.position is null ? '-' : row.position }}</td>
+                            <td class="ad-table__actions">
+                                {{ ui.deleteButton(
+                                    'admin_member_delete',
+                                    row.id,
+                                    csrf_token,
+                                    'Remove',
+                                    'Remove this from the group? The ' ~ (takesImages ? 'image' : 'programme') ~ ' itself is kept.'
+                                ) }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2>Add {{ takesImages ? 'a picture' : 'a programme' }}</h2>
+    {% if not hasCandidates %}
+        <div class="ad-flash ad-flash--problem" role="alert">
+            {{ gelicon('basics', 'alert', 'gel-icon gel-icon--small') }}
+            <div class="ad-flash__body">
+                {% if takesImages %}
+                    There are no images yet. <a href="{{ path('admin_image_new') }}">Add one first</a>.
+                {% else %}
+                    There is nothing in the catalogue to add yet.
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        {% embed 'admin/_form.html.twig' with {form: form, action: action} %}
+            {% block actions %}
+                <button type="submit" class="ad-button ad-button--primary">
+                    {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} Add
+                </button>
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
+{% endblock %}

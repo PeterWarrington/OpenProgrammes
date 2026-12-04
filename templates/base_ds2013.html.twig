@@ -5,30 +5,21 @@
     <head>
         <meta charset="UTF-8">
         <title>{% block title %}{% endblock %}</title>
-        <link rel="icon" href="https://www.bbc.co.uk/favicon.ico" type="image/x-icon">
+        {#- Site icon. Local, and a brand mark rather than a per-page programme
+            image: the five per-page icons that used to sit here were all
+            absolute URLs on an external image host, so the browser fetched
+            five third-party resources before it had drawn anything. -#}
+        <link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="{{ asset('images/favicon.svg') }}">
 
-        {#- Android/iOS homepage icons -#}
-        <link rel="shortcut icon" sizes="196x196" href="{{ meta_context.image().getUrl(208, 208) }}">
-        <link rel="shortcut icon" sizes="128x128" href="{{ meta_context.image().getUrl(128, 128) }}">
-        <link rel="apple-touch-icon" href="{{ meta_context.image().getUrl(80, 80) }}" >
-        <link rel="apple-touch-icon" sizes="120x120" href="{{ meta_context.image().getUrl(128,128) }}">
-        <link rel="apple-touch-icon" sizes="152x152" href="{{ meta_context.image().getUrl(160, 160) }}">
-
-        {% do preload(asset('https://static.bbci.co.uk/frameworks/jquery/0.4.1/sharedmodules/jquery-1.9.1.js'), { as: 'script', nopush: true }) %}
+        {% do preload(asset('js/jquery.min.js'), { as: 'script', nopush: true }) %}
         {% do preload(asset('js/rv-bootstrap.js'), { as: 'script', nopush: true }) %}
         {% if comscore %}
             {% do preload(asset('js/comscorews.js'), { as: 'script', nopush: true }) %}
         {% endif %}
-        {% do dns_prefetch('https://fig.bbc.co.uk') %}
 
         <script>document.documentElement.className += ' has-js';</script>
         <!-- iSite2 Project (Tenant space): {% block project_space %}{{ meta_context.getProjectSpace() }}{% endblock %} -->
-        {#
-            bbcdotcom adverts requires synchronous fig loading.
-            See https://navigation.api.bbc.co.uk/docs/fig.md#using-a-blocking-fig
-            Remove this once Ads work without the blocking fig - GNLADAPPS-38
-        #}
-        {% if hasAdverts %}<script>window.orb_fig_blocking = true;</script>{% endif %}
         {{ orb.getHead()|raw }}
         {% if soundsNav is defined  %}
             {{ soundsNav.getHead()|raw }}
@@ -38,8 +29,13 @@
         <script>
             requirejs.config({
                 "paths": {
-                    'jquery-1.9': "https://static.bbci.co.uk/frameworks/jquery/0.4.1/sharedmodules/jquery-1.9.1",
+                    {#- Served by this app out of web/assets/js (vendored from
+                        node_modules by `gulp js`). The module id stays
+                        'jquery-1.9' because every r.js bundle was built against
+                        it as an `empty:` external. -#}
+                    'jquery-1.9': "{{ asset_js('js/jquery.min.js') }}",
                     'rv-bootstrap': "{{ asset_js('js/rv-bootstrap.js') }}",
+                    'istats-1': "{{ asset_js('js/istats-stub.js') }}",
                     'timezone-notification': "{{ asset_js('js/timezone-notification.js') }}",
                     'comscorews': "{{ asset_js('js/comscorews.js') }}",
                     'episode-guide': "{{ asset_js('js/episode-guide.js') }}",
@@ -47,17 +43,24 @@
                     'picturefill': "{{ asset_js('js/picturefill.js') }}",
                     'popup': "{{ asset_js('js/popup.js') }}",
                     'snippets': "{{ asset_js("js/snippets.js") }}",
-                    'bump-3': "//emp.bbci.co.uk/emp/bump-3/bump-3",
-                    'smp/smpFactory': "{{ asset_js("js/smp/smpFactory.js") }}",
                     'stream': "{{ asset_js("js/stream.js") }}",
-                    'smp/smp': "{{ asset_js("js/smp/smp.js") }}",
-                    'smp/recommendationsBump': "{{ asset_js("js/smp/recommendationsBump.js") }}",
-                    'smp/uasService': "{{ asset_js("js/smp/uasService.js") }}",
-                    'cookieStore': "{{ asset_js("js/cookieStore.js") }}",
-                    'uasclient': "https://static.bbc.co.uk/uasclient/0.1.42/modules/uasclient",
-                    'relay-1': "https://static.bbc.co.uk/frameworks/relay/0.2.6/sharedmodules/relay-1",
+                    {#- Was emp.bbci.co.uk's BUMP bundle; see js/bump-null.js. -#}
+                    'bump-3': "{{ asset_js("js/bump-null.js") }}",
+                    {#- `third-party` is the iSite ThirdParty content block's
+                        module, and it declares a `cookieStore` dependency that
+                        gulp does not build - so this mapping points at a file
+                        that is not there. Left exactly as it was: the block
+                        only renders from iSite, which is stubbed here, so
+                        nothing requires either module on any page that
+                        renders. Editorial's to resolve with the block. -#}
                     'third-party': "{{ asset_js("js/third-party.js") }}",
-                    'kite': 'https://downloads.bbc.co.uk/interactive/embed/',
+                    'cookieStore': "{{ asset_js("js/cookieStore.js") }}",
+                    {#- `kite` was the interactive-activity block's loader, on
+                        an external CDN. That block is not in the editor's
+                        palette (App\Admin\Editorial\BlockTypes) and has
+                        nothing local to point at, so the mapping is gone
+                        rather than naming somewhere this site does not talk
+                        to. -#}
                 },
                 "priority": ['jquery-1.9', 'rv-bootstrap', 'timezone-notification'],
                 "map": {
@@ -82,16 +85,19 @@
         <meta name="theme-color" content="{{ branding.getColours().highlight.bg|default('#2B2B2B') }}">
         <meta name="description" content="{{ meta_context.description() }}">
 
-        {#- Facebook pages that are allowed to edit FB preview titles and descriptions -#}
-        <meta property="fb:pages" content="{{ meta_context.getBBCFacebookPageIds() }}">
+        {#- Facebook pages that are allowed to edit FB preview titles and
+            descriptions. Empty unless a deployment supplies its own ids -
+            see MetaContext::getFacebookPageIds() - and omitted entirely when
+            it is, because an empty fb:pages claims nothing. -#}
+        {% if meta_context.getFacebookPageIds() %}<meta property="fb:pages" content="{{ meta_context.getFacebookPageIds() }}">{% endif %}
 
         {#- OpenGraph tags for Facebook/Twitter -#}
-        <meta property="og:site_name" content="BBC">
+        <meta property="og:site_name" content="{{ brand_name }}">
         <meta property="og:title" content="{{ block('title') }}">
         <meta property="og:type" content="website">
         {% if meta_context.canonicalUrl() %}<meta property="og:url" content="{{ meta_context.canonicalUrl() }}">{% endif %}
         <meta property="og:description" content="{{ meta_context.description() }}">
-        <meta property="og:image" content="{{ meta_context.image().getUrl(1200, 675) }}">
+        <meta property="og:image" content="{{ meta_context.image().getUrl(1200, 675)|local_image(true) }}">
 
         {#- Twitter-specific tags -#}
         {% block twitter_tags %}
@@ -102,7 +108,7 @@
             dimensions be 1.8x larger than the rendered size to allow for scaling.
             See https://msdn.microsoft.com/en-us/library/dn439794(v=vs.85).aspx
         -#}
-        <meta name="msapplication-square150x150logo" content="{{ meta_context.image().getUrl(272, 272) }}">
+        <meta name="msapplication-square150x150logo" content="{{ meta_context.image().getUrl(272, 272)|local_image(true) }}">
     </head>
     <body id="top">
         {{ orb.getBodyfirst()|raw }}
@@ -111,11 +117,16 @@
         {% endif %}
         {{ branding.getBodyFirst()|raw }}
 
-        <div class="{% block page_classes %}programmes-page text-base b-g-p{% endblock %}" role="main">
-            <div id="programmes-content" class="skip-to-content-destination" tabindex="-1">Main content</div>
-            {% block body %}{% endblock %}
+        {#- The page container. The external page-furniture stylesheet used to
+            supply the max-width and gutters (via b-g-p); without it the
+            content ran edge to edge. See src/Branding/Css/_page-layout.scss. -#}
+        <div class="br-page">
+            <div class="{% block page_classes %}programmes-page text-base b-g-p{% endblock %}" role="main">
+                <div id="programmes-content" class="skip-to-content-destination" tabindex="-1">Main content</div>
+                {% block body %}{% endblock %}
+            </div>
+            {% if programme is defined and programme is not null %}{{ ds2013('footer', programme) }}{% endif %}
         </div>
-        {% if programme is defined and programme is not null %}{{ ds2013('footer', programme) }}{% endif %}
         <script>
             require(['rv-bootstrap']);
         </script>

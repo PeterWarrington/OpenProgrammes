@@ -1,0 +1,46 @@
+{#
+    503: no administrator has been configured.
+
+    `admin_password_hash` is empty, so there is no credential to check against
+    and Admin is closed. Closed, not open - the absence of a password is not
+    permission. Rendered by App\Admin\Security\AdminFirewallSubscriber.
+#}
+<!DOCTYPE html>
+<html lang="{{ tr('language_code') }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Admin is not configured - {{ brand_short_name }}</title>
+        <link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
+        <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+        <meta name="robots" content="noindex, nofollow">
+    </head>
+    <body class="ad">
+        <header class="ad-masthead">
+            <div class="ad-container ad-masthead__inner">
+                <a class="ad-masthead__brand" href="{{ path('home') }}">{{ brand_short_name }}</a>
+                <span class="ad-masthead__label">Admin</span>
+            </div>
+        </header>
+
+        <main class="ad-container ad-main">
+            <div class="ad-page-header">
+                <div class="ad-page-header__text">
+                    <h1>Admin is not configured</h1>
+                    <p class="ad-page-header__lede">
+                        No administrator password has been set, so Admin is closed to everybody.
+                    </p>
+                </div>
+            </div>
+
+            <p>Generate a password hash:</p>
+            <p><code>docker-compose exec -u www-data php bin/console admin:password</code></p>
+            <p>
+                then put the line it prints into <code>config/parameters.yaml</code> under
+                <code>parameters:</code>, alongside <code>admin_username</code>, and clear the
+                cache. There is deliberately no default password.
+            </p>
+        </main>
+        {{ gelicons_source() }}
+    </body>
+</html>

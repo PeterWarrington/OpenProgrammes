@@ -1,0 +1,254 @@
+{#
+    A SERIES' own page.
+
+    What was here before was `find_by_pid/example_entity.html.twig` - the
+    upstream placeholder that renders "It Lives!" - and it was reachable by
+    clicking a series anywhere on the site. See App\Controller\FindByPid\
+    SeriesController for why this is a Ds2013 page of its own rather than the
+    DsAmen brand page.
+
+    Built out of the pieces the episode guide and the episode page are built
+    out of, so there is no second idea anywhere of what an episode row, a clip
+    card, a gallery card or a featured item looks like:
+
+        ds_shared('entityContext', programme)   where it sits, as links
+        ds2013('episodeGuideList', ...)          the episode list, as the guide
+        ds2013('programme', clip, ...)           a clip card, as the episode page
+        ds2013('group', gallery, ...)            a gallery card, likewise
+        ds2013('promotion', promo, ...)          a featured item, likewise
+
+    EDITING. `find_by_pid` is in App\Admin\Wysiwyg\SurfaceRegistry, so this
+    page is also the editing surface for a series. Four things are marked:
+    the title, the synopsis, the featured-items panel and the episode list.
+    Every affordance - the add buttons, the bar, the handles - is injected
+    client-side by assets/js-admin/editor/regions.js after mount, so the
+    markup served here is byte-identical to the published page. Nothing in
+    this file may be inside `{% if editing() %}`:
+    local/bin/wysiwyg-structural-identity.sh strips the `data-edit-*`
+    attributes and the editing shell and requires what is left to be the same
+    bytes.
+#}
+{% extends 'base_ds2013.html.twig' %}
+
+{% block page_classes %}programmes-page text-base programmes-page--flush{% endblock %}
+{% block title %}{{ meta_context.titlePrefix() }}{% endblock %}
+
+{% block body %}
+    {#- The masthead. `entityContext` is where this series sits - "Bramble
+        Hill" as a link - which is the question a series page exists to
+        answer and the reason the placeholder was not good enough. -#}
+    <div class="island br-box-secondary">
+        <h1>
+            {#- `include_self: false`, because the series' own name is the
+                heading immediately after it and "Bramble Hill, Series 1
+                Series 1" reads like a rendering fault. The episode guide
+                leaves it in because its own heading is the word "Episodes"
+                rather than the programme's name. -#}
+            <span class="context">{{ ds_shared('entityContext', programme, {'include_self': false}) }} </span>
+            <span{{ edit_field('title', {label: 'Series name'}) }}>{{ programme.getTitle() }}</span>
+        </h1>
+    </div>
+
+    <div class="prog-layout programmes-page">
+        <div class="grid-wrapper grid-wrapper--center">
+            <div class="grid grid--bounded 13/24@bpw2 13/24@bpe">
+                {#- The series' own description, with its picture. The
+                    editable field is the LONG synopsis, because that is the
+                    one somebody typing a longer description means to be
+                    writing, and `getLongestSynopsis()` is what the page
+                    shows - whichever of the three is filled in. Same
+                    decision, and the same wording, as the brand page. -#}
+                <div class="component component--box component--box--primary" id="synopsis">
+                    <div class="component__body br-box-page">
+                        <div class="grid-wrapper">
+                            <div class="grid 1/3@bpb1 1/4@bpw">
+                                {{ ds_shared('imageEntity', programme.getImage(), 320, {0: 1/3, 1008: '240px'}, {
+                                    'is_lazy_loaded': false,
+                                }) }}
+                            </div>
+                            <div class="grid 2/3@bpb1 3/4@bpw">
+                                <p{{ edit_field('longSynopsis', {kind: 'multiline', label: 'Description'}) }}>{{ programme.getLongestSynopsis() }}</p>
+                                {% if programme.getParent() %}
+                                    <p class="micro">
+                                        <a class="link-complex" href="{{ path('find_by_pid', {pid: programme.getParent().getPid()}) }}">
+                                            {{ gelicon('core', 'to-top', 'gelicon--delta gelicon--leading') }}
+                                            <span class="link-complex__target">{{ tr('back_up_to') }} {{ programme.getParent().getTitle() }}</span>
+                                        </a>
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {#- EDITING: the episode list.
+
+                    THE LIST IS DERIVED, and the surface says so - these rows
+                    are the series' CHILDREN, not a layout somebody arranged.
+                    "Add an episode" does not add a row here; it creates an
+                    episode, which then appears here. `position` is the stored
+                    field behind moving one.
+
+                    Marked on the component, which renders whether or not
+                    there are any children: a series with no episodes shows
+                    one sentence and no list, and that is exactly the case
+                    where somewhere to add one is most needed (section 7 of
+                    docs/admin-editing-design.md). This is also why in-context
+                    episode creation no longer has to be reached from the
+                    episode guide. -#}
+                <div class="component component--box component--box--primary" id="episodes"{{ edit_region('children', {
+                    label: 'Episodes',
+                    accepts: 'episode',
+                    derived: 'children',
+                    count: children|length,
+                }) }}>
+                    <div class="component__header br-box-page">
+                        <h2>{{ tr('episodes') }}</h2>
+                    </div>
+                    <div class="component__body br-box-page">
+                        {%- if children -%}
+                            {{- ds2013('episodeGuideList', programme, children, upcomingBroadcasts, 2) -}}
+                            {%- if paginatorPresenter -%}
+                                {{ ds2013_presenter(paginatorPresenter) }}
+                            {%- endif -%}
+                        {%- else -%}
+                            <p class="note">{{ tr('episodes_none') }}</p>
+                        {%- endif -%}
+                    </div>
+                    <div class="component__footer br-box-subtle">
+                        <a class="component__footer__link"
+                           href="{{ path('programme_episodes_guide', {pid: programme.getPid()}) }}"
+                           data-linktrack="component_episodes_guide_footer">
+                            <span class="component__footer__title">{{ tr('episode_guide') }}</span>
+                        </a>
+                    </div>
+                </div>
+
+                {% if clips %}
+                    <div class="component component--box component--box-flushbody-vertical component--box--primary" id="clips">
+                        <div class="component__header">
+                            <h2>{{ tr('clips', programme.getAvailableClipsCount()) }}</h2>
+                        </div>
+                        <div class="component__body">
+                            <ul class="grid-wrapper highlight-box-wrapper highlight-box-wrapper--grid@bpb1 highlight-box-wrapper--grid@bpw">
+                                {% for clip in clips %}
+                                    <li class="grid{{ clips|length > 1 ? ' 1/2@bpb1 1/2@bpw' }}">
+                                        {{ ds2013('programme', clip, {
+                                            'context_programme': programme,
+                                            'highlight_box_classes': 'highlight-box--list highlight-box--grid@bpb1 programme--grid@bpb1 highlight-box--grid@bpw programme--grid@bpw',
+                                            'image_options': {
+                                                'classes': '1/1@bpb1 1/1@bpw',
+                                                'default_width': 240,
+                                                'sizes': {0: 1/2, 768: 1/4, 1008: '240px'},
+                                            },
+                                            'title_options': {
+                                                'link_location_track': 'component_clips_carousel',
+                                                'title_tag': 'h3',
+                                            },
+                                            'body_options': {
+                                                'show_synopsis': false,
+                                                'wordy_duration': false,
+                                            },
+                                            'branding_context': 'page',
+                                        }) }}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% if programme.getAvailableClipsCount() > 1 %}
+                            <div class="component__footer br-box-subtle">
+                                <a class="component__footer__link"
+                                   href="{{ path('programme_clips', {pid: programme.getPid()}) }}"
+                                   data-linktrack="component_clips_summary_footer">
+                                    <span class="component__footer__title">{{ tr('see_all_clips_from', {'%1': programme.getTitle()}) }}</span>
+                                    <span class="component__footer__detail">({{ programme.getAvailableClipsCount() }})</span>
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+            {#- EDITING: the side column, which is where this series' featured
+                items go.
+
+                Marked on the column, which always renders, and not on the
+                panel inside it - which is inside `{% if promotions %}` and so
+                does not exist at all for a series with none. That is the
+                invisible-empty-region catch, and it is the same decision as
+                on the brand page and the episode page.
+
+                A series ALSO shows its brand's cascading featured items in
+                this list, and those are not this page's to edit. The domain
+                object exposes neither its context nor its cascade flag, so
+                the page cannot tell which is which - the editing surface
+                can, because the catalogue API tells it which featured items
+                belong to this programme, and it says whose a card is rather
+                than opening an empty panel on it. -#}
+            <div class="grid grid--bounded 11/24@bpw2 11/24@bpe"{{ edit_region('promotions', {
+                label: 'Featured items',
+                accepts: 'promotion',
+                count: promotions|length,
+            }) }}>
+                {% if promotions %}
+                    <div class="component component--box component--box-flushbody component--box--primary" id="promotions">
+                        <div class="component__body">
+                            <ul class="list-unstyled">
+                                {% for promo in promotions %}
+                                    <li{{ edit_region('promotion', {
+                                        item: promo.getPid(),
+                                        position: loop.index0,
+                                        label: 'Featured item',
+                                    }) }}>{{ ds2013('promotion', promo, {
+                                            'title_tag': 'h2',
+                                            'highlight_box_classes': 'promotion--inset@bpw highlight-box--list',
+                                            'promo_link_track_title': 'promo_title_position' ~ loop.index,
+                                            'img_classes': '1/4 1/4@bpb1 1/3@bpb2 1/2@bpw',
+                                            'img_default_width': 272,
+                                            'img_sizes': {0: 0, 320: 1/4, 480: 1/3, 600: 1/3, 770: 1/4, 1008: '272px'},
+                                        }) }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if galleries %}
+                    <div class="component component--box component--box--striped component--box--secondary" id="galleries">
+                        <div class="component__header br-box-highlight">
+                            <h2>{{ tr('galleries', programme.getAggregatedGalleriesCount()) }}</h2>
+                        </div>
+                        <div class="component__body br-box-subtle">
+                            <ul class="grid-wrapper highlight-box-wrapper highlight-box-wrapper--grid@bpb1 highlight-box-wrapper--grid@bpw">
+                                {% for gallery in galleries %}
+                                    <li class="grid{{ galleries|length > 1 ? ' 1/2@bpb1 1/2@bpw' }}">
+                                        {{ ds2013('group', gallery, {
+                                            'context_programme': programme,
+                                            'highlight_box_classes': 'highlight-box--list highlight-box--grid@bpb1 programme--grid@bpb1 highlight-box--grid@bpw programme--grid@bpw',
+                                            'img_classes': '1/1@bpb1 1/1@bpw',
+                                            'img_default_width': 240,
+                                            'img_sizes': {0: 1/2, 768: 1/4, 1008: '240px'},
+                                            'show_synopsis': false,
+                                            'branding_context': 'page',
+                                            'title_tag': 'h3',
+                                        }) }}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% if programme.getAggregatedGalleriesCount() > 1 %}
+                            <div class="component__footer br-box-subtle">
+                                <a class="component__footer__link"
+                                   href="{{ path('programme_galleries', {pid: programme.getPid()}) }}"
+                                   data-linktrack="component_galleries_summary_footer">
+                                    <span class="component__footer__title">{{ tr('see_all_galleries_from', {'%1': programme.getTitle()}) }}</span>
+                                    <span class="component__footer__detail">({{ programme.getAggregatedGalleriesCount() }})</span>
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

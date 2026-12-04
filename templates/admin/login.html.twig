@@ -1,0 +1,80 @@
+{#
+    The login page, and also the body of a 403.
+
+    App\Admin\Security\AdminFirewallSubscriber renders this template with
+    `denied: true` and a 403 status for any unauthenticated request under
+    /admin, instead of redirecting. A redirect would also be a denial, but a
+    3xx reads like a navigation hint; 403 with the form says "no, and here is
+    how".
+
+    It has its own minimal shell rather than extending admin/base.html.twig,
+    because that shell has a sign-out button and a section nav, neither of
+    which means anything to someone who is not signed in.
+#}
+<!DOCTYPE html>
+<html lang="{{ tr('language_code') }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Sign in - Admin - {{ brand_short_name }}</title>
+        <link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
+        <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+        <meta name="robots" content="noindex, nofollow">
+    </head>
+    <body class="ad">
+        <header class="ad-masthead">
+            <div class="ad-container ad-masthead__inner">
+                <a class="ad-masthead__brand" href="{{ path('home') }}">{{ brand_short_name }}</a>
+                <span class="ad-masthead__label">Admin</span>
+            </div>
+        </header>
+
+        <main class="ad-container ad-login">
+            <h1>Sign in</h1>
+
+            {% if error %}
+                <div class="ad-flash ad-flash--problem" role="alert">
+                    {{ gelicon('basics', 'alert', 'gel-icon gel-icon--small') }}
+                    <div class="ad-flash__body">{{ error }}</div>
+                </div>
+            {% elseif denied|default(false) %}
+                <div class="ad-flash ad-flash--problem" role="alert">
+                    {{ gelicon('basics', 'lock', 'gel-icon gel-icon--small') }}
+                    <div class="ad-flash__body">
+                        That page is part of Admin and needs you to be signed in.
+                    </div>
+                </div>
+            {% endif %}
+
+            <form class="ad-form" method="post" action="{{ path('admin_login') }}">
+                <input type="hidden" name="_form" value="admin_login">
+                <input type="hidden" name="_token" value="{{ csrf_token }}">
+                {% if next is defined and next %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
+
+                <div class="ad-fields">
+                    <div class="ad-field">
+                        <label class="ad-field__label" for="login-username">Name</label>
+                        <input class="ad-input" type="text" id="login-username" name="username"
+                               value="{{ username|default('') }}" autocomplete="username" autofocus required>
+                    </div>
+                    <div class="ad-field">
+                        <label class="ad-field__label" for="login-password">Password</label>
+                        <input class="ad-input" type="password" id="login-password" name="password"
+                               autocomplete="current-password" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="ad-button ad-button--primary">Sign in</button>
+            </form>
+
+            <p class="ad-login__intro">
+                There is one administrator, and the password is a hash in
+                <code>config/parameters.yaml</code>. HTTP Basic against the same
+                credential works too, for scripting.
+            </p>
+        </main>
+        {{ gelicons_source() }}
+    </body>
+</html>

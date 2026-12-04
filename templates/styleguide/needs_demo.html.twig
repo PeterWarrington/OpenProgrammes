@@ -1,0 +1,37 @@
+{#
+    A STYLEGUIDE PAGE WITH NOTHING TO SHOW.
+
+    The styleguide renders real components from real catalogue rows, which is
+    the only honest way to show a component - see App\Controller\Styleguide\
+    DemoData for the argument. The consequence is that a page about a
+    broadcast needs a broadcast to exist.
+
+    The default seed is two channels and no programmes, so most of these pages
+    have nothing to render on a fresh installation. This is what they say
+    instead of throwing.
+#}
+{% extends 'styleguide/ds2013/base.html.twig' %}
+
+{% block section_name %}{{ component }}{% endblock %}
+
+{% block content %}
+    <div class="component component--box component--box--primary">
+        <div class="component__body br-box-page">
+            <p>
+                This page shows <strong>{{ component|lower }}</strong> built from real catalogue
+                rows rather than from stubs, and this catalogue has nothing of the right shape in
+                it yet. It needs {{ needs }}.
+            </p>
+            <p>
+                The example content is behind a flag, because the default seed is deliberately
+                two channels and no programmes:
+            </p>
+            <pre class="text--prose"><code>bin/console app:seed:catalogue --demo</code></pre>
+            <p class="micro">
+                That purges the catalogue first and replaces it with two channels plus a small
+                example programme. Running <code>app:seed:catalogue</code> without
+                <code>--demo</code> puts it back to two channels and nothing else.
+            </p>
+        </div>
+    </div>
+{% endblock %}

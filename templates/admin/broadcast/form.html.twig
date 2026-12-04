@@ -1,0 +1,65 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set breadcrumb %}<a href="{{ path('admin_broadcasts') }}">Broadcasts</a>{% endset %}
+
+    {% set actions %}
+        {% if broadcast %}
+            {{ ui.deleteButton(
+                'admin_broadcast_delete',
+                broadcast.id,
+                csrf_token,
+                'Delete',
+                'Delete this broadcast? The schedule row for it goes with it.'
+            ) }}
+        {% endif %}
+    {% endset %}
+
+    {{ ui.header(
+        broadcast ? ('Broadcast ' ~ broadcast.pid) : 'New broadcast',
+        'Pick the version and the service. The programme is taken from the version, because a
+         broadcast of one version cannot belong to a different programme. Times are UTC.',
+        breadcrumb,
+        actions
+    ) }}
+
+    {% embed 'admin/_form.html.twig' with {form: form, action: action} %}
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save
+            </button>
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_broadcasts') }}">Cancel</a>
+        {% endblock %}
+    {% endembed %}
+
+    {% if broadcast and collapsed is not empty %}
+        <h2>Collapsed schedule rows for this programme</h2>
+        <p class="ad-u-muted">
+            This is the derived table the schedule pages actually read. Every broadcast of one
+            programme that starts at the same instant is rolled into one row, with the broadcast
+            and service ids flattened into comma-separated text - which is why a broadcast has to
+            be saved, and so have an id, before it can be collapsed. Regenerated on every save.
+        </p>
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr><th>Starts (UTC)</th><th>Ends</th><th class="ad-table__numeric">Duration</th>
+                    <th>broadcast_ids</th><th>service_ids</th><th>Webcast only</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in collapsed %}
+                        <tr>
+                            <td class="ad-u-nowrap">{{ row.start_at|slice(0, 16) }}</td>
+                            <td class="ad-u-nowrap">{{ row.end_at|slice(0, 16) }}</td>
+                            <td class="ad-table__numeric">{{ (row.duration / 60)|round }} min</td>
+                            <td><code>{{ row.broadcast_ids }}</code></td>
+                            <td><code>{{ row.service_ids }}</code></td>
+                            <td>{{ row.is_webcast_only ? 'yes' : 'no' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

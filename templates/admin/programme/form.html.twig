@@ -1,0 +1,191 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set breadcrumb %}<a href="{{ path('admin_programmes') }}">Programmes</a>{% endset %}
+
+    {% set actions %}
+        {% if entity %}
+            {% if entity.pid is valid_pid %}
+                <a class="ad-button" href="{{ path('find_by_pid', {pid: entity.pid}) }}">
+                    {{ gelicon('basics', 'external-link', 'gel-icon gel-icon--text') }} View page
+                </a>
+            {% endif %}
+            {% if type in ['episode', 'clip'] %}
+                <a class="ad-button" href="{{ path('admin_versions', {id: entity.id}) }}">Versions</a>
+            {% endif %}
+            {% if type in ['gallery', 'collection'] %}
+                <a class="ad-button" href="{{ path('admin_members', {id: entity.id}) }}">
+                    {{ gelicon('basics', 'collection', 'gel-icon gel-icon--text') }} Contents
+                </a>
+            {% endif %}
+            <a class="ad-button" href="{{ path('admin_contributions', {id: entity.id}) }}">Credits</a>
+            {{ ui.deleteButton(
+                'admin_programme_delete',
+                entity.id,
+                csrf_token,
+                'Delete',
+                'Delete "' ~ entity.title ~ '" permanently?'
+            ) }}
+        {% endif %}
+    {% endset %}
+
+    {{ ui.header(
+        entity ? entity.title : ('New ' ~ type),
+        entity
+            ? null
+            : 'Saving this generates a pid for it. Pids have no vowels, because that is what every
+               public URL for this programme has to match - so nobody is asked to invent one.',
+        breadcrumb,
+        actions
+    ) }}
+
+    {% embed 'admin/_form.html.twig' with {form: form, action: action} %}
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save
+            </button>
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_programmes') }}">Cancel</a>
+        {% endblock %}
+    {% endembed %}
+
+    {% if entity %}
+        {#- "Where this appears" in plain English first, and the raw columns behind a
+            disclosure. An editor needs to know whether their programme will show an
+            Episodes tab; they do not need to meet the words
+            `aggregated_episodes_count`. The numbers are the same numbers. -#}
+        <h2>Where this appears</h2>
+        <ul class="ad-tiles">
+            <li class="ad-tile">
+                <span class="ad-tile__value">{{ entity.aggregated_episodes_count }}</span>
+                <span class="ad-tile__label">episodes beneath it</span>
+            </li>
+            <li class="ad-tile">
+                <span class="ad-tile__value">{{ entity.available_episodes_count }}</span>
+                <span class="ad-tile__label">of them playable now</span>
+            </li>
+            <li class="ad-tile">
+                <span class="ad-tile__value">{{ entity.available_clips_count }}</span>
+                <span class="ad-tile__label">clips</span>
+            </li>
+            <li class="ad-tile">
+                <span class="ad-tile__value">{{ entity.aggregated_galleries_count }}</span>
+                <span class="ad-tile__label">galleries</span>
+            </li>
+            <li class="ad-tile">
+                <span class="ad-tile__value">{{ entity.aggregated_broadcasts_count }}</span>
+                <span class="ad-tile__label">transmissions</span>
+            </li>
+        </ul>
+        <p class="ad-u-muted">
+            The navigation on this programme's page offers a section for each of those that is
+            not zero, so these decide what a reader can get to. They are kept up to date on
+            every save.
+        </p>
+
+        <details>
+            <summary class="ad-u-muted">Technical details</summary>
+        <p class="ad-u-muted">
+            The denormalised columns on <code>core_entity</code>, as stored. These are what the
+            public read queries filter and sort on - not live counts.
+        </p>
+        <dl class="ad-facts">
+            <dt class="ad-facts__key">ancestry</dt>
+            <dd class="ad-facts__value"><code>{{ entity.ancestry }}</code></dd>
+            <dt class="ad-facts__key">tleo_id</dt>
+            <dd class="ad-facts__value">{{ entity.tleo_id ?: '-' }}</dd>
+            <dt class="ad-facts__key">aggregated_episodes_count</dt>
+            <dd class="ad-facts__value">{{ entity.aggregated_episodes_count }}</dd>
+            <dt class="ad-facts__key">available_episodes_count</dt>
+            <dd class="ad-facts__value">{{ entity.available_episodes_count }}</dd>
+            <dt class="ad-facts__key">available_clips_count</dt>
+            <dd class="ad-facts__value">{{ entity.available_clips_count }}</dd>
+            <dt class="ad-facts__key">aggregated_galleries_count</dt>
+            <dd class="ad-facts__value">{{ entity.aggregated_galleries_count }}</dd>
+            <dt class="ad-facts__key">aggregated_broadcasts_count</dt>
+            <dd class="ad-facts__value">{{ entity.aggregated_broadcasts_count }}</dd>
+            <dt class="ad-facts__key">contributions_count</dt>
+            <dd class="ad-facts__value">{{ entity.contributions_count }}</dd>
+            <dt class="ad-facts__key">promotions_count</dt>
+            <dd class="ad-facts__value">{{ entity.promotions_count }}</dd>
+            <dt class="ad-facts__key">related_links_count</dt>
+            <dd class="ad-facts__value">{{ entity.related_links_count }}</dd>
+            <dt class="ad-facts__key">first_broadcast_date</dt>
+            <dd class="ad-facts__value">{{ entity.first_broadcast_date ?: '-' }}</dd>
+            <dt class="ad-facts__key">streamable</dt>
+            <dd class="ad-facts__value">
+                {{ entity.streamable ? 'yes' : 'no' }}
+                <span class="ad-u-muted">(set by attaching media to a version)</span>
+            </dd>
+        </dl>
+        </details>
+
+        {% if children is defined and children is not empty %}
+            <h2>Children</h2>
+            <div class="ad-table-scroll">
+                <table class="ad-table">
+                    <thead><tr><th>Title</th><th>Type</th><th class="ad-table__numeric">Position</th></tr></thead>
+                    <tbody>
+                        {% for child in children %}
+                            <tr>
+                                <td class="ad-table__title">
+                                    <a href="{{ path('admin_programme_edit', {id: child.id}) }}">{{ child.title }}</a>
+                                    <span class="ad-table__sub ad-pid">{{ child.pid }}</span>
+                                </td>
+                                <td><span class="ad-tag">{{ child.type }}</span></td>
+                                <td class="ad-table__numeric">{{ child.position ?: '-' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        {% if type in ['brand', 'series'] %}
+            <div class="ad-actions">
+                <a class="ad-button" href="{{ path('admin_programme_new', {type: 'series', parent: entity.id}) }}">
+                    {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} Add a series
+                </a>
+                <a class="ad-button" href="{{ path('admin_programme_new', {type: 'episode', parent: entity.id}) }}">
+                    {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} Add an episode
+                </a>
+                <a class="ad-button" href="{{ path('admin_programme_new', {type: 'clip', parent: entity.id}) }}">
+                    {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} Add a clip
+                </a>
+                <a class="ad-button" href="{{ path('admin_programme_new', {type: 'gallery', parent: entity.id}) }}">
+                    {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} Add a gallery
+                </a>
+            </div>
+        {% endif %}
+
+        {% if versions is defined and versions is not empty %}
+            <h2>Versions</h2>
+            <div class="ad-table-scroll">
+                <table class="ad-table">
+                    <thead>
+                        <tr><th>Pid</th><th class="ad-table__numeric">Duration</th>
+                        <th class="ad-table__numeric">Broadcasts</th><th class="ad-table__numeric">Files</th>
+                        <th>State</th><th class="ad-table__actions">&nbsp;</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for version in versions %}
+                            <tr>
+                                <td class="ad-pid">{{ version.pid }}</td>
+                                <td class="ad-table__numeric">{{ version.duration ?: '-' }}</td>
+                                <td class="ad-table__numeric">{{ version.broadcast_count }}</td>
+                                <td class="ad-table__numeric">{{ version.media_count }}</td>
+                                <td>
+                                    {% if version.streamable %}<span class="ad-tag ad-tag--on">Streamable</span>{% endif %}
+                                    {% if version.downloadable %}<span class="ad-tag ad-tag--on">Downloadable</span>{% endif %}
+                                </td>
+                                <td class="ad-table__actions">
+                                    <a class="ad-button ad-button--small" href="{{ path('admin_version_edit', {id: version.id}) }}">Edit</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    {% endif %}
+{% endblock %}

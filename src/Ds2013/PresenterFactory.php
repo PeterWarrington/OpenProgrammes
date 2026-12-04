@@ -44,8 +44,10 @@ use App\Ds2013\Presenters\Utilities\Cta\CtaPresenter;
 use App\Ds2013\Presenters\Utilities\DateList\DateListPresenter;
 use App\Ds2013\Presenters\Utilities\Download\DownloadPresenter;
 use App\Ds2013\Presenters\Utilities\Paginator\PaginatorPresenter;
-use App\Ds2013\Presenters\Utilities\SMP\SmpPresenter;
+use App\Ds2013\Presenters\Utilities\Player\PlayerPresenter;
 use App\DsShared\Helpers\HelperFactory;
+use App\Media\MediaLibrary;
+use App\Media\MediaUrlGenerator;
 use App\ExternalApi\Electron\Domain\SupportingContentItem;
 use App\ExternalApi\Isite\Domain\Article;
 use App\ExternalApi\Isite\Domain\ContentBlock\AbstractContentBlock;
@@ -134,18 +136,34 @@ class PresenterFactory
     /** @var IstatsAnalyticsLabels */
     private $istatsAnalyticsLabels;
 
+    /** @var MediaLibrary|null */
+    private $mediaLibrary;
+
+    /** @var MediaUrlGenerator|null */
+    private $mediaUrlGenerator;
+
+    /**
+     * The two media arguments are optional so that the handful of places that
+     * build this factory by hand (the Twig test harness) keep working. Without
+     * them the player renders its "not available" state, which is exactly what
+     * a page with no uploaded file shows anyway.
+     */
     public function __construct(
         SharedPresenterFactory $presenterFactory,
         TranslateProvider $translateProvider,
         UrlGeneratorInterface $router,
         HelperFactory $helperFactory,
-        CosmosInfo $cosmosInfo
+        CosmosInfo $cosmosInfo,
+        ?MediaLibrary $mediaLibrary = null,
+        ?MediaUrlGenerator $mediaUrlGenerator = null
     ) {
         $this->presenterFactory = $presenterFactory;
         $this->translateProvider = $translateProvider;
         $this->router = $router;
         $this->helperFactory = $helperFactory;
         $this->cosmosInfo = $cosmosInfo;
+        $this->mediaLibrary = $mediaLibrary;
+        $this->mediaUrlGenerator = $mediaUrlGenerator;
     }
 
     /**
@@ -404,21 +422,22 @@ class PresenterFactory
         );
     }
 
-    public function smpPresenter(
+    /**
+     * The on-page <audio>/<video> player. Replaced smpPresenter().
+     *
+     * The Version is optional: pass it where the page already has it (it saves
+     * a lookup and pins playback to that exact version), and leave it out
+     * where it would mean fetching one just to find the file.
+     */
+    public function playerPresenter(
         ProgrammeItem $programmeItem,
-        ?Version $streamableVersion,
-        array $segmentEvents,
+        ?Version $streamableVersion = null,
         array $options = []
-    ): SmpPresenter {
-        return new SmpPresenter(
+    ): PlayerPresenter {
+        return new PlayerPresenter(
             $programmeItem,
-            $streamableVersion,
-            $segmentEvents,
-            $this->analyticsCounterName ? (string) $this->analyticsCounterName : null,
-            $this->istatsAnalyticsLabels ? $this->istatsAnalyticsLabels->getLabels() : null,
-            $this->helperFactory->getSmpPlaylistHelper(),
-            $this->router,
-            $this->cosmosInfo,
+            $this->mediaLibrary ? $this->mediaLibrary->findPlayable($programmeItem, $streamableVersion) : null,
+            $this->mediaUrlGenerator,
             $this->helperFactory->getStreamUrlHelper(),
             $options
         );
@@ -537,7 +556,14 @@ class PresenterFactory
         ?Podcast $podcast,
         array $options = []
     ): DownloadPresenter {
-        return new DownloadPresenter($this->router, $programmeItem, $version, $podcast, $options);
+        return new DownloadPresenter(
+            $programmeItem,
+            $version,
+            $podcast,
+            $this->mediaLibrary ? $this->mediaLibrary->findDownloadableForVersion($version) : null,
+            $this->mediaUrlGenerator,
+            $options
+        );
     }
 
     public function superpromoPresenter(Promotion $promotion, array $options = []): SuperpromoPresenter

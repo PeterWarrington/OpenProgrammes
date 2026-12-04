@@ -1,0 +1,24 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set breadcrumb %}<a href="{{ path('admin_services') }}">Services</a>{% endset %}
+
+    {{ ui.header(
+        admin_title,
+        'The id at the top is a key you choose and that appears in URLs and configuration, so it
+         is meant to be readable - it is not a pid and has no vowel rule. Any pid this needs is
+         generated.',
+        breadcrumb,
+        null
+    ) }}
+
+    {% embed 'admin/_form.html.twig' with {form: form, action: action} %}
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save
+            </button>
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_services') }}">Cancel</a>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

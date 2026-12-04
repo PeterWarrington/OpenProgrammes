@@ -1,107 +1,40 @@
-<div class="br-box-subtle text-base programmes-page programmes-page--flush" id="programmes-footer"><div class="footer-wrapper br-keyline">
-    <div class="footer g-f-l">
-        <h2 class="visually-hidden">{{ tr('related_content') }}</h2>
-        <div class="grid-wrapper grid-wrapper--flush">
-            <div class="grid grid--flush 1/2@bpw 5/12@bpw2 5/12@bpe"><div class="b-g-p">
-                <!-- (Recommendations) You may also like -->
-                {%- if not footer.isWorldNews() -%}
-                    <div class="icon-box br-box-page lazy-module"
-                        data-lazyload-inc="{{ path('programme_recommendations', {pid: footer.getPid(), extension: '.2013inc'}) }}"
-                        data-lazyload-threshold="320"
-                        data-lazyload-delay="true"
-                    >
-                        <a class="icon-box__link br-box-page__link br-page-link-onbg015 br-page-linkhover-onbg015--hover" href="{{ path('programme_recommendations', {pid: footer.getPid()}) }}">
-                            {{ gelicon('basics', 'recommend', 'icon-box__icon br-pseudolink') }}
+{#
+    THE PROGRAMME FOOTER - and there is nothing in it any more.
 
-                            <div class="icon-box__hgroup">
-                                <h3 class="icon-box__title gamma">{{ tr('you_might_also_like') }}</h3>
-                            </div>
+    ===================== WHAT WAS HERE, AND WHY IT IS GONE ==================
 
-                            <p class="icon-box__note micro">{{ tr('view_all') }}</p>
-                        </a>
-                    </div>
-                {%- endif -%}
-            </div></div>
-            <div class="grid grid--flush 1/2@bpw 1/4@bpw2 1/4@bpe">
-            {%- if footer.getGenres() or footer.getFormats() -%}
-                <div class="footer__similar b-g-p component">
-                    <h3 class="beta">{{ tr('similar_programmes') }}</h3>
-                    {%- if footer.getGenres() -%}
-                    <div>
-                        <h4 class="inline micro">{{ tr('by_genre') }}:</h4>
-                        <ul class="list-unstyled micro">
-                            {%- for genreTree in footer.getGenres() -%}
-                                <li>
-                                    {%- for genre in genreTree.getAncestry()|reverse -%}
-                                        {%- if not loop.first -%}&#32;&#62;&#32;{%- endif -%}
-                                        <a href="{{ path('categories_show', {
-                                            'categoryType': 'genres',
-                                            'urlKeyHierarchy': genre.getUrlKeyHierarchy()
-                                        }) }}">{{ genre.getTitle() }}</a>
-                                    {%- endfor -%}
-                                </li>
-                            {%- endfor -%}
-                        </ul>
-                    </div>
-                    {%- endif -%}
-                    {%- if footer.getFormats() -%}
-                    <div>
-                        <h4 class="inline micro">{{ tr('by_format') }}:</h4>
-                        <ul class="list-unstyled micro">
-                            {%- for format in footer.getFormats() -%}
-                                <li>
-                                    <a href="{{ path( 'categories_show', {
-                                        'categoryType': 'formats',
-                                        'urlKeyHierarchy': format.getUrlKey()
-                                    }) }}">{{ format.getTitle() }}</a>
-                                </li>
-                            {%- endfor -%}
-                        </ul>
-                    </div>
-                    {%- endif -%}
-                </div>
-            {%- endif -%}
-            </div>
-            {%- if footer.hasNetwork() -%}
-                {%- if footer.getNetworkUrlKey() -%}
-                    <div class="grid grid--flush 1/2 1/6@bpw2 1/6@bpe footer__service centi"><div class="footer__service-island br-service-brand-box fauxcolumn">
-                        <a class="islet--vertical footer__service__logo text--center@bpw" href="{{ path('network', { 'networkUrlKey': footer.getNetworkUrlKey() }) }}">
-                            <img alt="{{ tr('programme_homepage', { '%1': footer.getNetworkName() }) }}" src="{{ get_network_logo(footer.getNid(), '112x63') }}">
-                        </a>
-                        <div class="footer__watch-live">
-                            <div class="lazy-module" data-lazyload-inc="{{
-                                path('schedules_on_now', {
-                                    'networkUrlKey': footer.getNetworkUrlKey(),
-                                    'partial': '2013'
-                                }) }}" data-lazyload-threshold="768" data-lazyload-delay="true">
-                            </div>
-                        </div>
-                    </div></div>
-                {%- endif -%}
-                <div class="grid grid--flush 1/2 1/6@bpw2 1/6@bpe footer__service-nav centi"><div class="footer__service__nav">
-                    {%- set networkUrlKey = footer.getNetworkUrlKey() -%}
-                    {%- if networkUrlKey or footer.getNavigationLinks() -%}
-                    <div class="br-service-brand-box--alt fauxcolumn">
-                        <ul class="footer__service__nav__list list-unstyled footer__service-island">
-                            {%-  if networkUrlKey -%}
-                                <li class="footer__service__navitem">
-                                    <a href="{{ path('network', { 'networkUrlKey': networkUrlKey }) }}"
-                                        title="{{ tr('programme_homepage', { '%1': footer.getNetworkName() }) }}"
-                                        data-linktrack="global_footer_servicenav">
-                                        {{ tr('home') }}
-                                    </a>
-                                </li>
-                            {%- endif -%}
-                            {%- for links in footer.getNavigationLinks() -%}
-                                <li class="footer__service__navitem">
-                                    <a class="br-text" href="{{ links['url'] }}" data-linktrack="global_footer_servicenav">{{ links['title'] }}</a>
-                                </li>
-                            {%- endfor -%}
-                        </ul>
-                    </div>
-                    {%- endif -%}
-                </div></div>
-            {%- endif -%}
-        </div>
-    </div>
-</div></div>
+    Four blocks, and every one of them pointed at a route this fork
+    deliberately 404s:
+
+      * "YOU MAY ALSO LIKE" - lazy-loaded `/programmes/{pid}/recommendations`,
+        which is RecEng. RecEng is a permanent inert no-op in
+        config/services.yaml, because it sits behind a BBC-internal endpoint
+        this application has no route to. So the box rendered a heading, a
+        "View all" link to a 404, and a lazy-load that fetched nothing. The
+        user asked for the recommender blocks removed; this is the first of
+        them.
+
+      * "SIMILAR PROGRAMMES", by genre and by format - every link went to
+        `categories_show`, one of the deliberate-404 placeholders in
+        config/routes/3rd_party.yaml. There are no category pages in this
+        application.
+
+      * THE SERVICE LOGO and "WATCH LIVE" - the logo linked to `network`,
+        another deliberate 404, and the watch-live strip lazy-loaded an
+        on-now lookup for a network page that does not exist. On a podcast,
+        which is never transmitted, it offered to watch a channel live.
+
+      * THE SERVICE NAV, a "Home" link to that same `network` 404 plus
+        whatever navigation links the network carried.
+
+    Those last two are what appeared, in the reported screenshot, as two small
+    boxes of underlined links in the bottom-right of the page body - which
+    read as the programme navigation having escaped into the page. It had not;
+    this was always a footer, it was just a footer made entirely of dead
+    links.
+
+    The partial is kept rather than deleted because
+    App\Ds2013\Presenters\Section\Footer\FooterPresenter is still constructed
+    by several page templates. It renders NOTHING, so the footer region
+    collapses - no empty element and no spacing left behind.
+#}

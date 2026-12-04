@@ -73,6 +73,14 @@ class PodcastController extends BaseController
 
 
         return $this->renderWithChrome('podcast/podcast.html.twig', [
+            // The show's OWN episode count, which is not the same number as
+            // the downloadable versions above. The difference between the two
+            // is "episodes with no audio attached", and the page needs to be
+            // able to tell the reader which of those two empty states it is
+            // in - see the template.
+            'episodeCount' => $coreEntity instanceof Collection
+                ? 0
+                : $coreEntity->getAggregatedEpisodesCount(),
             'programme' => $programme,
             'entity' => $coreEntity,
             'podcast' => $podcast,

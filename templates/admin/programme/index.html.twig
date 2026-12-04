@@ -1,0 +1,111 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set actions %}
+        {% for key, label in creatable %}
+            <a class="ad-button{{ key == 'brand' ? ' ad-button--primary' : '' }}"
+               href="{{ path('admin_programme_new', {type: key}) }}">
+                {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} {{ label }}
+            </a>
+        {% endfor %}
+    {% endset %}
+    {{ ui.header(
+        'Programmes',
+        'Brands, series, episodes, clips, galleries and collections - one table, one tree. The
+         counts below are the denormalised ones the public pages actually read.',
+        null,
+        actions
+    ) }}
+
+    <form class="ad-filter" method="get" action="{{ path('admin_programmes') }}">
+        <div class="ad-filter__field">
+            <label class="ad-field__label" for="q">Title or pid</label>
+            <input class="ad-input" type="search" id="q" name="q" value="{{ search }}">
+        </div>
+        <div class="ad-filter__field">
+            <label class="ad-field__label" for="type">Type</label>
+            <div class="ad-select-wrap">
+                <select class="ad-select" id="type" name="type">
+                    <option value="">All types</option>
+                    {% for key, label in types %}
+                        <option value="{{ key }}" {{ key == type ? 'selected' : '' }}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="ad-button">
+            {{ gelicon('basics', 'search', 'gel-icon gel-icon--text') }} Filter
+        </button>
+        {% if search or type %}
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_programmes') }}">Clear</a>
+        {% endif %}
+    </form>
+
+    {% if rows is empty %}
+        <p class="ad-empty">
+            {% if search or type %}
+                Nothing matches that.
+            {% else %}
+                Nothing in the catalogue yet. Start with a brand.
+            {% endif %}
+        </p>
+    {% else %}
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Parent</th>
+                        <th class="ad-table__numeric" title="aggregated_episodes_count">Eps</th>
+                        <th class="ad-table__numeric" title="available_clips_count">Clips</th>
+                        <th class="ad-table__numeric" title="aggregated_broadcasts_count">B'casts</th>
+                        <th>State</th>
+                        <th class="ad-table__actions">&nbsp;</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td class="ad-table__title">
+                                <a href="{{ path('admin_programme_edit', {id: row.id}) }}">{{ row.title }}</a>
+                                <span class="ad-table__sub ad-pid">
+                                    {{ row.pid }}
+                                    {#- An imported catalogue can contain a pid the routes cannot
+                                        match - anything with a vowel in it - and Admin is exactly
+                                        the tool you would use to find one. Saying so beats
+                                        throwing while generating its URL, which is what used to
+                                        happen and took the whole list down. -#}
+                                    {% if row.pid is not valid_pid %}<span class="ad-tag">unroutable pid</span>{% endif %}
+                                </span>
+                            </td>
+                            <td><span class="ad-tag">{{ types[row.type]|default(row.type) }}</span></td>
+                            <td class="ad-u-muted">
+                                {% if row.parent_id %}
+                                    <a href="{{ path('admin_programme_edit', {id: row.parent_id}) }}">{{ row.parent_title }}</a>
+                                {% else %}-{% endif %}
+                            </td>
+                            <td class="ad-table__numeric">{{ row.aggregated_episodes_count }}</td>
+                            <td class="ad-table__numeric">{{ row.available_clips_count }}</td>
+                            <td class="ad-table__numeric">{{ row.aggregated_broadcasts_count }}</td>
+                            <td>
+                                {% if row.is_embargoed %}<span class="ad-tag">Embargoed</span>{% endif %}
+                                {% if row.streamable %}<span class="ad-tag ad-tag--on">Playable</span>{% endif %}
+                            </td>
+                            <td class="ad-table__actions ad-u-nowrap">
+                                {% if row.type in ['episode', 'clip'] %}
+                                    <a class="ad-button ad-button--small" href="{{ path('admin_versions', {id: row.id}) }}">Versions</a>
+                                {% endif %}
+                                {% if row.pid is valid_pid %}
+                                    <a class="ad-button ad-button--small" href="{{ path('find_by_pid', {pid: row.pid}) }}">View</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ ui.pagination(total, page, perPage, 'admin_programmes', {q: search, type: type}) }}
+    {% endif %}
+{% endblock %}

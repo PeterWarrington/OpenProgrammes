@@ -88,7 +88,7 @@ class PlayoutPresenter extends Presenter
 
     public function getIcon(): string
     {
-        return $this->streamableHelper->shouldTreatProgrammeItemAsAudio($this->episode) ? 'listen' : 'iplayer';
+        return $this->streamableHelper->shouldTreatProgrammeItemAsAudio($this->episode) ? 'listen' : 'play';
     }
 
     public function getAvailableTranslation(): string
@@ -111,7 +111,7 @@ class PlayoutPresenter extends Presenter
         if ($this->streamableHelper->shouldTreatProgrammeItemAsAudio($this->episode)) {
             return 'playout__message playout__message--icon br-highlight-bg-onbg--hover br-highlight-text-ontext--hover sounds';
         }
-        return 'playout__message playout__message--icon iplayer';
+        return 'playout__message playout__message--icon';
     }
 
     public function getNotAvailableTranslation(): string
@@ -135,6 +135,22 @@ class PlayoutPresenter extends Presenter
     public function isAvailableForStreaming(): bool
     {
         return $this->episode->hasPlayableDestination() || $this->isWatchableLive();
+    }
+
+    /**
+     * Whether this panel renders the player itself rather than a link.
+     *
+     * Playing an on-demand episode used to mean leaving for iPlayer or
+     * Playspace, so the panel was a big outbound link over the holding image.
+     * The media is now a file this site serves, so the episode plays here:
+     * the panel embeds App\Ds2013\Presenters\Utilities\Player instead.
+     *
+     * A live broadcast is still a link, because what it points at is a
+     * simulcast stream and not this episode's file.
+     */
+    public function shouldEmbedPlayer(): bool
+    {
+        return !$this->isWatchableLive() && $this->episode->hasPlayableDestination();
     }
 
     public function getUrl(): string

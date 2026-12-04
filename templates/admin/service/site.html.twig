@@ -1,0 +1,36 @@
+{#
+    WHICH SERVICES THIS SITE USES: one question, three checkboxes.
+
+    A setup task on the admin home rather than a settings screen nobody finds,
+    and worded for a person: the three channels by name, with an on/off each.
+    It does NOT mention networks, positions or master brands - what it writes
+    is `master_brand.position`, which is the same thing the front page filters
+    on, and nobody should have to learn that hiding a channel means clearing a
+    sort column. See App\Admin\Controller\ServiceController::site().
+
+    It stays reachable after setup. It is a setting, not a wizard step.
+#}
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set breadcrumb %}<a href="{{ path('admin_services') }}">Channels</a>{% endset %}
+
+    {{ ui.header(
+        'Which of these does this site use?',
+        'This site comes with three channels, because a programme has to belong to one. Turn off
+         any you do not use and they stop appearing on the front of the site and in the
+         schedules. Nothing is deleted, and you can change this at any time.',
+        breadcrumb,
+        null
+    ) }}
+
+    {% embed 'admin/_form.html.twig' with {form: form, action: path('admin_site_services')} %}
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save
+            </button>
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_dashboard') }}">Cancel</a>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

@@ -1,0 +1,52 @@
+<?php
+declare(strict_types = 1);
+
+namespace App\ValueObject;
+
+/**
+ * The one place the broadcaster's name reaches a MetaContext.
+ *
+ * MetaContext decides two things that used to be hardcoded as "BBC": the
+ * `<title>` prefix for a programme with no network, and the social-card image
+ * for a page whose subject has no image of its own. Both are now the
+ * `brand_name` parameter, and a value object cannot read a parameter.
+ *
+ * It is a factory rather than a constructor argument on every controller
+ * because `new MetaContext(...)` happens in App\Controller\BaseController,
+ * which some seventy controllers extend without calling a parent constructor:
+ * giving it a constructor argument would mean editing all of them. Instead
+ * BaseController asks the container for this (see getSubscribedServices()),
+ * which is how it already gets the branding client and the translations.
+ *
+ * $brandName arrives through the `_defaults: bind:` block in
+ * config/services.yaml, the same way every other service gets it.
+ */
+class MetaContextFactory
+{
+    /** @var string */
+    private $brandName;
+
+    public function __construct(string $brandName)
+    {
+        $this->brandName = $brandName;
+    }
+
+    /**
+     * @param mixed $context               a CoreEntity, a Service, or null
+     * @param mixed $overriddenDescription
+     */
+    public function create(
+        $context = null,
+        string $canonicalUrl = '',
+        bool $metaNoIndex = false,
+        $overriddenDescription = null
+    ): MetaContext {
+        return new MetaContext(
+            $context,
+            $canonicalUrl,
+            $metaNoIndex,
+            $overriddenDescription,
+            $this->brandName
+        );
+    }
+}

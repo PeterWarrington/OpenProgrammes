@@ -40,6 +40,26 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class TlecController extends BaseController
 {
+    /**
+     * Does this programme's own page send the reader to its episode list?
+     *
+     * Yes for a podcastable brand, unless the `podcast_root_redirect` option
+     * says otherwise. The option is a tri-state on purpose: absent means "the
+     * default for what this is", and an explicit false is an administrator
+     * turning it off - which is not the same thing and must survive the
+     * programme being saved again.
+     */
+    private function podcastRootRedirects(ProgrammeContainer $programme): bool
+    {
+        if (!$programme->isPodcastable()) {
+            return false;
+        }
+
+        $option = $programme->getOption('podcast_root_redirect');
+
+        return $option === null ? true : (bool) $option;
+    }
+
     public function __invoke(
         PresenterFactory $presenterFactory,
         Request $request,
@@ -58,6 +78,49 @@ class TlecController extends BaseController
         LxPromoService $lxPromoService,
         StructuredDataHelper $structuredDataHelper
     ) {
+        // A PODCAST'S PAGE IS ITS EPISODE LIST.
+        //
+        // ===================== WHY THIS REDIRECT EXISTS ==================
+        //
+        // This page is the brand page: a map with a picture, an availability
+        // panel, a transmission panel and supporting content. For a show
+        // somebody publishes as a podcast, every one of those is either empty
+        // or beside the point - a podcast is not transmitted, the "available
+        // now" panel has one episode in it, and what the reader came for is
+        // the list of episodes and the feed address. Both of those are on
+        // `/programmes/{pid}/episodes/downloads`, so that is the show's page
+        // and this one is never reached.
+        //
+        // ===================== 302, NOT 301 =============================
+        //
+        // Because it is CONFIGURABLE. `podcast_root_redirect` is an option on
+        // the programme, default ON for a podcastable brand, and an
+        // administrator can turn it off. A 301 is cached by a browser
+        // indefinitely: somebody who visited once and then turned the
+        // redirect off would keep being bounced with no way to clear it.
+        //
+        // ===================== AND THE EDITING SURFACE GOES WITH IT =======
+        //
+        // `/admin/edit/<path>` re-runs the real public route through a
+        // sub-request, and a REDIRECT is not a page - so the moment this
+        // redirects, /admin/edit/programmes/<pid> would answer "that is a
+        // redirect" and a podcaster would lose the ability to edit their
+        // show's name and description from its own page. The downloads page
+        // is therefore an editing surface too (its title and description are
+        // marked in templates/podcast/podcast.html.twig), and
+        // App\Admin\Wysiwyg\SubjectResolver sends a podcastable brand
+        // there. Suppressing the redirect while editing would have been
+        // easier and wrong: the editing surface and the published page would
+        // then be different pages, which is the one thing this architecture
+        // exists to prevent.
+        if ($this->podcastRootRedirects($programme)) {
+            return $this->redirectToRoute(
+                'programme_podcast_episodes_download',
+                ['pid' => (string) $programme->getPid()],
+                302
+            );
+        }
+
         if ($programme->getNetwork() && $programme->getNetwork()->isInternational()) {
             // "International" services are UTC, all others are Europe/London (the default)
             ApplicationTime::setLocalTimeZone('UTC');

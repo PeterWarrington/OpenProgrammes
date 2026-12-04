@@ -6,11 +6,22 @@
 
 {%- block body -%}
 
-    <div class="programmes-page prog-layout__primary br-box-page">
+    {#- EDITING: a gallery's PICTURES, which are membership rows and not
+        children - see assets/js-admin/editor/Members.jsx and the
+        `membership` table. Marked on the wrapper, which renders
+        unconditionally: a gallery with nothing in it still has a heading and
+        a synopsis and still needs somewhere to add the first picture.
+        `images` is what the gallery display is built from, so the count is
+        what is on the page. -#}
+    <div class="programmes-page prog-layout__primary br-box-page"{{ edit_region('members', {
+        label: 'Pictures in this gallery',
+        accepts: 'picture',
+        count: images|length,
+    }) }}>
         <h1><span class="context">{{ ds_shared('entityContext', gallery,{
                     'include_self': false,
-                }) }} </span>{{ gallery.getTitle() }}</h1>
-        <p class="delta">{{ gallery.getShortSynopsis() }}</p>
+                }) }} </span><span{{ edit_field('title', {label: 'Gallery name'}) }}>{{ gallery.getTitle() }}</span></h1>
+        <p class="delta"{{ edit_field('shortSynopsis', {kind: 'multiline', label: 'Short description'}) }}>{{ gallery.getShortSynopsis() }}</p>
 
         {{ ds2013('galleryDisplay', gallery, image, images, showFirstImage ,[]) }}
     </div>

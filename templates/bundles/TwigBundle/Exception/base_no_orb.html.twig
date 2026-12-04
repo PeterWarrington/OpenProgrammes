@@ -3,8 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <title>{% block title %}{% endblock %}</title>
-    <link rel="icon" href="https://www.bbc.co.uk/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
 
+    {#- This template is the fallback used when branding could not be
+        built, so Branding::getHead() never runs and the branding stylesheet
+        is not linked for us. Link it here so the theme still applies. -#}
+    <link rel="stylesheet" href="{{ asset('css/branding.css') }}" />
     <!--[if (gt IE 8)|!(IE)]><!-->
     <link rel="stylesheet" href="{{ asset('css/ds2013.css') }}" />
     <!--<![endif]-->
@@ -14,8 +18,10 @@
     {% block inline_head %}{% endblock %}
 </head>
 <body>
-<div class="{% block page_classes %}programmes-page text-base g-f-l{% endblock %}" id="programmes-content" role="main">
-    {% block body %}{% endblock %}
+<div class="br-page">
+    <div class="{% block page_classes %}programmes-page text-base g-f-l{% endblock %}" id="programmes-content" role="main">
+        {% block body %}{% endblock %}
+    </div>
 </div>
 {{ gelicons_source() }}
 {% block javascripts %}{% endblock %}

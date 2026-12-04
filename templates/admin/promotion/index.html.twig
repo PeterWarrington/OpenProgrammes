@@ -1,0 +1,63 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set actions %}
+        <a class="ad-button ad-button--primary" href="{{ path('admin_promotion_new') }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New promotion
+        </a>
+    {% endset %}
+
+    {{ ui.header(
+        'Promotions',
+        'An editorially placed panel on a programme page. "Appears on" is the page it is shown on;
+         "promotes" is what it points at. The programme page checks a denormalised count before it
+         renders the panel at all, which is why saving one recounts its context.',
+        null,
+        actions
+    ) }}
+
+    {% if rows is empty %}
+        <p class="ad-empty">No promotions yet.</p>
+    {% else %}
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr><th>Title</th><th>Appears on</th><th>Promotes</th>
+                    <th class="ad-table__numeric">Weighting</th><th>Window (UTC)</th><th>State</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td class="ad-table__title">
+                                <a href="{{ path('admin_promotion_edit', {id: row.id}) }}">{{ row.title ?: '(untitled)' }}</a>
+                                <span class="ad-table__sub ad-pid">{{ row.pid }}</span>
+                            </td>
+                            <td>
+                                {% if row.context_id %}
+                                    <a href="{{ path('admin_programme_edit', {id: row.context_id}) }}">{{ row.context_title }}</a>
+                                    {% if row.cascades_to_descendants %}<span class="ad-tag">+ descendants</span>{% endif %}
+                                {% else %}<span class="ad-u-muted">nowhere</span>{% endif %}
+                            </td>
+                            <td class="ad-u-muted">
+                                {{ row.target_title ?: (row.image_title ? 'image: ' ~ row.image_title : row.uri ?: '-') }}
+                            </td>
+                            <td class="ad-table__numeric">{{ row.weighting }}</td>
+                            <td class="ad-u-nowrap ad-u-muted">
+                                {{ row.start_date|slice(0, 10) }} - {{ row.end_date|slice(0, 10) }}
+                            </td>
+                            <td>
+                                {% if row.is_active %}
+                                    <span class="ad-tag ad-tag--on">Active</span>
+                                {% else %}
+                                    <span class="ad-tag">Off</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ ui.pagination(total, page, perPage, 'admin_promotions', {}) }}
+    {% endif %}
+{% endblock %}

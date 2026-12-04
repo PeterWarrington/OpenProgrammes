@@ -27,14 +27,15 @@ class StreamableCtaPresenter extends BaseCtaPresenter
 
     public function getMediaIconName(): string
     {
-        if ($this->coreEntity instanceof Episode) {
-            if ($this->streamableHelper->shouldTreatProgrammeItemAsAudio($this->coreEntity)) {
-                return 'listen';
-            }
-
-            return 'iplayer';
+        if ($this->coreEntity instanceof Episode
+            && $this->streamableHelper->shouldTreatProgrammeItemAsAudio($this->coreEntity)
+        ) {
+            return 'listen';
         }
 
+        // Was the iPlayer glyph for video episodes. There is no iPlayer in
+        // this deployment - play happens on the item's own page - so a plain
+        // play triangle is what the link actually does.
         return 'play';
     }
 
@@ -45,8 +46,13 @@ class StreamableCtaPresenter extends BaseCtaPresenter
 
     public function getLinkLocation(): string
     {
-        if ($this->streamableHelper->shouldStreamViaIplayer($this->coreEntity) && $this->getOption('force_playout_linking')) {
-            return 'map_iplayer_calltoaction';
+        // An analytics label, not a URL. `force_playout_linking` is set by the
+        // MAP, which used to send video episodes off to iPlayer and wanted
+        // those clicks counted separately; the destination is now the item's
+        // own page either way, so the label just says which component the
+        // click came from.
+        if ($this->getOption('force_playout_linking')) {
+            return 'map_playout_calltoaction';
         }
 
         return $this->getOption('link_location_prefix') . 'calltoaction';

@@ -6,6 +6,7 @@ namespace App\Controller\Styleguide\Ds2013\Domain;
 use App\Builders\GalleryBuilder;
 use App\Builders\ImageBuilder;
 use App\Controller\BaseController;
+use App\Controller\Styleguide\DemoData;
 use App\Ds2013\PresenterFactory;
 use BBC\ProgrammesPagesService\Domain\ValueObject\Pid;
 use BBC\ProgrammesPagesService\Service\CollapsedBroadcastsService;
@@ -15,6 +16,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 class GalleryController extends BaseController
 {
+    use DemoData;
+
     public function __invoke(
         CollapsedBroadcastsService $collapsedBroadcastService,
         CoreEntitiesService $coreEntitiesService,
@@ -23,14 +26,7 @@ class GalleryController extends BaseController
         PresenterFactory $presenterFactory
     ) {
 
-        if ($request->query->has('branding_context')) {
-            $coreEntity = $coreEntitiesService->findByPidFull(new Pid($request->query->get('branding_context')));
-            $this->setContextAndPreloadBranding($coreEntity);
-        }
-        if ($request->query->has('service')) {
-            $service = $servicesService->findByPidFull(new Pid($request->query->get('service')));
-            $this->setContextAndPreloadBranding($service);
-        }
+        $this->applyBranding($request, $coreEntitiesService, $servicesService);
 
         $gallery = $this->createGallery();
 

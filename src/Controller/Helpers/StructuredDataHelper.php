@@ -3,6 +3,7 @@ declare(strict_types = 1);
 
 namespace App\Controller\Helpers;
 
+use App\Branding\ImageUrlBuilder;
 use BBC\ProgrammesPagesService\Domain\Entity\Broadcast;
 use BBC\ProgrammesPagesService\Domain\Entity\Clip;
 use BBC\ProgrammesPagesService\Domain\Entity\CollapsedBroadcast;
@@ -104,7 +105,7 @@ class StructuredDataHelper
         $network = $service->getNetwork();
         if ($network !== null && $network->getName() !== $service->getName()) {
             $networkContext = $this->schemaHelper->getSchemaForService($network);
-            $networkContext['logo'] =  $network->getImage()->getUrl(480);
+            $networkContext['logo'] =  ImageUrlBuilder::localise($network->getImage()->getUrl(480));
             $serviceContext['parentService'] = $networkContext;
         }
 

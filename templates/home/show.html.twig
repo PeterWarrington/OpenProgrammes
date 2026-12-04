@@ -1,133 +1,128 @@
+{#
+    THE FRONT OF THE SITE: the channels, as a list.
+
+    This page used to be an index of SCHEDULES - the networks, in four columns
+    headed "TV", "National Radio", "Nations Radio" and "Local Radio", each
+    entry linking to a transmission schedule. Two of those four headings were
+    always empty here, and the page was about transmission rather than about
+    programmes.
+
+    It is now the MASTER BRANDS: the thing a programme actually belongs to,
+    which is what somebody adding a programme chooses and where the page
+    chrome takes its colour from. See App\Controller\HomeController for what
+    an entry links to.
+
+    The styling is in src/Ds2013/Css/PageSpecfic/_home.scss and follows
+    docs/design-tokens.md: flat surfaces, 1px keylines, accent-coloured
+    normal-weight headings, no shadows, no gradients, radius 0.
+#}
 {% extends 'base_ds2013.html.twig' %}
 
-{% block title %}BBC - Programmes{% endblock %}
+{% block title %}{{ brand_name }}{% endblock %}
 {% block page_classes %}programmes-page text-base programmes-page--flush br-box-page{% endblock %}
-{% block inline_head %}
-<style>
-    @-webkit-keyframes FLASH {
-        0%   { color: inherit; }
-        10%   { color: #ffffff; }
-        100% { color: inherit }
-    }
-
-    @keyframes FLASH {
-        0%   { color: inherit; }
-        10%   { color: #ffffff; }
-        100% { color: inherit }
-    }
-
-    .js-flash {
-        -webkit-animation: FLASH 2s ease-in;
-        animation: FLASH 2s ease-in;
-    }
-
-    @media (min-width: 600px) {
-        .home-intro { padding-top: 64px; }
-    }
-</style>
-{% endblock %}
 
 {% block body %}
-<h1 class="visually-hidden">{{ tr('programmes') }}</h1>
+    <div class="b-g-p home">
+        {#- THE BANNER.
 
-<div class="delta no-margin">
-    <div class="br-box-highlight">
-        <div class="programmes-page b-g-p home-intro">
-            <p class="alpha deemphasize text--center"><span data-count="{{ programme_count }}">{{ programme_count|number_format }}</span> total programmes & groups</p>
-            <div class="search"><form action="{{ path('atoz_list_all') }}" method="get">
-                <label class="search__label"><span class="visually-hidden">Search for a programme title</span>
-                    <input type="search" name="q" class="search__input" placeholder="Search for a programme title" />
-                </label><button class="search__button" type="submit">{{ gelicon('core', 'search', 'gelicon--delta') }}<span class="visually-hidden"> {{ tr('atoz_search') }}</span></button>
-            </form></div>
-        </div>
+            Restored from the homepage as it was before this fork started
+            (`git show 565953f6:templates/home/show.html.twig`), which opened
+            with the size of the catalogue and a short welcome above the
+            channel list.
 
-        <div class="programmes-page g-c-l">
-            <div class="br-box-highlight island text--prose component">
-                <p>Welcome to BBC Programmes, a permanent rolling record of <strong>everything</strong> on BBC Television and Radio.
-                    Since October 2007 this site has created a permanent, findable web presence for every programme the BBC has broadcast,
-                    with some programmes being populated as far back as <a href="/programmes/b006qnmr/broadcasts/1942/01">1942</a>.</p>
-                <p>Whether you're looking for <a href="/programmes/b006qpgr">the world's longest running soap opera</a>,
-                    want to know about <a href="/programmes/p026vg04">nature</a>,
-                    to find a <a href="/programmes/b04v1zq9">tracklist</a> to add to <a href="/music/tracks/my">My Tracks</a>,
-                    or some <a href="/programmes/b008ncn6">classic comedy</a> it's all here. With <a href="/programmes/p021x88c">clips</a>,
-                    <a href="/programmes/p01nw9wb">galleries</a>,
-                    <a href="/programmes/b00vk2lp/episodes/guide">episode guides</a>,
-                    <a href="/programmes/profiles/4LHmt9VKqXq37pHWlQ38vsS/the-twelfth-doctor">character profiles</a> and even <a href="/programmes/articles/1g84m0sXpnNCv84GpN2PLZG/the-hitchhikers-guide-to-the-galaxy-game-30th-anniversary-edition">games</a>
-                    there's a lifetime of content to explore.</p>
-                <p>Get started by searching for a programme, browsing the <a href="/programmes/a-z/by/a">A-Z</a>, or choosing a <a href="/programmes/genres">genre</a>.</p>
+            WHAT CAME BACK AND WHAT DID NOT:
+
+              * the COUNT and the WELCOME are the originals' job;
+              * the original's copy was three paragraphs about one
+                broadcaster's archive, with eleven hardcoded links to its
+                programmes and a `|replace({'BBC': ''})` hack in the network
+                list below it. None of that comes back. The name here is
+                `brand_name`, never a literal - a deployer who changes their
+                brand must not find the product's name in their own banner;
+              * the original also held a SEARCH BOX posting to
+                `atoz_list_all`, which is one of this fork's deliberate 404
+                placeholders: there is no catalogue-wide search to post to. It
+                is left out rather than restored as a box that 404s. Each
+                channel's A-Z is linked from its own card below.
+
+            IT IS NOT A PANEL. The first restoration put it on its own
+            surface-coloured block, which read as a box imported from
+            somewhere else and - because it carried its own width - stopped
+            short of the page gutter on the right. It is now simply the top of
+            the page: the same container and the same gutters as everything
+            else, separated from the list by one keyline, which is how this
+            design language separates things. -#}
+        <div class="home__intro">
+            <h1 class="home__title">{{ brand_name }}</h1>
+
+            {#- Only when it has actually been set. An unset tagline produces
+                NO ELEMENT, not an empty one with its spacing: the default used
+                to be "Change site branding in /config/parameters.yaml", an
+                instruction to whoever installed this, printed where visitors
+                read it. -#}
+            {% if brand_tagline|trim %}
+                <p class="home__tagline">{{ brand_tagline }}</p>
+            {% endif %}
+
+            <div class="home__welcome text--prose">
+                <p>{{ brand_name }} is a catalogue of programmes, episodes, clips and
+                    galleries, published from this site.</p>
             </div>
+
+            {#- PLURALISED PROPERLY, not with a bare "s". The `programmes`
+                key has plural forms - "Programme" / "Programmes" - and
+                tr() picks one from the count, which is also the only way
+                this works in the ten other locales. It read
+                "1 programmes". -#}
+            <p class="home__count">
+                <span data-count="{{ programme_count }}">{{ programme_count|number_format }}</span>
+                {{ tr('programmes', programme_count)|lower }}
+            </p>
         </div>
+
+        {#- THE CHANNELS. `master_brands` is already filtered to the ones that
+            are listed and already in order; see
+            App\Admin\Catalogue\CatalogueQueries::homepageMasterBrands().
+
+            Each one links to its service's SCHEDULE if that service has ever
+            broadcast anything, and to the A-Z of its programmes if it has
+            not - which is the case for a podcast channel, and for every
+            channel on a brand-new installation. Whether a service has a
+            schedule is decided in ONE place
+            (App\Catalogue\ServiceProgrammes::hasSchedule) so that this page
+            and the schedule page cannot disagree. -#}
+        {% if master_brands %}
+            <ul class="home__channels list-unstyled">
+                {% for channel in master_brands %}
+                    <li class="home__channel">
+                        {% if channel.href %}
+                            <a class="home__channel__link" href="{{ channel.href }}">
+                        {% else %}
+                            <div class="home__channel__link home__channel__link--inert">
+                        {% endif %}
+                            <span class="home__channel__picture">
+                                {{ ds_shared('image', channel.image_pid|default(''), 240, {0: 1/2, 600: 1/3, 1008: '240px'}, {
+                                    'is_lazy_loaded': false,
+                                }) }}
+                            </span>
+                            <span class="home__channel__name">{{ channel.name }}</span>
+                            {% if channel.detail %}
+                                <span class="home__channel__detail">{{ tr(channel.detail) }}</span>
+                            {% endif %}
+                        {% if channel.href %}
+                            </a>
+                        {% else %}
+                            </div>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% elseif master_brands_total > 0 %}
+            {#- Every channel has been hidden, which somebody did on purpose
+                and is a different sentence from "nothing is set up". -#}
+            <p class="home__nothing">{{ tr('home_all_channels_hidden') }}</p>
+        {% else %}
+            <p class="home__nothing">{{ tr('home_no_channels') }}</p>
+        {% endif %}
     </div>
-
-    <div class="b-g-p programmes-page" id="services">
-        <h2>{{ tr('schedules') }}</h2>
-
-        <div class="grid-wrapper">
-            <div class="grid 1/4@bpw2 1/4@bpe">
-                <h3 class="gamma--keyline br-keyline">{{ tr('television_abbr') }}</h3>
-                <ul class="list-unindented columns columns--2@bpb2 columns--2@bpw columns--1@bpw2 columns--1@bpe" data-list="tv-networks">
-                    {% for network in tv_networks %}
-                        <li><a href="{{ path('schedules_by_day', {'pid': network.getDefaultService().getPid()}) }}">{{ network.getName() }}</a></li>
-                    {% endfor %}
-                </ul>
-            </div>
-            <div class="grid 1/2@bpw2 1/2@bpe">
-                <h3 class="gamma--keyline br-keyline">{{ tr('national_radio') }}</h3>
-                <ul class="list-unindented columns columns--2@bpb2 columns--2@bpw" data-list="national-radio-networks">
-                    {% for network in national_radio_networks %}
-                        <li><a href="{{ path('schedules_by_day', {'pid': network.getDefaultService().getPid()}) }}">{{ network.getName()|replace({'BBC': ''})|trim }}</a></li>
-                    {% endfor %}
-                </ul>
-            </div>
-            <div class="grid 1/4@bpw2 1/4@bpe">
-                <h3 class="gamma--keyline br-keyline">{{ tr('nations_radio') }}</h3>
-                <ul class="list-unindented columns columns--2@bpb2 columns--2@bpw columns--1@bpw2 columns--1@bpe" data-list="regional-radio-networks">
-                    {% for network in regional_radio_networks %}
-                        <li><a href="{{ path('schedules_by_day', {'pid': network.getDefaultService().getPid()}) }}">{{ network.getName()|replace({'BBC': ''})|trim }}</a></li>
-                    {% endfor %}
-                </ul>
-            </div>
-            <div class="grid">
-                <h3 class="gamma--keyline br-keyline">{{ tr('local_radio') }}</h3>
-                <ul class="list-unindented columns columns--2@bpb2 columns--2@bpw columns--4@bpw2 columns--4@bpe" data-list="local-radio-networks">
-                    {% for network in local_radio_networks %}
-                        <li><a href="{{ path('schedules_by_day', {'pid': network.getDefaultService().getPid()}) }}">{{ network.getName()|replace({'BBC': ''})|trim }}</a></li>
-                    {% endfor %}
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-(function() {
-    if(!('querySelector' in document && 'classList' in document.body)) {
-        return;
-    }
-
-    var count = document.querySelector('[data-count]'),
-        updatesComplete = 0,
-        estimatedCount,
-        interval = 4000;
-
-    var increase = function() {
-        count.classList.remove('js-flash');
-        updatesComplete++;
-        estimatedCount++;
-        count.innerHTML = estimatedCount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-        setTimeout(function() { count.classList.add('js-flash') }, 10);
-
-        if (updatesComplete > 10) {
-            interval = 20000;
-        }
-
-        setTimeout(increase, interval);
-    };
-
-    if (count) {
-        estimatedCount = parseInt(count.getAttribute('data-count'), 10);
-        increase();
-    }
-})();
-</script>
 {% endblock %}

@@ -1,0 +1,99 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set actions %}
+        <a class="ad-button ad-button--primary" href="{{ path('admin_document_new', {type: 'article'}) }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New article
+        </a>
+        <a class="ad-button" href="{{ path('admin_document_new', {type: 'profile'}) }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New profile
+        </a>
+    {% endset %}
+
+    {{ ui.header(
+        'Pages',
+        'Editorial pages, built from blocks. An article is rows of blocks in two columns; a profile
+         is one subject with a list of blocks and its key facts. A page belongs to a programme, and
+         appears in that programme\'s Articles or Profiles section once it is published.',
+        null,
+        actions
+    ) }}
+
+    <form class="ad-filter" method="get" action="{{ path('admin_documents') }}">
+        <div class="ad-filter__field">
+            <label class="ad-field__label" for="q">Title, programme pid or reference</label>
+            <input class="ad-input" type="search" id="q" name="q" value="{{ search }}">
+        </div>
+        <div class="ad-filter__field">
+            <label class="ad-field__label" for="type">Kind</label>
+            <div class="ad-select-wrap">
+                <select class="ad-select" id="type" name="type">
+                    <option value="">Everything</option>
+                    <option value="article" {{ type == 'article' ? 'selected' : '' }}>Articles</option>
+                    <option value="profile" {{ type == 'profile' ? 'selected' : '' }}>Profiles</option>
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="ad-button">
+            {{ gelicon('basics', 'search', 'gel-icon gel-icon--text') }} Filter
+        </button>
+        {% if search or type %}
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_documents') }}">Clear</a>
+        {% endif %}
+    </form>
+
+    {% if rows is empty %}
+        <p class="ad-empty">
+            {% if search or type %}
+                Nothing matches that.
+            {% else %}
+                No pages yet. An article is the usual starting point.
+            {% endif %}
+        </p>
+    {% else %}
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr>
+                        <th>Title</th><th>Kind</th><th>Belongs to</th>
+                        <th class="ad-table__numeric">Blocks</th><th>State</th><th>Changed (UTC)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td class="ad-table__title">
+                                <a href="{{ path('admin_document_edit', {id: row.id}) }}">{{ row.title ?: '(untitled)' }}</a>
+                                <span class="ad-table__sub ad-pid">{{ row.content_id }}</span>
+                            </td>
+                            <td>
+                                {{ row.type == 'article' ? 'Article' : 'Profile' }}
+                                {% if row.profile_type == 'group' %}<span class="ad-tag">group</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if row.programme_id %}
+                                    <a href="{{ path('admin_programme_edit', {id: row.programme_id}) }}">{{ row.programme_title }}</a>
+                                {% elseif row.parent_pid %}
+                                    <span class="ad-u-muted ad-pid">{{ row.parent_pid }}</span>
+                                {% else %}
+                                    <span class="ad-u-muted">nothing</span>
+                                {% endif %}
+                            </td>
+                            <td class="ad-table__numeric">{{ row.block_count }}</td>
+                            <td>
+                                {% if row.state == 'published' %}
+                                    <span class="ad-tag ad-tag--on">Published</span>
+                                {% else %}
+                                    <span class="ad-tag">Draft</span>
+                                {% endif %}
+                            </td>
+                            <td class="ad-u-nowrap ad-u-muted">{{ row.updated_at|slice(0, 16) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ ui.pagination(total, page, perPage, 'admin_documents', {type: type, q: search}) }}
+    {% endif %}
+{% endblock %}

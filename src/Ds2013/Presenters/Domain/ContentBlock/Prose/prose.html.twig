@@ -8,16 +8,14 @@
         {% endif %}
         <div {% if content_block.isInPrimaryColumn() %}class="1/2@bpw pull--{{ content_block.getBlock().getMediaPosition() }}-spaced@bpw"{% endif %}>
             {% if content_block.getBlock().getClip() is not empty %}
-                <div class="component smp">{{ ds2013(
-                        'smp',
+                <div class="component">{{ ds2013(
+                        'player',
                         content_block.getBlock().getClip(),
                         content_block.getBlock().getStreamableVersion(),
-                        [],
                         {
-                            'autoplay': false,
-                            'audio_to_playspace': false,
                             'sizes': {1: 1/1, 600: 1/2, 770: 1/4, 1008: '250px'},
                             'default_width': 320,
+                            'anchor': 'prose-play-' ~ content_block.getBlock().getClip().getPid(),
                         }
                     ) }}</div>
             {% endif %}

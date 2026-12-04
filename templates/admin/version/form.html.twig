@@ -1,0 +1,106 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+{% import 'admin/_field.html.twig' as widgets %}
+
+{% block body %}
+    {% set breadcrumb %}
+        <a href="{{ path('admin_programmes') }}">Programmes</a> /
+        <a href="{{ path('admin_programme_edit', {id: item.id}) }}">{{ item.title }}</a> /
+        <a href="{{ path('admin_versions', {id: item.id}) }}">Versions</a>
+    {% endset %}
+
+    {% set actions %}
+        {% if version %}
+            <a class="ad-button" href="{{ path('admin_broadcast_new', {version: version.id}) }}">
+                {{ gelicon('basics', 'calendar', 'gel-icon gel-icon--text') }} Schedule a broadcast
+            </a>
+            {{ ui.deleteButton(
+                'admin_version_delete',
+                version.id,
+                csrf_token,
+                'Delete version',
+                'Delete version ' ~ version.pid ~ ', its broadcasts and its files?'
+            ) }}
+        {% endif %}
+    {% endset %}
+
+    {{ ui.header(
+        version ? ('Version ' ~ version.pid) : 'New version',
+        version
+            ? null
+            : 'The pid is generated. Give it a duration if you know it: a broadcast can then work
+               out its own end time from the start time.',
+        breadcrumb,
+        actions
+    ) }}
+
+    {% embed 'admin/_form.html.twig' with {form: form, action: action} %}
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save
+            </button>
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_versions', {id: item.id}) }}">Cancel</a>
+        {% endblock %}
+    {% endembed %}
+
+    {% if version %}
+        <h2>Files</h2>
+        {% if media is empty %}
+            <p class="ad-u-muted">
+                Nothing attached. Until there is, this version is not streamable or downloadable,
+                and the programme does not appear in any "available now" listing.
+            </p>
+        {% else %}
+            <div class="ad-table-scroll">
+                <table class="ad-table">
+                    <thead><tr><th>File</th><th>Kind</th><th class="ad-table__numeric">Size</th>
+                    <th class="ad-table__numeric">Duration</th><th>Download</th>
+                    <th class="ad-table__actions">&nbsp;</th></tr></thead>
+                    <tbody>
+                        {% for file in media %}
+                            <tr>
+                                <td class="ad-table__title">
+                                    {{ file.original_filename }}
+                                    <span class="ad-table__sub">{{ file.mime_type }}</span>
+                                </td>
+                                <td><span class="ad-tag">{{ file.kind }}</span></td>
+                                <td class="ad-table__numeric">{{ (file.byte_size / 1048576)|round(1) }} MB</td>
+                                <td class="ad-table__numeric">{{ file.duration ? file.duration ~ 's' : '-' }}</td>
+                                <td>{{ file.is_downloadable ? 'yes' : 'no' }}</td>
+                                <td class="ad-table__actions">
+                                    {{ ui.deleteButton(
+                                        'admin_media_delete',
+                                        file.id,
+                                        csrf_token,
+                                        'Remove',
+                                        'Remove ' ~ file.original_filename ~ '?'
+                                    ) }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        <h3>Attach a file</h3>
+        <p class="ad-u-muted">
+            Stored outside the web root and served by a controller that authorises first, so
+            nothing is reachable by guessing a path. Attaching a file is also what sets the
+            availability columns the listing queries select on.
+        </p>
+        <form class="ad-form" method="post" enctype="multipart/form-data"
+              action="{{ path('admin_media_upload', {id: version.id}) }}">
+            <input type="hidden" name="_form" value="{{ uploadForm.name }}">
+            <input type="hidden" name="_token" value="{{ uploadForm.csrfToken }}">
+            <div class="ad-fields">
+                {% for f in uploadForm.fields %}{{ widgets.field(f) }}{% endfor %}
+            </div>
+            <div class="ad-actions">
+                <button type="submit" class="ad-button ad-button--primary">
+                    {{ gelicon('basics', 'upload', 'gel-icon gel-icon--text') }} Upload
+                </button>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

@@ -26,7 +26,7 @@ class RelatedLinkBuilder extends AbstractBuilder
     {
         $self = new self();
         return $self->with([
-            'uri' => 'https://www.bbc.co.uk/something',
+            'uri' => 'https://example.org/something',
             'isExternal' => false,
         ]);
     }

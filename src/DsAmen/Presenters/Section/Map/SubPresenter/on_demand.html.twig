@@ -42,15 +42,18 @@
     {%- if presenter.getProgrammeContainer().getAvailableEpisodesCount() > 0 and not presenter.showMiniMap() -%}
         <div class="map__additional-info gel-pica br-keyline media__meta-row--separator">
             <p>
+                {#- Television used to go to an external player here, with a
+                    title naming it, while radio already came to this site's
+                    own availability page. Both go to the local page now: the
+                    programmes on this site are files this site serves, so
+                    there is nowhere else for the link to point. That makes
+                    `all_episodes_iplayer_radio_title` ("All %1 episodes
+                    available") the right wording for both, in every locale,
+                    rather than editing one string in eleven .po files. -#}
                 <a
                     data-linktrack="{{ presenter.getAllLinkLocation() }}"
-                    {% if presenter.getProgrammeContainer().isRadio() %}
-                        title="{{ tr('all_episodes_iplayer_radio_title', {'%1': presenter.getProgrammeContainer().getTitle()}) }}"
-                        href="{{ path('programme_episodes_player', {'pid': presenter.getProgrammeContainer().getPid()}) }}"
-                    {% else %}
-                        title="{{ tr('all_episodes_iplayer_title', {'%1': presenter.getProgrammeContainer().getTitle()}) }}"
-                        href="{{ path('iplayer_episodes', {'pid': presenter.getProgrammeContainer().getPid()}) }}"
-                    {% endif %}
+                    title="{{ tr('all_episodes_iplayer_radio_title', {'%1': presenter.getProgrammeContainer().getTitle()}) }}"
+                    href="{{ path('programme_episodes_player', {'pid': presenter.getProgrammeContainer().getPid()}) }}"
                     class="gel-pica-bold istats--all-on-demand">
                     {{- tr('all_available_episodes') -}}
                 </a>

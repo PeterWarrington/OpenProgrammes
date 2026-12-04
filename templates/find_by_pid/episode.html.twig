@@ -35,7 +35,25 @@
             {% endif %}
 
             <div class="grid grid--bounded 13/24@bpw2 13/24@bpe">
-                <div class="br-box-page prog-box">
+                {#- EDITING: the side column, which is where an episode's
+                    featured items go.
+
+                    Marked on the always-present column and not on the
+                    `component` below it, for the same reason as on the brand
+                    page: that component is inside
+                    `{% if promotions.regular %}` and an episode with no
+                    featured items renders none of it, so there would be
+                    nothing to click. The affordance is injected client-side.
+
+                    An episode page ALSO shows its ancestors' cascading
+                    featured items in this same list, and those belong to the
+                    brand rather than to this page - so only the ones whose
+                    context is this episode are marked as items below. -#}
+                <div class="br-box-page prog-box"{{ edit_region('promotions', {
+                    label: 'Featured items',
+                    accepts: 'promotion',
+                    count: promotions.regular|length,
+                }) }}>
                     {# TODO Live Text Stream #}
 
                     {% if promotions.regular %}
@@ -43,7 +61,11 @@
                             <div class="component__body">
                                 <ul class="list-unstyled">
                                     {% for promo in promotions.regular %}
-                                        <li>{{ ds2013('promotion', promo, {
+                                        <li{{ edit_region('promotion', {
+                                            item: promo.getPid(),
+                                            position: loop.index0,
+                                            label: 'Featured item',
+                                        }) }}>{{ ds2013('promotion', promo, {
                                                 'title_tag': 'h2',
                                                 'highlight_box_classes': 'promotion--inset@bpw highlight-box--list',
                                                 'promo_link_track_title' : 'promo_title_position' ~ loop.index,
@@ -141,9 +163,24 @@
                         </div>
                     {% endif %}
 
+                    {#- EDITING: the credits.
+
+                        Marked on the component, which renders only when there
+                        ARE credits - and that is deliberate here rather than
+                        an oversight of the empty-region rule. The region bar
+                        would otherwise have to go on this episode's whole
+                        side column, which already carries the featured-items
+                        region and would then say "Credits" above the featured
+                        items. An episode with no credits is reached from the
+                        "Credits" button in the editing bar instead, which
+                        opens the same panel. -#}
                     {% if contributions %}
                         <div class="component component--box component--box-flushbody-vertical component--box--primary"
-                             id="credits">
+                             id="credits"{{ edit_region('credits', {
+                                 label: 'Credits',
+                                 accepts: 'person',
+                                 count: contributions|length,
+                             }) }}>
                             <div class="component__header br-box-page">
                                 <h2>{{ tr('credits', programme.getContributionsCount()) }}</h2>
                             </div>

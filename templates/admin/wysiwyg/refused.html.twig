@@ -1,0 +1,25 @@
+{% extends 'admin/base.html.twig' %}
+
+{#
+    "You cannot edit that here", said in a sentence rather than as a 404.
+
+    Reached when /admin/edit/<path> names a page that does not exist, a page
+    with no editable regions marked up, or a page whose subject is not in the
+    catalogue. All three are worth distinguishing from each other and all three
+    are worth distinguishing from "the editor is broken", which is what an
+    empty page with a toolbar on it would look like.
+#}
+
+{% block body %}
+    <div class="ad-panel">
+        <h1>Nothing to edit at that address</h1>
+        <p>{{ because }}</p>
+        <p class="ad-meta"><code>{{ publicPath }}</code></p>
+        <p class="ad-actions">
+            <a class="ad-button" href="{{ publicPath }}">
+                {{ gelicon('basics', 'external-link', 'gel-icon gel-icon--text') }} Look at the page
+            </a>
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_dashboard') }}">Back to Admin</a>
+        </p>
+    </div>
+{% endblock %}

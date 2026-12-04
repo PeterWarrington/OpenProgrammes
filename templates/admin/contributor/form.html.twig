@@ -1,0 +1,59 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set breadcrumb %}<a href="{{ path('admin_contributors') }}">Contributors</a>{% endset %}
+
+    {% set actions %}
+        {% if contributor %}
+            {{ ui.deleteButton(
+                'admin_contributor_delete',
+                contributor.id,
+                csrf_token,
+                'Delete',
+                'Delete "' ~ contributor.name ~ '"?'
+            ) }}
+        {% endif %}
+    {% endset %}
+
+    {{ ui.header(
+        contributor ? (contributor.presentation_name ?: contributor.name) : 'New contributor',
+        null,
+        breadcrumb,
+        actions
+    ) }}
+
+    {% embed 'admin/_form.html.twig' with {form: form, action: action} %}
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save
+            </button>
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_contributors') }}">Cancel</a>
+        {% endblock %}
+    {% endembed %}
+
+    {% if contributor and contributions is defined and contributions is not empty %}
+        <h2>Credited on</h2>
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead><tr><th>Programme</th><th>Role</th><th>Character</th></tr></thead>
+                <tbody>
+                    {% for row in contributions %}
+                        <tr>
+                            <td class="ad-table__title">
+                                {% if row.programme_id %}
+                                    <a href="{{ path('admin_contributions', {id: row.programme_id}) }}">{{ row.programme_title }}</a>
+                                    <span class="ad-table__sub ad-pid">{{ row.programme_pid }}</span>
+                                {% else %}
+                                    <span class="ad-u-muted">a version or segment</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ row.role }}</td>
+                            <td class="ad-u-muted">{{ row.character_name ?: '-' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

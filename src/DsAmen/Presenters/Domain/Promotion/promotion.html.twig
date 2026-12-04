@@ -2,12 +2,27 @@
     <div class="media__body">
         <div class="media__details {{ promotion.getBrandingBoxClass() }}">
             <{{ promotion.getOption('h_tag') }} class="{{ promotion.getOption('title_size') }} media__meta-group" data-linktrack="{{ promotion.getOption('link_location_prefix') }}media">
-                <a class="box-link__target {{ promotion.getTextBrandingClass() }}" href="{{ promotion.getUrl() }}">
+                {#- EDITING: a featured item's words, changed where they are shown.
+                    `edit_field()` returns '' unless this is an editing render,
+                    so a reader's markup is unchanged - see
+                    App\Admin\Twig\EditingExtension. The subject carries the
+                    item's PID rather than a row id, because that is what the
+                    domain object exposes and a database id has no business
+                    being in the markup of a public page. -#}
+                <a class="box-link__target {{ promotion.getTextBrandingClass() }}" href="{{ promotion.getUrl() }}"{{ edit_field('title', {
+                    subject: 'promotion:' ~ promotion.getPid(),
+                    label: 'Featured item title',
+                    nonav: true
+                }) }}>
                     {{- promotion.getTitle() -}}
                 </a>
             </{{ promotion.getOption('h_tag') }}>
             {%- if promotion.getOption('show_synopsis') -%}
-                <p class="gel-brevier media__meta-row">{{ promotion.getSynopsis() }}</p>
+                <p class="gel-brevier media__meta-row"{{ edit_field('shortSynopsis', {
+                    subject: 'promotion:' ~ promotion.getPid(),
+                    kind: 'multiline',
+                    label: 'Featured item description'
+                }) }}>{{ promotion.getSynopsis() }}</p>
             {%- endif -%}
             {% if promotion.getRelatedLinks() %}
                 <ul class="list-standard gel-brevier box-link__elevated">

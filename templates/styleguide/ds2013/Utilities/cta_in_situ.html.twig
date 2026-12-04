@@ -16,22 +16,10 @@
 
 {% block content %}
     <p>
-        This page shows what the CTAs look like in situ.
-        If any CTA's don't appear, the programme may no longer be available. Find a new available programme and update the Styleguide.
+        This page shows what the CTAs look like in situ, on cards built from real catalogue
+        rows. A play button is only shown for something that is actually available, so a CTA
+        that does not appear means the programme behind it has no media attached.
     </p>
-    <h3>Branding Options</h3>
-    Choose branding:
-    <ul class="list-unstyled">
-        <li style="display: inline-block;">
-            <a href="{{ path('ds2013_styleguide_utilities/cta') }}">Base Branding</a> |
-        </li>
-        <li style="display: inline-block;">
-            <a href="{{ path('ds2013_styleguide_utilities/cta', {'branding_context': 'b006q2x0'}) }}">Doctor Who</a> |
-        </li>
-        <li style="display: inline-block;">
-            <a href="{{ path('ds2013_styleguide_utilities/cta', {'branding_context': 'b006qpgr'}) }}">The Archers</a>
-        </li>
-    </ul>
     <h3>Collapsed Broadcast</h3>
     <div class="grid-wrapper section">
         <div class="grid 1/1 1/2@bpw">
@@ -93,36 +81,18 @@
             }) }}
         </div>
         <div class="grid 1/2 1/4@bpw">
+            {#- AN AUDIO EPISODE ON A TELEVISION CHANNEL. The one deliberate
+                mismatch the demo catalogue carries, because what the play
+                button says for it is not obvious and this is the page that
+                has to show it.
 
-        </div>
-        <div class="grid 1/2 1/4@bpw">
-            <h5>Radio Video Clip</h5>
-            {{ ds2013('programme', radioVideoClip, {
-                'context_programme': radioVideoClip,
-                'highlight_box_classes':'programme--grid@bpb1 programme--grid@bpw',
-                'image_options': {
-                    'classes': '1/1@bpb1 1/1@bpw',
-                    'default_width': 240,
-                    'sizes': { 0: 1/2, 768: 1/4, 1008: '240px'},
-                }
-            }) }}
-        </div>
-        <div class="grid 1/2 1/4@bpw">
+                There used to be two more - video on a radio channel, and a
+                video clip on one - which needed three extra rows in the seed
+                to demonstrate a combination nobody has. They are gone with
+                the invented catalogue. -#}
             <h5>TV Audio Episode</h5>
             {{ ds2013('programme', tvAudioEpisode, {
                 'context_programme': tvAudioEpisode,
-                'highlight_box_classes':'programme--grid@bpb1 programme--grid@bpw',
-                'image_options': {
-                    'classes': '1/1@bpb1 1/1@bpw',
-                    'default_width': 240,
-                    'sizes': { 0: 1/2, 768: 1/4, 1008: '240px'},
-                }
-            }) }}
-        </div>
-        <div class="grid 1/2 1/4@bpw">
-            <h5>Radio Video Episode</h5>
-            {{ ds2013('programme', radioVideoEpisode, {
-                'context_programme': radioVideoEpisode,
                 'highlight_box_classes':'programme--grid@bpb1 programme--grid@bpw',
                 'image_options': {
                     'classes': '1/1@bpb1 1/1@bpw',

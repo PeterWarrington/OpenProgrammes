@@ -244,25 +244,23 @@ class ByDayController extends SchedulesBaseController
             return [];
         }
 
+        // ================ THERE IS NO ALLOW LIST HERE ANY MORE ==============
+        //
+        // This used to intersect the result with a constant naming ten
+        // television network ids - the upstream broadcaster's own channels.
+        // Any other catalogue got an EMPTY channel switcher on every schedule
+        // page, with nothing saying why, because none of its networks were on
+        // the list. The list is gone: every published television network whose
+        // service was on air in the period being looked at is offered, which
+        // is what the switcher is for.
         $allTvNetworks = $networksService->findPublishedNetworksByType(
             ['TV'],
             NetworksService::NO_LIMIT
         );
-        $whitelistedNetworks = [
-            'bbc_one',
-            'bbc_two',
-            'bbc_three',
-            'bbc_four',
-            'cbbc',
-            'cbeebies',
-            'bbc_news24',
-            'bbc_parliament',
-            'bbc_alba',
-            's4cpbs',
-        ];
-        return array_filter($allTvNetworks, function (Network $network) use ($broadcastDay, $whitelistedNetworks) {
-            return in_array((string) $network->getNid(), $whitelistedNetworks) &&
-                $broadcastDay->serviceIsActiveInThisPeriod($network->getDefaultService());
+
+        return array_filter($allTvNetworks, function (Network $network) use ($broadcastDay) {
+            return $network->getDefaultService()
+                && $broadcastDay->serviceIsActiveInThisPeriod($network->getDefaultService());
         });
     }
 

@@ -1,0 +1,84 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set breadcrumb %}
+        <a href="{{ path('admin_programmes') }}">Programmes</a> /
+        <a href="{{ path('admin_programme_edit', {id: programme.id}) }}">{{ programme.title }}</a>
+    {% endset %}
+
+    {{ ui.header(
+        'Credits for ' ~ programme.title,
+        'The programme page checks contributions_count before it renders a credits section, so
+         adding a credit here also recounts it. Without that the credit exists and is not shown.',
+        breadcrumb,
+        null
+    ) }}
+
+    {% if rows is empty %}
+        <p class="ad-empty">No credits yet.</p>
+    {% else %}
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr><th>Contributor</th><th>Role</th><th>Character</th>
+                    <th class="ad-table__numeric">Position</th><th class="ad-table__actions">&nbsp;</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td class="ad-table__title">
+                                <a href="{{ path('admin_contributor_edit', {id: row.contributor_id}) }}">
+                                    {{ row.presentation_name ?: row.name }}
+                                </a>
+                                <span class="ad-table__sub ad-pid">{{ row.pid }}</span>
+                            </td>
+                            <td>{{ row.role }}</td>
+                            <td class="ad-u-muted">{{ row.character_name ?: '-' }}</td>
+                            <td class="ad-table__numeric">{{ row.position ?: '-' }}</td>
+                            <td class="ad-table__actions">
+                                {{ ui.deleteButton(
+                                    'admin_contribution_delete',
+                                    row.id,
+                                    csrf_token,
+                                    'Remove',
+                                    'Remove this credit?'
+                                ) }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2>Add a credit</h2>
+    {% if not hasRoles %}
+        <div class="ad-flash ad-flash--problem" role="alert">
+            {{ gelicon('basics', 'alert', 'gel-icon gel-icon--small') }}
+            <div class="ad-flash__body">
+                There are no credit roles in the <code>credit_role</code> table, so nothing can be
+                credited yet. Credit roles are a controlled vocabulary shared across the whole
+                catalogue - deliberately not editable per-programme, because "Presenter",
+                "presenter" and "Host" as three separate roles makes the credits useless for
+                anything that groups by role. Load them with an import or a fixture.
+            </div>
+        </div>
+    {% elseif not hasContributors %}
+        <div class="ad-flash ad-flash--problem" role="alert">
+            {{ gelicon('basics', 'alert', 'gel-icon gel-icon--small') }}
+            <div class="ad-flash__body">
+                There are no contributors yet.
+                <a href="{{ path('admin_contributor_new') }}">Add one first</a>.
+            </div>
+        </div>
+    {% else %}
+        {% embed 'admin/_form.html.twig' with {form: form, action: action} %}
+            {% block actions %}
+                <button type="submit" class="ad-button ad-button--primary">
+                    {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} Add credit
+                </button>
+            {% endblock %}
+        {% endembed %}
+    {% endif %}
+{% endblock %}

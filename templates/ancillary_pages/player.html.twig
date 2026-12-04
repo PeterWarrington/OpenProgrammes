@@ -9,33 +9,20 @@
     <meta property="twitter:card" content="player"/>
     <meta property="twitter:title" content="{{ twitter_title }}"/>
     <meta property="twitter:description" content="{{ clip.getShortSynopsis() }}"/>
-    <meta property="twitter:image" content="{{ clip.getImage().getUrl(640,360) }}"/>
+    <meta property="twitter:image" content="{{ clip.getImage().getUrl(640,360)|local_image(true) }}"/>
     <meta property="twitter:image:width" content="640"/>
     <meta property="twitter:image:height" content="360"/>
     <meta property="twitter:player" content="{{ context.canonicalUrl() }}?chromeless"/>
     <meta property="twitter:player:width" content="576"/>
     <meta property="twitter:player:height" content="324"/>
-    <script type="text/javascript" src="https://nav.files.bbci.co.uk/orbit/2.0.0-296.9bee3fd/js/require.min.js"></script>
-    <script>
-        requirejs.config({
-            "paths": {
-                'jquery-1.9': "https://static.bbci.co.uk/frameworks/jquery/0.4.1/sharedmodules/jquery-1.9.1",
-                'bump-3': "//emp.bbci.co.uk/emp/bump-3/bump-3",
-                'smp/smpFactory': "{{ asset_js("js/smp/smpFactory.js") }}",
-                'smp/smp': "{{ asset_js("js/smp/smp.js") }}",
-                'smp/recommendationsBump': "{{ asset_js("j  s/smp/recommendationsBump.js") }}"
-            },
-            "priority": ['jquery-1.9', 'rv-bootstrap', 'timezone-notification'],
-            "map": {
-                "*": {
-                    "jquery": "jquery-1.9"
-                }
-            }
-        });
-    </script>
+    {#- No script. The player on this page is a plain <video>/<audio>
+        element, so this frame needs no module loader at all - it used to pull
+        in RequireJS purely to boot the Standard Media Player. -#}
 
-    <? /* Facebook pages that are allowed to edit FB preview titles and descriptions */ ?>
-    <meta property="fb:pages" content="{{ context.getBBCFacebookPageIds() }}">
+    {#- Facebook pages allowed to edit FB preview titles and descriptions.
+        Empty unless a deployment supplies its own ids; see
+        MetaContext::getFacebookPageIds(). -#}
+    {% if context.getFacebookPageIds() %}<meta property="fb:pages" content="{{ context.getFacebookPageIds() }}">{% endif %}
 
     <style type="text/css">
         body {
@@ -148,15 +135,12 @@
     <div class="episode-playout">
         {% if embeddable %}
             {{ ds2013(
-                'smp',
+                'player',
                 clip,
                 streamable_version,
-                segment_events,
                 {
-                    'autoplay': has_chrome ? false : true,
-                    'uas': false,
                     'sizes': {1: 1/1},
-                    'audio_to_playspace': false
+                    'default_width': 640,
                 }
             ) }}
         {% else %}
@@ -186,15 +170,7 @@
             </p>
         </div>
         <div class="footer">
-            <div class="footer__logo">
-                <img src="{{ asset("images/bbc-blocks-light.png") }}" alt="">
-            </div>
-
-            <div class="footer__links">
-                <a href="http://www.bbc.co.uk/terms" target="_blank">Terms &amp; conditions</a>
-                <span class="footer__divider"></span>
-                <a href="http://www.bbc.co.uk/help" target="_blank">Help</a>
-            </div>
+            <div class="footer__logo">{{ brand_short_name }}</div>
         </div>
     {% endif %}
 {% endblock %}

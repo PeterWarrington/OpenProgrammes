@@ -13,6 +13,15 @@
 {% block body_inner %}
     <div class="b-g-p no-margin-vertical islet--vertical br-box-highlight br-highlight-bg-onbg080" id="schedule-header">
         {%- block header_links -%}{%- endblock -%}
+        {#- EVERY PROGRAMME ON THIS CHANNEL.
+
+            A schedule only knows about the day it is showing, so "what else
+            is on this channel" is a question it cannot answer. The A-Z can,
+            and it is the page the front of the site links to for a channel
+            with no schedule at all - see App\Controller\AtozController. -#}
+        <p class="micro no-margin">
+            <a href="{{ path('service_atoz', {'pid': service.getPid()}) }}">{{ tr('atoz_all_programmes') }}</a>
+        </p>
         <h1>
             <span class="visually-hidden">
                 <span class="outlet">

@@ -1,6 +1,8 @@
 .cta {
     a {
         display: block;
+        // A play/listen control is an affordance, not a link in prose.
+        text-decoration: none;
 
         &:active,
         &:focus,
@@ -17,15 +19,6 @@
         width: $programme-icon-basic-box-size;
         color: #ffffff;
         background: #000000;
-
-        &.iplayer-icon {
-            background: $iplayer-pink;
-        }
-
-        // Unused, just an example for the moment
-        &.sounds-icon {
-            background: #ff4900;
-        }
     }
 
     &:hover,
@@ -35,16 +28,6 @@
             .cta__icon.cta__with-link {
                 color: #000000;
                 background: #ffffff;
-
-                &.iplayer-icon {
-                    background: $iplayer-grey;
-                    color: $iplayer-pink;
-                }
-
-                &.sounds-icon {
-                    color: #ff4900;
-                    background: #ffffff;
-                }
             }
         }
     }
@@ -58,16 +41,6 @@
         .cta__without-link {
             color: #000000;
             background: #ffffff;
-
-            &.iplayer-icon {
-                background: $iplayer-grey;
-                color: $iplayer-pink;
-            }
-
-            &.sounds-icon {
-                color: #ff4900;
-                background: #ffffff;
-            }
         }
     }
 }

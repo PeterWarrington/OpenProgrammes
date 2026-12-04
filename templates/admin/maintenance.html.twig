@@ -1,0 +1,59 @@
+{#
+    MAINTENANCE: one button, and whether anything is out of date.
+
+    ===================== WHY THIS PAGE IS SO SHORT NOW ======================
+
+    It used to explain the denormalisation layer in four paragraphs, list the
+    column names, and print a per-step table of rows changed:
+    `aggregated_episodes_count`, `collapsed_broadcast`, `ancestry` and the
+    rest. That is the schema vocabulary this project has spent several waves
+    getting out of the author's view, and this was the least justifiable place
+    for it - the WHOLE POINT of the denormaliser is that nobody has to think
+    about any of it.
+
+    So it is one sentence about what this does, one button, and one sentence
+    about what it just did. The per-step breakdown still exists, in
+    `bin/console admin:rebuild-denormalised`, where somebody debugging can
+    read it.
+
+    This page is also no longer in the admin navigation - see
+    App\Admin\Controller\AdminController::navigation(). It is reachable by URL
+    and it is a recovery tool, not a destination.
+#}
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {{ ui.header(
+        'Maintenance',
+        'Everything published here keeps the site consistent as it goes, so there is normally
+         nothing to do here. If a programme is published but does not appear where you expect it,
+         this recomputes what the public pages read.',
+        null,
+        null
+    ) }}
+
+    <form method="post" action="{{ path('admin_maintenance_rebuild') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <button type="submit" class="ad-button ad-button--primary">
+            {{ gelicon('basics', 'refresh', 'gel-icon gel-icon--text') }} Check and repair
+        </button>
+    </form>
+
+    {% if report %}
+        <p>
+            {% if report.totalChanged == 0 %}
+                Nothing needed changing.
+            {% else %}
+                Brought {{ report.totalChanged }} thing{{ report.totalChanged == 1 ? '' : 's' }}
+                up to date.
+            {% endif %}
+        </p>
+    {% endif %}
+
+    <p class="ad-u-muted">
+        The same thing from a shell, with a <code>--check</code> mode that reports without
+        writing and exits non-zero if anything is out of date:
+    </p>
+    <p><code>bin/console admin:rebuild-denormalised --check</code></p>
+{% endblock %}

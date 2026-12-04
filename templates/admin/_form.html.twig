@@ -1,0 +1,89 @@
+{#
+    A whole Admin form: the error summary, the fieldsets, the actions.
+
+    Used with `embed`, so a page supplies its own buttons without repeating the
+    <form> tag, the CSRF token or the error summary:
+
+        {% embed 'admin/_form.html.twig' with {form: form, action: path(...)} %}
+            {% block actions %}
+                <button type="submit" class="ad-button ad-button--primary">Save</button>
+            {% endblock %}
+        {% endembed %}
+
+    `enctype` is only needed when the form carries a file field.
+
+    The error summary at the top is not decoration. These are long editorial
+    forms, and a failure on field fourteen is otherwise a hunt; each entry
+    links to the control that needs fixing.
+#}
+{% import 'admin/_field.html.twig' as widgets %}
+
+{% if form.hasErrors %}
+    {% set problemCount = form.errorSummary|length + form.formErrors|length %}
+    <div class="ad-errors" role="alert">
+        <h2>{{ problemCount }} thing{{ problemCount == 1 ? '' : 's' }} to fix</h2>
+        <ul>
+            {% for message in form.formErrors %}
+                <li>{{ message }}</li>
+            {% endfor %}
+            {% for name, message in form.errorSummary %}
+                <li><a href="#f-{{ name }}">{{ message }}</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+<form class="ad-form" method="post" action="{{ action }}"
+      {% if enctype|default('') %}enctype="{{ enctype }}"{% endif %}>
+    <input type="hidden" name="_form" value="{{ form.name }}">
+    <input type="hidden" name="_token" value="{{ form.csrfToken }}">
+    {% for f in form.hiddenFields %}
+        <input type="hidden" name="{{ f.name }}" value="{{ f.value|default('') }}">
+    {% endfor %}
+
+    {% for section in form.sections %}
+        <fieldset class="ad-fieldset">
+            {% if section.legend %}<legend class="ad-fieldset__legend">{{ section.legend }}</legend>{% endif %}
+            <div class="ad-fields">
+                {% for f in section.fields %}{{ widgets.field(f) }}{% endfor %}
+            </div>
+        </fieldset>
+    {% endfor %}
+
+    <div class="ad-actions">
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save
+            </button>
+        {% endblock %}
+    </div>
+</form>
+
+{#
+    THE PICKER BUNDLE, loaded only where there is something for it to mount on.
+
+    `form.hasPickers` is true when any field called `searchable()`. An index
+    screen with no choice field on it does not fetch a React bundle, and a
+    screen with two forms on it (People > contributions) gets two of these -
+    which is why the configuration is a CLASS and not an id, and why
+    assets/js-admin/forms/index.jsx boots once and then scans the whole
+    document rather than being handed one form.
+
+    The configuration is a JSON script block rather than data attributes for
+    the same reason the editing shell's is: one of the values is a CSRF token
+    and another is a path with a query string, and escaping those into
+    attributes by hand is how a quoting bug gets into a page.
+
+    `defer`, and nothing on the page depends on it having run: if it 404s, is
+    blocked, or throws, every one of these fields is still the `<select>` the
+    server rendered.
+#}
+{% if form.hasPickers %}
+    <script type="application/json" class="ad-picker-config">{{ {
+        csrfToken: form.csrfToken,
+        endpoints: {
+            catalogueSearch: path('admin_api_catalogue_search'),
+        },
+    }|json_encode|raw }}</script>
+    <script src="{{ asset('js/admin-forms.js') }}" defer></script>
+{% endif %}

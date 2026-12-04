@@ -11,6 +11,12 @@ use BBC\ProgrammesPagesService\Domain\ValueObject\Pid;
 
 class MetaContext
 {
+    /**
+     * The pid of the fallback image. Opaque, and deliberately not a stored
+     * file: see the constructor.
+     */
+    private const FALLBACK_IMAGE_PID = 'p9hld1ng';
+
     /** @var string */
     private $description = '';
 
@@ -38,11 +44,33 @@ class MetaContext
     /** @var  bool */
     private $metaNoIndex;
 
-    public function __construct($context = null, string $canonicalUrl = '', bool $metaNoIndex = false, $overriddenDescription = null)
-    {
+    /**
+     * The broadcaster's name, from the `brand_name` parameter.
+     *
+     * It is a CONSTRUCTOR ARGUMENT and not a literal because this class is
+     * where the page title and the fallback social image are decided, and
+     * both of those used to name the BBC. Nothing builds a MetaContext by
+     * hand: App\ValueObject\MetaContextFactory is the one place the
+     * parameter is read, and App\Controller\BaseController goes through it.
+     *
+     * An empty string is the "nobody told us" case, and it degrades to no
+     * prefix at all rather than to somebody else's brand.
+     *
+     * @var string
+     */
+    private $brandName;
+
+    public function __construct(
+        $context = null,
+        string $canonicalUrl = '',
+        bool $metaNoIndex = false,
+        $overriddenDescription = null,
+        string $brandName = ''
+    ) {
         $this->canonicalUrl = $canonicalUrl;
         $this->context = $context;
         $this->metaNoIndex = $metaNoIndex;
+        $this->brandName = $brandName;
         if ($context instanceof CoreEntity) {
             $this->description = $context->getShortSynopsis();
             $this->image = $context->getImage();
@@ -63,11 +91,18 @@ class MetaContext
         }
 
         if ($this->image === null) {
+            // The social-card image for a page whose subject has none of its
+            // own. App\Controller\ImageController answers any recipe of any
+            // pid with a flat placeholder at the requested aspect ratio, so
+            // the pid here does not have to name a stored file - but it does
+            // have to be a valid pid (8+ lower-case alphanumerics, no
+            // vowels), because every presenter builds a URL from it.
+            $label = $this->brandName !== '' ? $this->brandName : 'Placeholder image';
             $this->image = new Image(
-                new Pid('p01tqv8z'),
-                'bbc_640x360.png',
-                'BBC Blocks for /programmes',
-                'BBC Blocks for /programmes',
+                new Pid(self::FALLBACK_IMAGE_PID),
+                $label,
+                $label,
+                $label,
                 'standard',
                 'png'
             );
@@ -92,9 +127,19 @@ class MetaContext
         return $this->description;
     }
 
-    public function getBBCFacebookPageIds(): string
+    /**
+     * The `fb:pages` meta tag's value, which is empty here.
+     *
+     * `fb:pages` is a claim that the page belongs to a particular set of
+     * Facebook pages, and the upstream site listed the broadcaster's own
+     * fifty-odd page ids. Those are not ours to assert, and a page id is not
+     * something this application can derive from anything it knows - so the
+     * list is gone and the templates omit the tag when this is empty. A
+     * deployment that wants it adds its own ids here, or better, a parameter.
+     */
+    public function getFacebookPageIds(): string
     {
-        return implode(',', $this->bbcFacebookPageIds());
+        return '';
     }
 
     public function image(): Image
@@ -128,70 +173,16 @@ class MetaContext
     }
 
     /**
-     * @return int[]
+     * The `<title>` prefix: the network the programme belongs to, else the
+     * broadcaster, else nothing.
+     *
+     * Almost every programme has a network, so the fallback is rare - but it
+     * is the whole title of a page about a programme that has not been given
+     * a master brand yet, which is a thing Admin lets you create.
      */
-    private function bbcFacebookPageIds(): array
-    {
-        return [
-            6025943146,
-            7397061762,
-            7519460786,
-            7833211321,
-            8244244903,
-            8251776107,
-            8585725981,
-            21750735380,
-            80758950658,
-            125309456546,
-            130593816777,
-            154344434967,
-            228735667216,
-            260212261199,
-            260967092113,
-            294662213128,
-            295830058648,
-            304314573046,
-            401538510458,
-            107909022566650,
-            118883634811868,
-            129044383774217,
-            156060587793370,
-            156400551056385,
-            163571453661989,
-            168895963122035,
-            185246968166196,
-            193022337414607,
-            193435954068976,
-            194575130577797,
-            215504865453262,
-            239931389545417,
-            273726292719943,
-            283348121682053,
-            286567251709437,
-            292291897588734,
-            310719525611571,
-            317278538359186,
-            413132078795966,
-            470911516262605,
-            512423982152360,
-            647687225371774,
-            658551547588605,
-            742734325867560,
-            944295152308991,
-            958681370814419,
-            1143803202301544,
-            1159932557403143,
-            1392506827668140,
-            1411916919051820,
-            1477945425811579,
-            1659215157653827,
-            1731770190373618,
-        ];
-    }
-
     private function coreEntityTitlePrefix(CoreEntity $coreEntity): string
     {
-        $prefix = 'BBC - ';
+        $prefix = $this->brandName === '' ? '' : $this->brandName . ' - ';
         if ($coreEntity->getTleo()->getNetwork()) {
             $prefix = $coreEntity->getTleo()->getNetwork()->getName() . ' - ';
         }

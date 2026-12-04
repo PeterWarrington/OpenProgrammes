@@ -11,19 +11,17 @@
 {% set id = random() %}
 
 {% block blockContent %}
-    <div id="clips-p{{ id }}-player" class="smp">
+    <div id="clips-p{{ id }}-player">
         <div class="stream__item-inner br-page-bg-onborder br-box-subtle">
             {{-
                 ds2013(
-                    'smp',
+                    'player',
                     content_block.getClip(),
                     content_block.getStreamableVersion(),
-                    [],
                     {
-                        'autoplay': false,
-                        'audio_to_playspace': false,
                         'sizes': {1: 1/1, 770: 1/2, 1008: '490px'},
                         'default_width': 480,
+                        'anchor': 'clips-p' ~ id ~ '-play',
                     }
                 )
             -}}

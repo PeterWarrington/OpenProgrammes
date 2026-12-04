@@ -15,6 +15,10 @@ $ie: false !default;
 @import 'Css/Core/Settings/mixins';
 @import 'Css/Core/Settings/colors';
 
+// The theme palette. Single source of truth for every colour on the site -
+// see src/Branding/Css/_palette.scss.
+@import '../Branding/Css/foundations';
+
 // Core
 @import 'Css/Core/Generic/functions';
 @import 'Css/Core/Generic/main';
@@ -77,3 +81,13 @@ $ie: false !default;
 @import 'Presenters/Section/Footer/footer';
 @import 'Presenters/Section/RelatedTopics/related-topics';
 @import 'Presenters/Domain/SupportingContent/supporting-content';
+
+// -----------------------------------------------------------------------------
+// Theme. Last, so it settles the look after every component has had its say.
+// -----------------------------------------------------------------------------
+@include theme-root-properties;
+
+@import '../Branding/Css/gel-icon';
+@import '../Branding/Css/theme-base';
+@import '../Branding/Css/page-layout';
+@import '../Branding/Css/prose';

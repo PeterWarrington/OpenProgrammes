@@ -2292,3 +2292,36 @@ msgstr ""
 #. English: "Your own personal radio station".
 msgid "your_personal_radio_station"
 msgstr ""
+
+#. English: "Radio".
+msgid "radio"
+msgstr ""
+
+#. English: "No channels have been set up yet.".
+msgid "schedules_no_channels"
+msgstr ""
+
+#. English: "Podcasts".
+msgid "podcasts"
+msgstr ""
+
+msgid "home_no_channels"
+msgstr ""
+
+msgid "home_all_channels_hidden"
+msgstr ""
+
+msgid "atoz_nothing"
+msgstr ""
+
+msgid "atoz_all_programmes"
+msgstr ""
+
+msgid "schedules_none_at_all"
+msgstr ""
+
+msgid "podcast_no_audio_yet"
+msgstr ""
+
+msgid "podcast_no_episodes_yet"
+msgstr ""

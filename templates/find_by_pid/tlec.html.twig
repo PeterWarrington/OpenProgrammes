@@ -32,7 +32,7 @@
         <div class="p-g-p">
             <div class="grid grid--flush leading-gap">
                 <div class="grid__item 1/1 br-box-secondary">
-                    <div id="bbc-morph-lx-promo">
+                    <div id="lx-promo">
                         {{ lxPromo.getBody()|raw }}
                     </div>
                 </div>
@@ -47,7 +47,6 @@
                     <div class="vote__noscript-container">
                         <noscript class="gel-body-content">
                             This vote does not support non-JavaScript. Please enable JavaScript in your browser and refresh the page in order to vote.
-                            <a href="https://www.bbc.co.uk/iplayer/help/enable_javascript">Find out how.</a>
                         </noscript>
                     </div>
                     <div id="account-wrapper-vote"></div>
@@ -59,7 +58,12 @@
     {% if mapPresenter.showMap() %}
         {{ ds_amen_presenter(mapPresenter) }}
     {% else %}
-        <div class="p-g-p leading-gap"><div class="br-box-secondary island">{{ programme.getLongestSynopsis() }}</div></div>
+        {#- No map: the synopsis is the page's only description, so it is
+            editable where it is. `getLongestSynopsis()` returns whichever of
+            the three is filled in, and the editing attribute names the LONG
+            one, because that is the one a person typing a longer description
+            means to be writing. -#}
+        <div class="p-g-p leading-gap"><div class="br-box-secondary island"{{ edit_field('longSynopsis', {kind: 'multiline', label: 'Description'}) }}>{{ programme.getLongestSynopsis() }}</div></div>
     {% endif %}
 
     <div class="p-g-p">
@@ -72,7 +76,31 @@
                 </div>
             {% endif %}
             <div class="grid__item mpu-grid__left">
-                <div>
+                {#- EDITING: the supporting-content area, which is where featured
+                    items live.
+
+                    THE REGION IS MARKED ON AN ELEMENT THAT ALWAYS RENDERS, and
+                    that is the whole point of putting it here rather than on the
+                    `<ul class="grid">` below. That list is inside
+                    `{% if promotions or clips or galleries %}`, so a programme
+                    with none of the three renders NO list at all - and an
+                    editing surface where the thing you need to click does not
+                    exist is the first of the three catches in section 7 of
+                    docs/admin-editing-design.md.
+
+                    The "add one" affordance is injected CLIENT-SIDE into this
+                    element after mount (assets/js-admin/editor/regions.js).
+                    Rendering a placeholder here instead would put an element in
+                    the editing markup that the published page does not have,
+                    and local/bin/wysiwyg-structural-identity.sh would stop
+                    passing - which is the proof that the editing surface and
+                    the published page are one surface, and is worth more than
+                    the convenience. -#}
+                <div{{ edit_region('promotions', {
+                    label: 'Featured items',
+                    accepts: 'promotion',
+                    count: promotions|length,
+                }) }}>
                     <h2 class="invisible">{{ tr('supporting_content') }}</h2>
                     {#{%- if programme.getOption('prioritytext_block') or isbbcdotcom or hasrecipes -%} TODO #}
                     {%- if programme.getOption('prioritytext_block') -%}
@@ -123,7 +151,20 @@
                                     {%- set img_sizes = { 600 : 1/2, 768 : 1/3, 1008 : '315px', 1280 : '300px'} -%}
                                     {%- set img_default_width = 320 -%}
                                 {%- endif -%}
-                                <li class="grid__item {{ promo_class }}">
+                                {#- EDITING: one featured item, so the surface can
+                                    select, reorder and remove THIS card rather
+                                    than the panel. `item` is the promotion's
+                                    pid, which is what the domain object exposes
+                                    and what the inline field attributes inside
+                                    the card already carry. `position` is the
+                                    card's place in the panel; `weighting` is the
+                                    real stored field behind dragging it, and the
+                                    read query sorts on it ASCENDING. -#}
+                                <li class="grid__item {{ promo_class }}"{{ edit_region('promotion', {
+                                    item: promotion.getPid(),
+                                    position: loop.index0,
+                                    label: 'Featured item',
+                                }) }}>
                                     {{- ds_amen('promotion', promotion, {
                                         'h_tag': 'h3',
                                         'related_links_count': 2,
@@ -203,8 +244,18 @@
                                     {%- endif -%}
                                 </li>
                             {%- endfor -%}
+                            {#- The `</ul>` CLOSES INSIDE THE `{% if %}` THAT
+                                OPENED THE `<ul>`, which it did not before:
+                                the opening tag is inside
+                                `{% if promotions or clips or galleries or
+                                recipes_enabled %}` and the closing tag was
+                                outside it, so a programme with none of the
+                                four emitted a `</ul>` with nothing to close.
+                                Pre-existing upstream, invisible on the
+                                flagship brand because it has all four, and
+                                wrong on a brand that has none. -#}
+                        </ul>
                         {%- endif -%}
-                    </ul>
                     {%- if supportingContentItems -%}
                         <ul class="grid">
                             {%- for supportingContentItem in supportingContentItems -%}

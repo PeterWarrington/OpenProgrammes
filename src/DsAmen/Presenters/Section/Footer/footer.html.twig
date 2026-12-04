@@ -1,104 +1,15 @@
-<div class="br-container br-box-subtle">
-    <div class="p-g-p footer">
-        <h2 class="invisible">{{ tr('related_content') }}</h2>
-        <div class="grid grid--flush">
-            <!-- (Recommendations) You may also like -->
-            <div class="grid__item 5/12@gel3b 1/2@gel3">
-                <div class="footer__recommendations br-keyline islet--horizontal">
-                    {% if not footer.isWorldNews() %}
-                    <div class="gel-brevier-bold">
-                        {% include 'recommendations/dsamen_recommends_footer.html.twig' %}
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-            <!-- Similar programmes -->
-            <div class="grid__item 1/3@gel4 1/4@gel3b 1/2@gel3">
-                {%- if footer.getGenres() or footer.getFormats() -%}
-                    <div class="islet--horizontal footer__programmes footer__service-island">
-                        <h3 class="gel-double-pica-bold">{{ tr('similar_programmes') }}</h3>
-                        {%- if footer.getGenres() -%}
-                            <div class="islet--vertical">
-                                <h4 class="gel-brevier-bold text--shout">{{ tr('by_genre') }}:</h4>
-                                <ul class="list-raw list-unstyled text--shout gel-brevier-bold">
-                                    {%- for genreTree in footer.getGenres() -%}
-                                        <li>
-                                            {%- for genre in genreTree.getAncestry()|reverse -%}
-                                                {%- if not loop.first -%}&#32;&#62;&#32;{%- endif -%}
-                                                <a href="{{ path('categories_show', {
-                                                    'categoryType': 'genres',
-                                                    'urlKeyHierarchy': genre.getUrlKeyHierarchy()
-                                                }) }}">{{ genre.getTitle() }}</a>
-                                            {%- endfor -%}
-                                        </li>
-                                    {%- endfor -%}
-                                </ul>
-                            </div>
-                        {%- endif -%}
-                        {%- if footer.getFormats() -%}
-                            <div class="islet--vertical">
-                                <h4 class="gel-brevier-bold text--shout">{{ tr('by_format') }}:</h4>
-                                <ul class="list-raw list-unstyled text--shout gel-brevier-bold">
-                                    {%- for format in footer.getFormats() -%}
-                                        <li>
-                                            <a href="{{ path( 'categories_show', {
-                                                'categoryType': 'formats',
-                                                'urlKeyHierarchy': format.getUrlKey()
-                                            }) }}">{{ format.getTitle() }}</a>
-                                        </li>
-                                    {%- endfor -%}
-                                </ul>
-                            </div>
-                        {%- endif -%}
-                    </div>
-                {%- endif -%}
-            </div>
-            <!-- Watch live -->
-            {%- if footer.hasNetwork() -%}
-                <div class="grid__item 1/8@gel4 1/6@gel3b 1/2 footer__service">
-                    {%- if footer.getNetworkUrlKey() -%}
-                        <div class="br-service-brand-box">
-                            <div class="text--center">
-                                <a href="{{ path('network', { 'networkUrlKey': footer.getNetworkUrlKey() }) }}">
-                                    <img alt="{{ tr('programme_homepage', { '%1': footer.getNetworkName() }) }}" src="{{ get_network_logo(footer.getNid(), '112x63') }}">
-                                </a>
-                            </div>
-                            <div class="hidden unhidden@gel3b island island--squashed">
-                                <div class="gel-brevier-bold lazy-module" data-lazyload-inc="{{
-                                path('schedules_on_now', {
-                                    'networkUrlKey': footer.getNetworkUrlKey(),
-                                    'partial': 'legacy_amen'
-                                }) }}" data-lazyload-threshold="768" data-lazyload-delay="true">
-                                </div>
-                            </div>
-                        </div>
-                    {%- endif -%}
-                </div>
-                <!-- Map links-->
-                <div class="grid__item 1/8@gel4 1/6@gel3b 1/2 footer__service-nav ">
-                    {%-  set networkUrlKey = footer.getNetworkUrlKey() -%}
-                    {%-  if networkUrlKey or footer.getNavigationLinks() -%}
-                        <div class="island br-service-brand-box--alt">
-                            <ul class="list-raw gel-long-primer-bold">
-                                {%-  if networkUrlKey -%}
-                                    <li class="footer-nav__item">
-                                        <a href="{{ path('network', { 'networkUrlKey': networkUrlKey }) }}"
-                                           title="{{ tr('programme_homepage', { '%1': footer.getNetworkName() }) }}"
-                                           data-linktrack="global_footer_servicenav">
-                                            {{ tr('home') }}
-                                        </a>
-                                    </li>
-                                {%- endif -%}
-                                {%- for links in footer.getNavigationLinks() -%}
-                                    <li class="footer-nav__item">
-                                        <a href="{{ links['url'] }}" data-linktrack="global_footer_servicenav">{{ links['title'] }}</a>
-                                    </li>
-                                {%- endfor -%}
-                            </ul>
-                        </div>
-                    {%- endif -%}
-                </div>
-            {%- endif -%}
-        </div>
-    </div>
-</div>
+{#
+    THE BRAND PAGE FOOTER - and there is nothing in it any more.
+
+    The DsAmen twin of src/Ds2013/Presenters/Section/Footer/footer.html.twig,
+    which carries the full argument. In short: all four blocks pointed at
+    routes this fork deliberately 404s - the RecEng recommendations ("You may
+    also like"), the genre and format links (`categories_show`), the service
+    logo and watch-live strip (`network`), and the service nav's "Home" (the
+    same). The user asked for the recommender blocks removed; the rest went
+    with them because a footer of dead links is worse than no footer.
+
+    Kept rather than deleted because the presenter is still constructed by
+    templates/find_by_pid/tlec.html.twig. It renders nothing, so the region
+    collapses.
+#}

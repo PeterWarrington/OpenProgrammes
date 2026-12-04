@@ -13,6 +13,7 @@ use App\ValueObject\ComscoreAnalyticsLabels;
 use App\ValueObject\CosmosInfo;
 use App\ValueObject\IstatsAnalyticsLabels;
 use App\ValueObject\MetaContext;
+use App\ValueObject\MetaContextFactory;
 use BBC\BrandingClient\Branding;
 use BBC\BrandingClient\BrandingClient;
 use BBC\BrandingClient\BrandingException;
@@ -78,6 +79,7 @@ abstract class BaseController extends AbstractController
             CosmosInfo::class,
             Dials::class,
             PresenterFactory::class,
+            MetaContextFactory::class,
         ]);
     }
 
@@ -260,7 +262,15 @@ abstract class BaseController extends AbstractController
 
     protected function createMetaContextFromContext(): MetaContext
     {
-        return new MetaContext($this->context, $this->getCanonicalUrl(), $this->getMetaNoIndex(), $this->overridenDescription);
+        // Through the factory, not `new`: the broadcaster's name is a
+        // parameter and the title prefix and the fallback social image both
+        // need it. See App\ValueObject\MetaContextFactory.
+        return $this->container->get(MetaContextFactory::class)->create(
+            $this->context,
+            $this->getCanonicalUrl(),
+            $this->getMetaNoIndex(),
+            $this->overridenDescription
+        );
     }
 
     protected function createAnalyticsCounterNameFromContext(): AnalyticsCounterName

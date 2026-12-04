@@ -1,0 +1,136 @@
+{#
+    The single field widget for App\Admin\Form\Form.
+
+    One macro renders any App\Admin\Form\Field, because every Admin screen
+    builds the same kind of flat list of them. That is what makes fifteen CRUD
+    screens affordable: the look, the error placement, the help text and the
+    accessible wiring (label/for, aria-describedby, aria-invalid) are decided
+    once, here.
+#}
+
+{% macro field(f) %}
+    {% if f.type == 'hidden' %}
+        <input type="hidden" name="{{ f.name }}" value="{{ f.value|default('') }}">
+    {% else %}
+        <div class="ad-field{% if f.isNarrow %} ad-field--narrow{% endif %}{% if f.error %} ad-field--invalid{% endif %}">
+            {% if f.type == 'checkbox' %}
+                <label class="ad-check" for="f-{{ f.name }}">
+                    <input type="checkbox" id="f-{{ f.name }}" name="{{ f.name }}" value="1"
+                           {% if f.value %}checked{% endif %}
+                           {% if f.isDisabled %}disabled{% endif %}
+                           {% if f.error %}aria-invalid="true"{% endif %}
+                           aria-describedby="d-{{ f.name }}">
+                    <span>{{ f.label }}</span>
+                </label>
+            {% else %}
+                <label class="ad-field__label" for="f-{{ f.name }}">
+                    {{ f.label }}
+                    {% if f.isRequired %}<span class="ad-field__required">(required)</span>{% endif %}
+                </label>
+
+                {% if f.type == 'textarea' %}
+                    <textarea class="ad-textarea" id="f-{{ f.name }}" name="{{ f.name }}"
+                              rows="{{ f.rows }}"
+                              {% if f.placeholder %}placeholder="{{ f.placeholder }}"{% endif %}
+                              {% if f.maxLength %}maxlength="{{ f.maxLength }}"{% endif %}
+                              {% if f.isDisabled %}disabled{% endif %}
+                              {% if f.error %}aria-invalid="true"{% endif %}
+                              aria-describedby="d-{{ f.name }}">{{ f.value|default('') }}</textarea>
+
+                {% elseif f.type == 'richtext' %}
+                    {#- Rich text degrades to a textarea of HTML with no
+                        JavaScript, which is why the hook is a data attribute
+                        on the control rather than a replacement for it. The
+                        editor bundle finds these and puts a toolbar above
+                        them; what is submitted is sanitised server-side
+                        either way. -#}
+                    <div class="ad-richtext" data-admin-richtext>
+                        <textarea class="ad-textarea ad-richtext__source" id="f-{{ f.name }}" name="{{ f.name }}"
+                                  rows="{{ f.rows }}"
+                                  {% if f.placeholder %}placeholder="{{ f.placeholder }}"{% endif %}
+                                  {% if f.isDisabled %}disabled{% endif %}
+                                  {% if f.error %}aria-invalid="true"{% endif %}
+                                  aria-describedby="d-{{ f.name }}">{{ f.value|default('') }}</textarea>
+                    </div>
+
+                {% elseif f.type == 'select' %}
+                    {#- A SELECT MARKED `searchable()` IS STILL A SELECT.
+
+                        The whole catalogue in a dropdown was the complaint
+                        this fork started from, and the fix is not a different
+                        control - it is a picker mounted OVER this one by
+                        assets/js-admin/forms/index.jsx, which is the same
+                        assets/js-admin/editor/Picker.jsx the editing surface
+                        uses against the same /admin/api/catalogue/search
+                        endpoints.
+
+                        The hook is a data attribute on the wrapper rather
+                        than a replacement for the control, for the same
+                        reason `richtext` above is: these form screens are the
+                        FALLBACK PATH for everything the editing surface
+                        cannot do, so they must not become the fragile one.
+                        With no JavaScript, or a bundle that 404s, or a mount
+                        that throws, what is left is this `<select>` with
+                        every option in it, its label, its name and its
+                        `aria-describedby` - working exactly as it did.
+
+                        The options are also the ALLOW-LIST: Form::handle()
+                        refuses a value that is not one of them, so the
+                        picker's results are checked against the options that
+                        are already in the page before anything is submitted.
+                        See App\Admin\Form\Field::searchable(). -#}
+                    <div class="ad-select-wrap"
+                         {% if f.searchFor %}data-admin-picker="{{ f.searchFor }}"
+                         data-admin-picker-label="{{ f.label }}"
+                         {% if f.searchExclude %}data-admin-picker-exclude="{{ f.searchExclude }}"{% endif %}
+                         {% if f.isRequired %}data-admin-picker-required="1"{% endif %}{% endif %}>
+                        <select class="ad-select" id="f-{{ f.name }}" name="{{ f.name }}"
+                                {% if f.isDisabled %}disabled{% endif %}
+                                {% if f.error %}aria-invalid="true"{% endif %}
+                                aria-describedby="d-{{ f.name }}">
+                            {% if not f.isRequired %}<option value="">- none -</option>{% endif %}
+                            {% if f.isRequired and f.value is empty %}<option value="">- choose -</option>{% endif %}
+                            {% for value, label in f.choices %}
+                                <option value="{{ value }}"
+                                        {% if f.value is not empty and f.value|trim == value|trim %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                {% elseif f.type == 'static' %}
+                    <p class="ad-field__static" id="f-{{ f.name }}">{{ f.value|default('-') }}</p>
+
+                {% elseif f.type == 'file' %}
+                    <input class="ad-file" type="file" id="f-{{ f.name }}" name="{{ f.name }}"
+                           {% if f.accept %}accept="{{ f.accept }}"{% endif %}
+                           {% if f.isDisabled %}disabled{% endif %}
+                           aria-describedby="d-{{ f.name }}">
+
+                {% else %}
+                    <input class="ad-input"
+                           type="{% if f.type == 'number' %}number{% elseif f.type == 'datetime' %}datetime-local{% elseif f.type == 'date' %}date{% elseif f.type == 'password' %}password{% else %}text{% endif %}"
+                           id="f-{{ f.name }}" name="{{ f.name }}"
+                           value="{{ f.value|default('') }}"
+                           {% if f.placeholder %}placeholder="{{ f.placeholder }}"{% endif %}
+                           {% if f.maxLength %}maxlength="{{ f.maxLength }}"{% endif %}
+                           {% if f.min is not null %}min="{{ f.min }}"{% endif %}
+                           {% if f.max is not null %}max="{{ f.max }}"{% endif %}
+                           {% if f.type == 'datetime' %}step="60"{% endif %}
+                           {% if f.isDisabled %}disabled{% endif %}
+                           {% if f.error %}aria-invalid="true"{% endif %}
+                           aria-describedby="d-{{ f.name }}">
+                {% endif %}
+            {% endif %}
+
+            <div id="d-{{ f.name }}">
+                {% if f.help %}<p class="ad-field__help">{{ f.help }}</p>{% endif %}
+                {% if f.error %}
+                    <p class="ad-field__error">
+                        {{ gelicon('basics', 'alert', 'gel-icon gel-icon--text') }}
+                        <span>{{ f.error }}</span>
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+{% endmacro %}

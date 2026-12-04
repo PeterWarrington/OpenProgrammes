@@ -2308,3 +2308,55 @@ msgstr "You may also like"
 #. English: "Your own personal radio station".
 msgid "your_personal_radio_station"
 msgstr "Your own personal radio station"
+
+#. English: "Radio".
+#. The heading on /programmes over the radio channels. `network.type` carries
+#. two values now - TV and Radio - so this replaces national_radio,
+#. nations_radio and local_radio on that page.
+msgid "radio"
+msgstr "Radio"
+
+#. English: "No channels have been set up yet.".
+#. /programmes with an empty catalogue. An empty heading reads as a fault.
+msgid "schedules_no_channels"
+msgstr "No channels have been set up yet."
+
+#. English: "Podcasts".
+#. The heading on /programmes over the podcast channels.
+msgid "podcasts"
+msgstr "Podcasts"
+
+#. English: "No channels have been set up yet. Add one under Channels in the admin.".
+#. /programmes with an empty catalogue.
+msgid "home_no_channels"
+msgstr "No channels have been set up yet. Add one under Channels in the admin."
+
+#. English: "Every channel is hidden from this page. Turn one back on under Channels in the admin.".
+#. /programmes when every master brand has had its position cleared.
+msgid "home_all_channels_hidden"
+msgstr "Every channel is hidden from this page. Turn one back on under Channels in the admin."
+
+#. English: "Nothing has been published on this channel yet.".
+#. The A-Z of one channel, with nothing on it.
+msgid "atoz_nothing"
+msgstr "Nothing has been published on this channel yet."
+
+#. English: "All programmes".
+#. The link from a schedule page to that channel's A-Z.
+msgid "atoz_all_programmes"
+msgstr "All programmes"
+
+#. English: "No channel has a schedule yet.".
+#. /schedules when no broadcast exists anywhere.
+msgid "schedules_none_at_all"
+msgstr "No channel has a schedule yet."
+
+#. English: "No audio has been added to this show's episodes yet. Add an audio file to an episode and it will appear here and in the feed.".
+#. The podcast downloads page: the show has episodes, but none with a file.
+msgid "podcast_no_audio_yet"
+msgstr "No audio has been added to this show's episodes yet. Add an audio file to an episode and it will appear here and in the feed."
+
+#. English: "This show has no episodes yet.".
+#. The podcast downloads page with nothing under the show at all.
+msgid "podcast_no_episodes_yet"
+msgstr "This show has no episodes yet."

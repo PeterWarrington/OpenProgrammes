@@ -1,0 +1,55 @@
+{#
+    The page header every Admin screen starts with: a breadcrumb, a title, a
+    line of explanation and the actions for this record.
+
+    One partial so the keyline under the title, the actions' alignment and the
+    lede's measure are decided once.
+#}
+{% macro header(title, lede, breadcrumb, actions) %}
+    <div class="ad-page-header">
+        <div class="ad-page-header__text">
+            {% if breadcrumb %}<p class="ad-breadcrumb">{{ breadcrumb|raw }}</p>{% endif %}
+            <h1>{{ title }}</h1>
+            {% if lede %}<p class="ad-page-header__lede">{{ lede }}</p>{% endif %}
+        </div>
+        {% if actions %}<div class="ad-page-header__actions">{{ actions|raw }}</div>{% endif %}
+    </div>
+{% endmacro %}
+
+{#
+    "Showing 1-50 of 212", with previous/next. Admin lists are flat and long;
+    this is the whole of the navigation they need.
+#}
+{% macro pagination(total, page, perPage, route, params) %}
+    {% if total > perPage %}
+        {% set pages = (total / perPage)|round(0, 'ceil') %}
+        <div class="ad-pagination">
+            <span>
+                Showing {{ (page - 1) * perPage + 1 }}-{{ min(page * perPage, total) }}
+                of {{ total }}
+            </span>
+            {% if page > 1 %}
+                <a href="{{ path(route, params|merge({page: page - 1})) }}">Previous</a>
+            {% endif %}
+            {% if page < pages %}
+                <a href="{{ path(route, params|merge({page: page + 1})) }}">Next</a>
+            {% endif %}
+        </div>
+    {% elseif total > 0 %}
+        <div class="ad-pagination"><span>{{ total }} row{{ total == 1 ? '' : 's' }}</span></div>
+    {% endif %}
+{% endmacro %}
+
+{#
+    A delete button that is really a one-field POST form. GET must not delete,
+    and the CSRF token has to travel with it.
+#}
+{% macro deleteButton(route, id, token, label, confirm) %}
+    <form class="ad-u-inline-form" method="post" action="{{ path(route, {id: id}) }}"
+          onsubmit="return confirm('{{ confirm|default('Delete this permanently?')|e('js') }}')">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <button type="submit" class="ad-button ad-button--quiet ad-button--small">
+            {{ label|default('Delete') }}
+        </button>
+    </form>
+{% endmacro %}

@@ -1,28 +1,43 @@
 {% import _self as self %}
 
+{#- The episode map's playout panel.
+
+    Three outcomes, in order of precedence:
+      1. there is an uploaded file and the episode is available -> embed the
+         player, so the episode plays on its own page (this used to be a link
+         out to iPlayer or Playspace);
+      2. the episode is on air now and the broadcast is watchable -> link to
+         the simulcast, which is a stream and not this episode's file;
+      3. otherwise -> the holding image, with a message unless the panel is one
+         of the kinds that carries no overlay. -#}
+
 <div class="episode-playout">
     <div id="{{ playout.getPanelId() }}" class="playout">
-        {% if playout.doesntHaveOverlay() %}
+        {% if playout.shouldEmbedPlayer() %}
+            {{ ds2013('player', playout.getEpisode(), null, {
+                'default_width': 640,
+                'sizes': {0: 1/1, 768: 2/3, 1008: 640},
+                'srcsets': [80, 160, 320, 480, 640],
+            }) }}
+        {% elseif playout.doesntHaveOverlay() %}
             {{ self.image(playout) }}
-        {% else %}
-            {% if playout.isAvailableForStreaming() %}
-                <a class="playout__blocklink" data-linktrack="iplayer_episodepage_playcurrent_calltoaction" href="{{ playout.getUrl() }}">
-                    {{ self.image(playout) }}
-                    <div class="playout__overlay">
-                        <div class="{{ playout.getMessageClasses() }}">
-                            <span class="playout__icon">{{ gelicon('audio-visual', playout.getIcon(), 'gelicon--fill-container') }}</span>
-                            <span class="playout__messagetext">{{ tr(playout.getAvailableTranslation()) }}</span>
-                        </div>
-                    </div>
-                </a>
-            {% else %}
+        {% elseif playout.isAvailableForStreaming() %}
+            <a class="playout__blocklink" data-linktrack="episodepage_playcurrent_calltoaction" href="{{ playout.getUrl() }}">
                 {{ self.image(playout) }}
                 <div class="playout__overlay">
-                    <div class="playout__message delta">
-                        {{ tr(playout.getNotAvailableTranslation()) }}
+                    <div class="{{ playout.getMessageClasses() }}">
+                        <span class="playout__icon">{{ gelicon('audio-visual', playout.getIcon(), 'gelicon--fill-container') }}</span>
+                        <span class="playout__messagetext">{{ tr(playout.getAvailableTranslation()) }}</span>
                     </div>
                 </div>
-            {% endif %}
+            </a>
+        {% else %}
+            {{ self.image(playout) }}
+            <div class="playout__overlay">
+                <div class="playout__message delta">
+                    {{ tr(playout.getNotAvailableTranslation()) }}
+                </div>
+            </div>
         {% endif %}
     </div>
 </div>

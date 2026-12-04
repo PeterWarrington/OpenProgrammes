@@ -1,0 +1,99 @@
+{#
+    The Admin shell.
+
+    Deliberately NOT base_ds2013.html.twig. That template needs a branding
+    object, an orbit object, a MetaContext and an analytics context, all built
+    by App\Controller\BaseController for a public page about a programme -
+    none of which an editing screen has or wants. Admin is a separate, much
+    smaller shell that loads one stylesheet of its own.
+
+    It is the SAME design language, though: the palette comes from
+    src/Branding/Css/_palette.scss through assets/sass/admin.scss, so Admin and
+    the public site cannot drift apart. The broadcaster's name is never written
+    here - `brand_short_name` is a Twig global from config/parameters.yaml.
+#}
+<!DOCTYPE html>
+<html lang="{{ tr('language_code') }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}{{ admin_title }}{% endblock %} - Admin - {{ brand_short_name }}</title>
+        <link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
+        <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+        {#- Admin is never indexed. The firewall sends the header too; this is
+            for anything that only reads markup. -#}
+        <meta name="robots" content="noindex, nofollow">
+        <meta name="theme-color" content="{{ admin_theme_colour|default('#212121') }}">
+    </head>
+    <body class="ad">
+        <header class="ad-masthead">
+            <div class="ad-container ad-masthead__inner">
+                <a class="ad-masthead__brand" href="{{ path('admin_dashboard') }}">{{ brand_short_name }}</a>
+                <span class="ad-masthead__label">Admin</span>
+                <span class="ad-masthead__spacer"></span>
+                <div class="ad-masthead__meta">
+                    <a href="{{ path('home') }}">{{ gelicon('basics', 'external-link', 'gel-icon gel-icon--text') }} View site</a>
+                    <span>{{ admin_user }}</span>
+                    <form class="ad-u-inline-form" method="post" action="{{ path('admin_logout') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token }}">
+                        <button type="submit" class="ad-button ad-button--quiet ad-button--small">
+                            {{ gelicon('basics', 'sign-out', 'gel-icon gel-icon--text') }} Sign out
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </header>
+
+        <nav class="ad-sections" aria-label="Admin sections">
+            <ul class="ad-container ad-sections__list">
+                {% for item in admin_nav %}
+                    <li>
+                        <a class="ad-sections__link{% if item.key == admin_section %} ad-sections__link--current{% endif %}"
+                           href="{{ path(item.route) }}"
+                           {% if item.key == admin_section %}aria-current="page"{% endif %}>{{ item.label }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+
+        <main class="ad-container ad-main">
+            {% for message in app.flashes('admin_notice') %}
+                <div class="ad-flash ad-flash--notice" role="status">
+                    {{ gelicon('basics', 'help', 'gel-icon gel-icon--small') }}
+                    <div class="ad-flash__body">{{ message }}</div>
+                </div>
+            {% endfor %}
+            {% for message in app.flashes('admin_problem') %}
+                <div class="ad-flash ad-flash--problem" role="alert">
+                    {{ gelicon('basics', 'alert', 'gel-icon gel-icon--small') }}
+                    <div class="ad-flash__body">{{ message }}</div>
+                </div>
+            {% endfor %}
+
+            {% block body %}{% endblock %}
+        </main>
+
+        <footer class="ad-container ad-footer">
+            {#
+                "Everything else" - the screens that used to be in the
+                navigation and are now reached from inside the thing being
+                edited. Reachable, not foregrounded: see
+                App\Admin\Controller\AdminController::secondaryNavigation()
+                for why each one left the strip and what it is still for.
+            #}
+            <details class="ad-disclosure">
+                <summary>Everything else</summary>
+                <ul class="ad-list-plain">
+                    {% for item in admin_nav_secondary|default([]) %}
+                        <li>
+                            <a href="{{ path(item.route) }}">{{ item.label }}</a>
+                            &mdash; {{ item.because }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </details>
+            <p>Admin for {{ brand_name }}.</p>
+        </footer>
+        {{ gelicons_source() }}
+    </body>
+</html>

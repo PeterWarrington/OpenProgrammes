@@ -1,0 +1,100 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+{% import 'admin/_field.html.twig' as widgets %}
+
+{% block body %}
+    {% set breadcrumb %}
+        <a href="{{ path('admin_programmes') }}">Programmes</a> /
+        <a href="{{ path('admin_programme_edit', {id: item.id}) }}">{{ item.title }}</a>
+    {% endset %}
+    {% set actions %}
+        <a class="ad-button ad-button--primary" href="{{ path('admin_version_new', {id: item.id}) }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New version
+        </a>
+    {% endset %}
+
+    {{ ui.header(
+        'Versions of ' ~ item.title,
+        'A version is the cut that is actually broadcast and actually played. Broadcasts hang off
+         a version, and so does the audio or video file - so nothing can be scheduled or played
+         until there is one.',
+        breadcrumb,
+        actions
+    ) }}
+
+    {% if versions is empty %}
+        <p class="ad-empty">
+            No versions yet. Add one, then attach a file to it or schedule a broadcast of it.
+        </p>
+    {% else %}
+        {% for version in versions %}
+            <h2>{{ version.pid }}</h2>
+            <dl class="ad-facts">
+                <dt class="ad-facts__key">Duration</dt>
+                <dd class="ad-facts__value">{{ version.duration ? version.duration ~ 's' : 'not set' }}</dd>
+                <dt class="ad-facts__key">Broadcasts</dt>
+                <dd class="ad-facts__value">
+                    {{ version.broadcast_count }}
+                    <a href="{{ path('admin_broadcasts', {programme: item.id}) }}">see them</a>
+                </dd>
+                <dt class="ad-facts__key">Streamable</dt>
+                <dd class="ad-facts__value">{{ version.streamable ? 'yes' : 'no' }}</dd>
+                <dt class="ad-facts__key">Downloadable</dt>
+                <dd class="ad-facts__value">{{ version.downloadable ? 'yes' : 'no' }}</dd>
+            </dl>
+
+            {% set files = media[version.id]|default([]) %}
+            {% if files is empty %}
+                <p class="ad-u-muted">No file attached, so this version cannot be played.</p>
+            {% else %}
+                <div class="ad-table-scroll">
+                    <table class="ad-table">
+                        <thead><tr><th>File</th><th>Kind</th><th class="ad-table__numeric">Size</th>
+                        <th>Download</th><th class="ad-table__actions">&nbsp;</th></tr></thead>
+                        <tbody>
+                            {% for file in files %}
+                                <tr>
+                                    <td class="ad-table__title">
+                                        {{ file.original_filename }}
+                                        <span class="ad-table__sub">{{ file.mime_type }}</span>
+                                    </td>
+                                    <td><span class="ad-tag">{{ file.kind }}</span></td>
+                                    <td class="ad-table__numeric">{{ (file.byte_size / 1048576)|round(1) }} MB</td>
+                                    <td>{{ file.is_downloadable ? 'yes' : 'no' }}</td>
+                                    <td class="ad-table__actions">
+                                        {{ ui.deleteButton(
+                                            'admin_media_delete',
+                                            file.id,
+                                            csrf_token,
+                                            'Remove',
+                                            'Remove ' ~ file.original_filename ~ '?'
+                                        ) }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            <h3>Attach a file</h3>
+            {% set uploadForm = uploadForms[version.id] %}
+            <form class="ad-form" method="post" enctype="multipart/form-data"
+                  action="{{ path('admin_media_upload', {id: version.id}) }}">
+                <input type="hidden" name="_form" value="{{ uploadForm.name }}">
+                <input type="hidden" name="_token" value="{{ uploadForm.csrfToken }}">
+                <div class="ad-fields">
+                    {% for f in uploadForm.fields %}{{ widgets.field(f) }}{% endfor %}
+                </div>
+                <div class="ad-actions">
+                    <button type="submit" class="ad-button ad-button--primary">
+                        {{ gelicon('basics', 'upload', 'gel-icon gel-icon--text') }} Upload
+                    </button>
+                    <a class="ad-button ad-button--quiet" href="{{ path('admin_version_edit', {id: version.id}) }}">
+                        Edit this version
+                    </a>
+                </div>
+            </form>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

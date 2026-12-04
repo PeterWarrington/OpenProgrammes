@@ -1,0 +1,35 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set breadcrumb %}<a href="{{ path('admin_promotions') }}">Promotions</a>{% endset %}
+
+    {% set actions %}
+        {% if promotion %}
+            {{ ui.deleteButton(
+                'admin_promotion_delete',
+                promotion.id,
+                csrf_token,
+                'Delete',
+                'Delete this promotion?'
+            ) }}
+        {% endif %}
+    {% endset %}
+
+    {{ ui.header(
+        promotion ? (promotion.title ?: 'Promotion') : 'New promotion',
+        'Two different things, and they are easy to confuse: the programme it APPEARS ON, and the
+         thing it POINTS AT. Pick one target - a programme or an image - not both.',
+        breadcrumb,
+        actions
+    ) }}
+
+    {% embed 'admin/_form.html.twig' with {form: form, action: action} %}
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save
+            </button>
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_promotions') }}">Cancel</a>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

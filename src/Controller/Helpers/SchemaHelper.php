@@ -3,6 +3,7 @@ declare(strict_types = 1);
 
 namespace App\Controller\Helpers;
 
+use App\Branding\ImageUrlBuilder;
 use App\DsShared\Helpers\StreamableHelper;
 use BBC\ProgrammesPagesService\Domain\Entity\BroadcastInfoInterface;
 use BBC\ProgrammesPagesService\Domain\Entity\Clip;
@@ -29,10 +30,22 @@ class SchemaHelper
     /** @var StreamableHelper */
     private $streamableHelper;
 
-    public function __construct(UrlGeneratorInterface $router, StreamableHelper $streamableHelper)
-    {
+    /** @var string */
+    private $brandName;
+
+    /** @var string */
+    private $brandUrl;
+
+    public function __construct(
+        UrlGeneratorInterface $router,
+        StreamableHelper $streamableHelper,
+        string $brandName = '',
+        string $brandUrl = ''
+    ) {
         $this->router = $router;
         $this->streamableHelper = $streamableHelper;
+        $this->brandName = $brandName;
+        $this->brandUrl = $brandUrl;
     }
 
     public function buildSchemaForActor(Contribution $contribution): array
@@ -51,7 +64,7 @@ class SchemaHelper
     {
         return [
             '@type' => $programme->isRadio() ? 'RadioSeries' : 'TVSeries',
-            'image' => $programme->getImage()->getUrl(480),
+            'image' => $this->imageUrl($programme->getImage()->getUrl(480)),
             'description' => $programme->getShortSynopsis(),
             'identifier' => $programme->getPid(),
             'name' => $programme->getTitle(),
@@ -82,7 +95,7 @@ class SchemaHelper
             'episodeNumber' => $episode->getPosition(),
             'description' => $episode->getShortSynopsis(),
             'datePublished' => $episode->getReleaseDate(),
-            'image' => $episode->getImage()->getUrl(480),
+            'image' => $this->imageUrl($episode->getImage()->getUrl(480)),
             'name' => $episode->getTitle(),
             'url' => $this->router->generate('find_by_pid', ['pid' => $episode->getPid()], UrlGeneratorInterface::ABSOLUTE_URL),
         ];
@@ -90,19 +103,13 @@ class SchemaHelper
 
     public function getSchemaForOnDemandEvent(Episode $episode): array
     {
-        $name = null;
-        $urlBroadcastService = null;
-
-        if ($this->streamableHelper->shouldStreamViaPlayspace($episode)) {
-            $name = 'BBC Sounds';
-            $urlBroadcastService = 'https://www.bbc.co.uk/radio';
-        } elseif ($this->streamableHelper->shouldStreamViaIplayer($episode)) {
-            $name = 'BBC iPlayer';
-            $urlBroadcastService = 'https://www.bbc.co.uk/iplayer';
-        } else {
-            $name = 'BBC programmes';
-            $urlBroadcastService = $this->router->generate('home', [], UrlGeneratorInterface::ABSOLUTE_URL);
-        }
+        // Upstream this branched between two externally-hosted on-demand
+        // services (one for radio, one for television) and named them
+        // literally. This deployment is a single broadcaster with a single
+        // on-demand service, so there is one BroadcastService and it is named
+        // from configuration.
+        $name = $this->brandName;
+        $urlBroadcastService = $this->router->generate('home', [], UrlGeneratorInterface::ABSOLUTE_URL);
 
         $event = [
             '@type' => 'OnDemandEvent',
@@ -126,14 +133,21 @@ class SchemaHelper
         return $event;
     }
 
+    /**
+     * The publishing organisation.
+     *
+     * Name and URL come from the brand_* parameters - see
+     * config/parameters.yaml.dist. The `logo` key the original carried is
+     * dropped: it is optional in schema.org and the only honest value would
+     * be a fingerprinted asset URL.
+     */
     public function getSchemaForOrganisation(): array
     {
         return [
             '@type' => 'Organization',
-            'legalName' => 'British Broadcasting Corporation',
-            'logo' => 'http://ichef.bbci.co.uk/images/ic/1200x675/p01tqv8z.png',
-            'name' => 'BBC',
-            'url' => 'https://www.bbc.co.uk/',
+            'legalName' => $this->brandName,
+            'name' => $this->brandName,
+            'url' => $this->brandUrl,
         ];
     }
 
@@ -184,7 +198,7 @@ class SchemaHelper
         }
 
         $clipSchema['url'] = $this->router->generate('find_by_pid', ['pid' => $clip->getPid()], UrlGeneratorInterface::ABSOLUTE_URL);
-        $clipSchema['image'] = $clip->getImage()->getUrl(480);
+        $clipSchema['image'] = $this->imageUrl($clip->getImage()->getUrl(480));
         $clipSchema['description'] = $clip->getShortSynopsis();
 
         return $clipSchema;
@@ -204,5 +218,38 @@ class SchemaHelper
             $schema['@id'] = $this->router->generate('music_artist', ['mbid' => $contribution->getContributor()->getMusicBrainzId()]);
         }
         return $schema;
+    }
+
+    /**
+     * Structured data is consumed off-site, so image URLs have to be
+     * absolute. Entity::getUrl() builds them against the external image
+     * service hardcoded in the pinned programmes-pages-service package, so
+     * move them onto this site's own image base first.
+     */
+    private function imageUrl(string $url): string
+    {
+        $local = ImageUrlBuilder::localise($url);
+
+        if (strpos($local, '/') !== 0) {
+            return $local;
+        }
+
+        $context = $this->router->getContext();
+        if ($context === null || $context->getHost() === '') {
+            // No request context (CLI, or a unit test with a mocked router).
+            // A relative URL resolves against the document, which is the
+            // right answer when we cannot know the host.
+            return $local;
+        }
+        $host = $context->getHost();
+
+        $port = '';
+        if ($context->getScheme() === 'http' && $context->getHttpPort() !== 80) {
+            $port = ':' . $context->getHttpPort();
+        } elseif ($context->getScheme() === 'https' && $context->getHttpsPort() !== 443) {
+            $port = ':' . $context->getHttpsPort();
+        }
+
+        return $context->getScheme() . '://' . $host . $port . $local;
     }
 }

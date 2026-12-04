@@ -31,6 +31,9 @@
 // Nested in a .date-list class to trump the "nav > li" styles
 .date-list {
     a {
+        // A date picker cell is an affordance, not a link in prose.
+        text-decoration: none;
+
         &:hover,
         &:active,
         &:focus {

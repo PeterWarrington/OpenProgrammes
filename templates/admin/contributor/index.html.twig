@@ -1,0 +1,58 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set actions %}
+        <a class="ad-button ad-button--primary" href="{{ path('admin_contributor_new') }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New contributor
+        </a>
+    {% endset %}
+
+    {{ ui.header(
+        'Contributors',
+        'People and groups. A contributor exists once, however many programmes they are in;
+         the credits themselves are added on a programme\'s own Credits screen.',
+        null,
+        actions
+    ) }}
+
+    <form class="ad-filter" method="get" action="{{ path('admin_contributors') }}">
+        <div class="ad-filter__field">
+            <label class="ad-field__label" for="q">Name or pid</label>
+            <input class="ad-input" type="search" id="q" name="q" value="{{ search }}">
+        </div>
+        <button type="submit" class="ad-button">
+            {{ gelicon('basics', 'search', 'gel-icon gel-icon--text') }} Filter
+        </button>
+        {% if search %}<a class="ad-button ad-button--quiet" href="{{ path('admin_contributors') }}">Clear</a>{% endif %}
+    </form>
+
+    {% if rows is empty %}
+        <p class="ad-empty">{% if search %}Nothing matches that.{% else %}No contributors yet.{% endif %}</p>
+    {% else %}
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr><th>Name</th><th>Kind</th><th>Disambiguation</th>
+                    <th class="ad-table__numeric">Credits</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td class="ad-table__title">
+                                <a href="{{ path('admin_contributor_edit', {id: row.id}) }}">
+                                    {{ row.presentation_name ?: row.name }}
+                                </a>
+                                <span class="ad-table__sub ad-pid">{{ row.pid }}</span>
+                            </td>
+                            <td><span class="ad-tag">{{ row.type }}</span></td>
+                            <td class="ad-u-muted">{{ row.disambiguation ?: '-' }}</td>
+                            <td class="ad-table__numeric">{{ row.contributions }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ ui.pagination(total, page, perPage, 'admin_contributors', {q: search}) }}
+    {% endif %}
+{% endblock %}

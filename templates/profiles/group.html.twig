@@ -12,9 +12,9 @@
                                     {{ ds_shared('entityContext', programme) }}
                                 </span>
                              {% endif %}
-                            {{ profile.getTitle() }}</h1>
+                            <span{{ edit_field('title', {label: 'Name'}) }}>{{ profile.getTitle() }}</span></h1>
                         <div class="text--prose component">
-                            <p>{{ profile.getLongSynopsis() }}</p>
+                            <p{{ edit_field('longSynopsis', {kind: 'multiline', label: 'Description'}) }}>{{ profile.getLongSynopsis() }}</p>
                         </div>
                     </div>
                     <div class="component component--box component--box--primary">

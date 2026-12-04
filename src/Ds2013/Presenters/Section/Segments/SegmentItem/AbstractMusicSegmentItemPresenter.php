@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Ds2013\Presenters\Section\Segments\SegmentItem;
 
+use App\Branding\ImageUrlBuilder;
 use BBC\ProgrammesPagesService\Domain\Entity\CollapsedBroadcast;
 use BBC\ProgrammesPagesService\Domain\Entity\Contribution;
 use BBC\ProgrammesPagesService\Domain\Entity\Episode;
@@ -75,14 +76,14 @@ abstract class AbstractMusicSegmentItemPresenter extends AbstractSegmentItemPres
     public function getImageUrl(): string
     {
         if ($this->segment->getMusicRecordId()) {
-            return 'https://www.bbc.co.uk/music/images/records/96x96/' . $this->segment->getMusicRecordId();
+            return ImageUrlBuilder::recipe('96x96', $this->segment->getMusicRecordId() . '.jpg');
         }
 
         if ($this->getPrimaryContribution() && $this->getPrimaryContribution()->getContributor()->getMusicBrainzId()) {
-            return 'https://ichef.bbci.co.uk/music/images/artists/96x96/' . $this->getPrimaryContribution()->getContributor()->getMusicBrainzId() . '.jpg';
+            return ImageUrlBuilder::recipe('96x96', $this->getPrimaryContribution()->getContributor()->getMusicBrainzId() . '.jpg');
         }
 
-        return 'https://ichef.bbci.co.uk/images/ic/96x96/p01c9cjb.png';
+        return ImageUrlBuilder::recipe('96x96', 'default.jpg');
     }
 
     /** @return Contribution[] */

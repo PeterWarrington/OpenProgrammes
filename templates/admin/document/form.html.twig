@@ -1,0 +1,196 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{#
+    One page: its own fields, then the blocks it is made of.
+
+    The blocks are a second thing on the same screen rather than a separate
+    one, because "what is on this page" is the question an editor opens it to
+    answer and a form of metadata with a link to the content is the wrong way
+    round.
+#}
+
+{% block body %}
+    {% set actions %}
+        {% if document %}
+            <a class="ad-button ad-button--primary" href="{{ path('admin_document_editor', {id: document.id}) }}">
+                {{ gelicon('basics', 'edit-draft', 'gel-icon gel-icon--text') }} Open the editor
+            </a>
+            {% if publicUrl %}
+                <a class="ad-button" href="{{ publicUrl }}{{ document.state == 'published' ? '' : '?preview=true' }}">
+                    {{ gelicon('basics', 'external-link', 'gel-icon gel-icon--text') }}
+                    {{ document.state == 'published' ? 'View' : 'Preview' }}
+                </a>
+            {% endif %}
+            <form class="ad-u-inline-form" method="post" action="{{ path('admin_document_state', {id: document.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token }}">
+                <input type="hidden" name="state" value="{{ document.state == 'published' ? 'draft' : 'published' }}">
+                <button type="submit" class="ad-button">
+                    {{ document.state == 'published' ? 'Unpublish' : 'Publish' }}
+                </button>
+            </form>
+        {% endif %}
+    {% endset %}
+
+    {% set breadcrumb %}<a href="{{ path('admin_documents') }}">Pages</a>{% endset %}
+
+    {{ ui.header(
+        admin_title,
+        document
+            ? (document.state == 'published'
+                ? 'Published. Saving a change to a published page publishes it immediately - there is one stored version of a page, not a draft and a live copy.'
+                : 'A draft. Its public address answers "not found"; add ?preview=true to see it rendered by the real templates.')
+            : (type == 'article'
+                ? 'An article is rows of blocks, each row with a wide main column and a narrow side column.'
+                : 'A profile is one subject: a synopsis, a list of blocks, and its key facts.'),
+        breadcrumb,
+        actions
+    ) }}
+
+    {% embed 'admin/_form.html.twig' with {form: form, action: action} %}
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save
+            </button>
+            <span class="ad-actions__spacer"></span>
+            {% if document %}
+                {% import 'admin/_header.html.twig' as bits %}
+                {{ bits.deleteButton(
+                    'admin_document_delete',
+                    document.id,
+                    form.csrfToken,
+                    'Delete this page',
+                    'Delete this page and every block on it? This cannot be undone.'
+                ) }}
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+
+    {% if document %}
+        <section class="ad-blocks">
+            <div class="ad-blocks__header">
+                <h2>What is on this page</h2>
+                <div class="ad-blocks__actions">
+                    {% for item in [
+                        {type: 'prose', label: 'Text'},
+                        {type: 'image', label: 'Picture'},
+                        {type: 'links', label: 'Links'},
+                        {type: 'faq', label: 'Questions'},
+                        {type: 'table', label: 'Table'},
+                        {type: 'promotions', label: 'Promotions'},
+                        {type: 'galleries', label: 'Galleries'},
+                        {type: 'clips', label: 'Clips'}
+                    ] %}
+                        <a class="ad-button ad-button--small"
+                           href="{{ path('admin_document_block_new', {id: document.id, block: item.type}) }}">
+                            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} {{ item.label }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% if document.type == 'article' %}
+                <form class="ad-u-inline-form" method="post" action="{{ path('admin_document_row_new', {id: document.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token }}">
+                    <button type="submit" class="ad-button ad-button--small">
+                        {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} Add a row
+                    </button>
+                </form>
+
+                {% if rowGroups is empty %}
+                    <p class="ad-empty">
+                        No rows yet. Adding the first block makes the first row, so you can ignore
+                        rows entirely until you want two columns.
+                    </p>
+                {% endif %}
+
+                {% for rowGroup in rowGroups %}
+                    {% set rowBlocks = blocks|filter(b => b.rowGroupId == rowGroup.id) %}
+                    <div class="ad-row-group">
+                        <div class="ad-row-group__header">
+                            <h3>Row {{ loop.index }}</h3>
+                            {% import 'admin/_header.html.twig' as bits %}
+                            {{ bits.deleteButton(
+                                'admin_document_row_delete',
+                                rowGroup.id,
+                                csrf_token,
+                                'Delete row',
+                                'Delete this row and the blocks in it?'
+                            ) }}
+                        </div>
+                        <div class="ad-columns">
+                            {% for slot, heading in {'primary': 'Main column', 'secondary': 'Side column'} %}
+                                <div class="ad-column">
+                                    <h4 class="ad-column__heading">{{ heading }}</h4>
+                                    {% set columnBlocks = rowBlocks|filter(b => b.slot == slot) %}
+                                    {% if columnBlocks is empty %}
+                                        <p class="ad-u-muted">Empty.</p>
+                                    {% else %}
+                                        <ol class="ad-block-list">
+                                            {% for b in columnBlocks %}
+                                                {{ _self.blockRow(b, csrf_token) }}
+                                            {% endfor %}
+                                        </ol>
+                                    {% endif %}
+                                    <a class="ad-button ad-button--small ad-button--quiet"
+                                       href="{{ path('admin_document_block_new', {id: document.id, row: rowGroup.id, slot: slot}) }}">
+                                        {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} Block here
+                                    </a>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
+
+                {% set orphans = blocks|filter(b => b.rowGroupId is null) %}
+                {% if orphans is not empty %}
+                    <div class="ad-row-group">
+                        <div class="ad-row-group__header"><h3>Not in a row</h3></div>
+                        <p class="ad-u-muted">
+                            These blocks have no row. They render as one more row at the end rather
+                            than being dropped; open one and give it a row.
+                        </p>
+                        <ol class="ad-block-list">
+                            {% for b in orphans %}{{ _self.blockRow(b, csrf_token) }}{% endfor %}
+                        </ol>
+                    </div>
+                {% endif %}
+            {% else %}
+                {% for slot, heading in {'primary': 'In the body', 'onward': 'Onward journey'} %}
+                    {% set columnBlocks = blocks|filter(b => b.slot == slot) %}
+                    <div class="ad-row-group">
+                        <div class="ad-row-group__header"><h3>{{ heading }}</h3></div>
+                        {% if columnBlocks is empty %}
+                            <p class="ad-u-muted">Empty.</p>
+                        {% else %}
+                            <ol class="ad-block-list">
+                                {% for b in columnBlocks %}{{ _self.blockRow(b, csrf_token) }}{% endfor %}
+                            </ol>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}
+
+{% macro blockRow(b, token) %}
+    {% import 'admin/_header.html.twig' as bits %}
+    <li class="ad-block">
+        <div class="ad-block__body">
+            <p class="ad-block__title">
+                <a href="{{ path('admin_document_block_edit', {id: b.id}) }}">
+                    {{ b.title ?: b.label }}
+                </a>
+                {% if not b.known %}<span class="ad-tag">not editable</span>{% endif %}
+            </p>
+            <p class="ad-block__meta">
+                <span class="ad-tag">{{ b.label }}</span>
+                <span class="ad-u-muted">{{ b.summary }}</span>
+            </p>
+        </div>
+        <div class="ad-block__actions">
+            {{ bits.deleteButton('admin_document_block_delete', b.id, token, 'Delete', 'Delete this block?') }}
+        </div>
+    </li>
+{% endmacro %}

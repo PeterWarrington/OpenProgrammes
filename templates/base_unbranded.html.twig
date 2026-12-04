@@ -2,8 +2,8 @@
 <html>
     <head>
         <meta charset="UTF-8">
-        <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="https://www.bbc.co.uk/favicon.ico" type="image/x-icon" />
+        <title>{% block title %}{{ brand_name }}{% endblock %}</title>
+        <link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml" />
         {% block inline_head %}{% endblock %}
     </head>
     <body>

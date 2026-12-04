@@ -3,6 +3,7 @@ declare(strict_types = 1);
 
 namespace App\DsShared\Utilities\Image;
 
+use App\Branding\ImageUrlBuilder;
 use App\DsShared\Presenter;
 use App\Exception\InvalidOptionException;
 use InvalidArgumentException;
@@ -94,10 +95,10 @@ class ImagePresenter extends Presenter
             }
 
             $recipe = $width . 'x' . $height;
-            return 'https://ichef.bbci.co.uk/images/ic/' . $recipe . '/' . $this->imagePid . '.jpg';
+            return ImageUrlBuilder::recipe($recipe, $this->imagePid . '.jpg');
         }
 
-        return 'https://ichef.bbci.co.uk/images/ic/' . $width . 'xn/' . $this->imagePid . '.jpg';
+        return ImageUrlBuilder::recipe($width . 'xn', $this->imagePid . '.jpg');
     }
 
     protected function validateOptions(array $options): void

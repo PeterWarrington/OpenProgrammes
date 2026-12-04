@@ -2,6 +2,7 @@
 declare(strict_types = 1);
 namespace App\Controller\Schedules;
 
+use App\Catalogue\ServiceProgrammes;
 use App\Controller\BaseController;
 use BBC\ProgrammesPagesService\Domain\ApplicationTime;
 use BBC\ProgrammesPagesService\Domain\Entity\Service;
@@ -10,53 +11,18 @@ use Cake\Chronos\Chronos;
 
 class HomeController extends BaseController
 {
-    // Hide unwanted services and non-integrated language stations from listings
-    private const BLACKLISTED_SERVICES = [
-        'p00v5fbq' => true, // BBC WORLD NEWS
-        'p00qvyk4' => true, // BBC Radio Events Stream 1
-        'p00qvyjs' => true, // BBC Radio Events Stream 2
-        'p03yncmk' => true, // BBC Persian TV
-        'p02yxxwj' => true, // BBC World Service ANR
-        'p02yxxfc' => true, // BBC World Service Core
-        'p02y9sgt' => true, // BBC World Service News Internet
-        'p02yxy62' => true, // BBC World Service US Public Radio
-        'p00hwfhp' => true, // BBC WORLD NEWS Americas
-        'p00fzlgd' => true, // Radio 10
-
-        // World Service
-        'p05b8bdk' => true, // Amharic
-        'p02yxkk8' => true, // Arabic Radio
-        'p05hggf6' => true, // Arabic TV
-        'p02yvd0g' => true, // Bangla
-        'p02z1j40' => true, // Burmese
-        'p02ycxdc' => true, // Cantonese
-        'p02yxldk' => true, // Dari
-        'p02yvctm' => true, // Hindi
-        'p02yy2fq' => true, // Indonesia
-        'p05b88kr' => true, // Korean Radio
-        'p02ys1q2' => true, // Kyrgyz
-        'p02ys3q5' => true, // Nepali
-        'p05b89mh' => true, // Oromo
-        'p02yvd1m' => true, // Pashto
-        'p02yxlst' => true, // Persian
-        'p02yxfsh' => true, // Russian
-        'p02yq39l' => true, // Sinhala
-        'p02ys2pm' => true, // Tamil
-        'p05b8b67' => true, // Tigrinya
-        'p02yxk0h' => true, // Urdu
-        'p02yvcxr' => true, // Uzbek
-    ];
-
-    public function __invoke(ServicesService $servicesService)
+    public function __invoke(ServicesService $servicesService, ServiceProgrammes $serviceProgrammes)
     {
         $this->setBrandingId('br-08368');
         $this->setIstatsProgsPageType('programmes_schedule_index');
 
+        // The same two groupings as /programmes. See the note in
+        // App\Controller\HomeController: `network.type` used to carry four
+        // values and now carries two.
         $groups = [
             'TV' => [],
-            'National Radio' => [],
-            'Regional Radio' => [],
-            'Local Radio' => [],
+            'Radio' => [],
+            'Podcast' => [],
             'Other' => [],
             'Historic' => [],
         ];
@@ -82,14 +48,50 @@ class HomeController extends BaseController
                 continue;
             }
 
-            if (isset(self::BLACKLISTED_SERVICES[(string) $service->getPid()])) {
-                continue;
-            }
-
+            // ================ THERE IS NO BLOCK LIST HERE ANY MORE ==========
+            //
+            // Forty-one service pids used to be skipped here by name - the
+            // upstream broadcaster's international channels and its World
+            // Service language stations, which it wanted in the catalogue but
+            // not in this index. Those pids name nothing in a catalogue that
+            // is not theirs.
+            //
+            // What remains is the two conditions that are properties of the
+            // DATA rather than of a list: a service with no start date was
+            // never on air, and a network that redirects elsewhere is not
+            // worth linking to.
             $network = $service->getNetwork();
 
             if ($network->getOption('pid_override_url') && $network->getOption('pid_override_code')) {
                 continue; // These pages redirect, no point linking to them
+            }
+
+            // A CHANNEL WITH NO SCHEDULE IS NOT IN THE SCHEDULE INDEX.
+            //
+            // Nothing is ever broadcast on a podcast channel, so listing one
+            // here offered a "schedule" that is an empty grid for ever - which
+            // is what was reported. The test is the real one and the same one
+            // the front page uses (App\Catalogue\ServiceProgrammes, one
+            // method, so the two pages cannot disagree): has anything ever
+            // been broadcast on this service.
+            //
+            // It applies to every channel, not to podcasts specially. A
+            // television channel that has not been given a schedule yet is
+            // also not in here, and that is right: there is nothing to show.
+            // What is on a channel, schedule or not, is its A-Z.
+            if (!$serviceProgrammes->hasSchedule((int) $service->getDbId())) {
+                continue;
+            }
+
+            // AND A CHANNEL THE SITE DOES NOT USE IS NOT HERE EITHER.
+            //
+            // The same flag the front page filters on and the same one the
+            // admin's "Which of these does this site use?" task writes - see
+            // ServiceProgrammes::networkIsListed(). A channel hidden on one
+            // page and present on the other would be worse than having no
+            // control at all.
+            if (!$serviceProgrammes->networkIsListedByNid((string) $network->getNid())) {
+                continue;
             }
 
             $groupKey = $this->groupKeyForService($service);
@@ -150,7 +152,7 @@ class HomeController extends BaseController
         }
 
         $type = $service->getNetwork()->getType();
-        if (in_array($type, ['TV', 'National Radio', 'Regional Radio', 'Local Radio'])) {
+        if (in_array($type, ['TV', 'Radio', 'Podcast'])) {
             return $type;
         }
 

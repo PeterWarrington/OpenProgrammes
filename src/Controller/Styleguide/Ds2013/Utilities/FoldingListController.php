@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace App\Controller\Styleguide\Ds2013\Utilities;
 
 use App\Controller\BaseController;
+use App\Controller\Styleguide\DemoData;
+use App\Seed\CatalogueSeeder;
 use BBC\ProgrammesPagesService\Domain\ValueObject\Pid;
 use BBC\ProgrammesPagesService\Service\CollapsedBroadcastsService;
 use BBC\ProgrammesPagesService\Service\CoreEntitiesService;
@@ -13,33 +15,30 @@ use Symfony\Component\HttpFoundation\Request;
 
 class FoldingListController extends BaseController
 {
+    use DemoData;
+
     public function __invoke(
         CollapsedBroadcastsService $collapsedBroadcastService,
         CoreEntitiesService $coreEntitiesService,
         Request $request,
         ServicesService $servicesService
     ) {
+        $this->applyBranding($request, $coreEntitiesService, $servicesService);
 
-        if ($request->query->has('branding_context')) {
-            $coreEntity = $coreEntitiesService->findByPidFull(new Pid($request->query->get('branding_context')));
-            $this->setContextAndPreloadBranding($coreEntity);
+        // The date list is the schedule page's date picker, so it is about a
+        // SERVICE rather than about a programme. The default seed has one, so
+        // this page works without --demo.
+        $service = $servicesService->findByPidFull(new Pid(CatalogueSeeder::TV_SERVICE_PID));
+        if ($service === null) {
+            return $this->renderWithoutDemoData(
+                'Date list',
+                'a television channel. Even the default seed has one, so this catalogue has not '
+                . 'been seeded at all'
+            );
         }
-        if ($request->query->has('service')) {
-            $service = $servicesService->findByPidFull(new Pid($request->query->get('service')));
-            $this->setContextAndPreloadBranding($service);
-        }
-
-
-        $date = new Chronos('now');
-        $service = $servicesService->findByPidFull(new Pid('p00fzl6n'));
-
-
-
-
 
         return $this->renderWithChrome('styleguide/ds2013/utilities/foldingList.html.twig', [
-
-            'date' => $date,
+            'date' => new Chronos('now'),
             'service' => $service,
         ]);
     }

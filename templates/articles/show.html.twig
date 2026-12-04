@@ -8,16 +8,39 @@
     <!-- isite guid: {{ guid }} -->
     <div class="prog-layout">
         <div class="programmes-page">
+            {#
+                EDITING. Everything editing-related on this page is a
+                `data-edit-*` attribute written by `edit_field()` /
+                `edit_region()`, and both return the empty string unless the
+                page is being rendered for editing - so a reader's markup is
+                unchanged to the byte. `local/bin/wysiwyg-structural-identity
+                .sh` proves that by stripping the attributes and diffing
+                against the public render.
+
+                The `rowClass`/`primaryClass`/`secondaryClass` values on the
+                body region are the class strings two and seven lines below
+                this comment, handed to the editor so that a row it CREATES
+                gets the same grid classes a row rendered here does. They are
+                written out here, beside the markup they describe, rather than
+                copied into JavaScript, which is the only arrangement where
+                changing the layout changes both.
+            #}
             {% if article.getRowGroups() %}
-                <div class="grid-wrapper">
+                <div class="grid-wrapper"{{ edit_region('body', {
+                    label: 'The page',
+                    rowClass: 'grid',
+                    rowClassWide: 'grid 7/12@bpw2 7/12@bpe',
+                    primaryClass: 'br-box-page prog-box',
+                    secondaryClass: 'grid 5/12@bpw2 5/12@bpe'
+                }) }}>
                     {% for row in article.getRowGroups() %}
-                        <div class="grid{{ row.getSecondaryBlocks() ? ' 7/12@bpw2 7/12@bpe' : '' }}">
-                            <div class="br-box-page prog-box">
+                        <div class="grid{{ row.getSecondaryBlocks() ? ' 7/12@bpw2 7/12@bpe' : '' }}"{{ edit_region('row', {index: loop.index0}) }}>
+                            <div class="br-box-page prog-box"{{ edit_region('column', {slot: 'primary', index: loop.index0}) }}>
                                 {% if row.getPrimaryBlocks() %}
                                     {# If we're the first row then show the article title#}
                                     {% if loop.first %}
                                         <div class="prog-layout__primary island--vertical">
-                                            <h1>{{ article.getTitle() }}</h1>
+                                            <h1{{ edit_field('title', {label: 'Headline'}) }}>{{ article.getTitle() }}</h1>
                                         </div>
                                     {% endif %}
 
@@ -30,7 +53,7 @@
                             </div>
                         </div>
                         {% if row.getSecondaryBlocks() %}
-                            <div class="grid 5/12@bpw2 5/12@bpe">
+                            <div class="grid 5/12@bpw2 5/12@bpe"{{ edit_region('column', {slot: 'secondary', index: loop.index0}) }}>
                                 {% for block in row.getSecondaryBlocks() %}
                                     {% if block is not null %} {# Remove this line once all content block types are populated #}
                                         {{ ds2013('contentBlock', block, false) }}
@@ -42,7 +65,7 @@
                 </div>
             {% else %}
                 <div class="prog-layout__primary br-box-page island--vertical">
-                    <h1>{{ article.getTitle() }}</h1>
+                    <h1{{ edit_field('title', {label: 'Headline'}) }}>{{ article.getTitle() }}</h1>
                 </div>
             {% endif %}
             {% if article.getChildren() %}

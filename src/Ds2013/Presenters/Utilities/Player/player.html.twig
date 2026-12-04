@@ -1,0 +1,79 @@
+{% import _self as self %}
+
+{#- The on-page player.
+
+    A plain <audio>/<video controls>: the browser's own element, so seeking,
+    volume, fullscreen, captions, keyboard control and the OS media keys all
+    work with no script. `preload="metadata"` fetches the header rather than
+    the file, which is what gives the controls a duration and a seek bar
+    without downloading an hour of audio nobody asked for.
+
+    The three states are mutually exclusive - a file to play, a file that is
+    not available yet, and nothing - and each renders the holding image, so
+    the space the page reserved is filled either way. -#}
+
+<div class="playout playout--{{ player.getElement() }}" id="{{ player.getAnchor() }}">
+    {%- if player.isPlayable() -%}
+        {%- if player.isVideo() -%}
+            <video
+                id="{{ player.getContainerId() }}"
+                class="playout__media playout__media--video"
+                controls
+                playsinline
+                preload="metadata"
+                poster="{{ player.getProgrammeItem().getImage().getUrl(976, 549)|local_image }}"
+                title="{{ player.getLabel() }}"
+                {%- if player.getOption('autoplay') %} autoplay muted{% endif -%}
+            >
+                <source src="{{ player.getSrc() }}" type="{{ player.getMimeType() }}">
+                {{ self.noElementFallback(player) }}
+            </video>
+        {%- else -%}
+            <div class="playout__poster">
+                {{- ds_shared(
+                    'imageEntity',
+                    player.getProgrammeItem().getImage(),
+                    player.getOption('default_width'),
+                    player.getOption('sizes'),
+                    {
+                        'is_lazy_loaded': false,
+                        'srcsets': player.getOption('srcsets'),
+                        'image_classes': 'playout__holding',
+                    }
+                ) -}}
+            </div>
+            <audio
+                id="{{ player.getContainerId() }}"
+                class="playout__media playout__media--audio"
+                controls
+                preload="metadata"
+                title="{{ player.getLabel() }}"
+                {%- if player.getOption('autoplay') %} autoplay{% endif -%}
+            >
+                <source src="{{ player.getSrc() }}" type="{{ player.getMimeType() }}">
+                {{ self.noElementFallback(player) }}
+            </audio>
+        {%- endif -%}
+    {%- else -%}
+        {{- ds_shared(
+            'imageEntity',
+            player.getProgrammeItem().getImage(),
+            player.getOption('default_width'),
+            player.getOption('sizes'),
+            {'is_lazy_loaded': false, 'srcsets': player.getOption('srcsets')}
+        ) -}}
+        <div class="playout__overlay">
+            <div class="playout__message delta">
+                <span class="playout__messagetext">{{ tr(player.getUnavailableTranslation()) }}</span>
+            </div>
+        </div>
+    {%- endif -%}
+</div>
+
+{#- Shown only by a browser with no <audio>/<video> support at all, where the
+    file is still perfectly usable - so offer it. -#}
+{% macro noElementFallback(player) %}
+    <p class="playout__fallback">
+        <a href="{{ player.getSrc() }}">{{ tr('downloads', 1) }}</a>
+    </p>
+{% endmacro %}

@@ -3,6 +3,7 @@ declare(strict_types = 1);
 
 namespace App\DsShared\Utilities\ImageEntity;
 
+use App\Branding\ImageUrlBuilder;
 use App\DsShared\Utilities\Image\ImagePresenter;
 use BBC\ProgrammesPagesService\Domain\Entity\Image;
 
@@ -49,9 +50,9 @@ class ImageEntityPresenter extends ImagePresenter
                 $height .= '_b';
             }
 
-            return $this->image->getUrl((string) $width, $height);
+            return ImageUrlBuilder::localise($this->image->getUrl((string) $width, $height));
         }
 
-        return $this->image->getUrl((string) $width);
+        return ImageUrlBuilder::localise($this->image->getUrl((string) $width));
     }
 }

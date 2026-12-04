@@ -11,6 +11,11 @@
 @import 'Css/Core/Generic/variables';
 @import 'Css/Core/Gel/Generic/variables';
 
+// The theme palette. Single source of truth for every colour on the site -
+// see src/Branding/Css/_palette.scss. Imported this early because the
+// variables below it (and the components after) reference $theme-*.
+@import '../Branding/Css/foundations';
+
 // Libraries - MQ, Normalize v1 and GEL
 @import 'sass-mq/mq';
 @import 'Css/Core/Vendor/normalize';
@@ -87,7 +92,7 @@
 // @import 'objects/contact-detail';
 @import 'Presenters/Utilities/highlight-box';
 @import 'Presenters/Utilities/Download/download';
-@import 'Presenters/Utilities/SMP/smp';
+@import 'Presenters/Utilities/Player/player';
 @import '../DsShared/Utilities/Image/image';
 @import '../DsShared/Utilities/Synopsis/synopsis';
 
@@ -116,6 +121,7 @@
 // @import 'modules/atoz/atoz-loader';
 // @import 'modules/atoz/navigation';
 @import 'Css/PageSpecfic/home';
+@import 'Css/PageSpecfic/atoz';
 @import 'Css/PageSpecfic/Atoz/search';
 @import 'Css/PageSpecfic/Profiles/clipstream';
 // @import 'modules/clips/clips-grid';
@@ -137,3 +143,13 @@
 @import 'Presenters/Pages/Schedules/schedules-home';
 
 @import 'Presenters/Domain/ContentBlock/ThirdParty/third-party';
+
+// -----------------------------------------------------------------------------
+// Theme. Last, so it settles the look after every component has had its say.
+// -----------------------------------------------------------------------------
+@include theme-root-properties;
+
+@import '../Branding/Css/gel-icon';
+@import '../Branding/Css/theme-base';
+@import '../Branding/Css/page-layout';
+@import '../Branding/Css/prose';

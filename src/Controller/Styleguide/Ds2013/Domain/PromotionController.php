@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Styleguide\Ds2013\Domain;
 
 use App\Controller\BaseController;
+use App\Controller\Styleguide\DemoData;
 use BBC\ProgrammesPagesService\Domain\ValueObject\Pid;
 use BBC\ProgrammesPagesService\Service\CoreEntitiesService;
 use BBC\ProgrammesPagesService\Service\ProgrammesService;
@@ -13,6 +14,11 @@ use Symfony\Component\HttpFoundation\Request;
 
 class PromotionController extends BaseController
 {
+    use DemoData;
+
+    /** The demo catalogue's TV programme. See src/Seed/CatalogueSeeder.php. */
+    private const CONTEXT = 'b006q2x0';
+
     public function __invoke(
         ProgrammesService $programmesService,
         CoreEntitiesService $coreEntitiesService,
@@ -20,19 +26,22 @@ class PromotionController extends BaseController
         ServicesService $servicesService,
         Request $request
     ) {
-        if ($request->query->has('branding_context')) {
-            $coreEntity = $coreEntitiesService->findByPidFull(new Pid($request->query->get('branding_context')));
-            $this->setContextAndPreloadBranding($coreEntity);
-        }
-        if ($request->query->has('service')) {
-            $service = $servicesService->findByPidFull(new Pid($request->query->get('service')));
-            $this->setContextAndPreloadBranding($service);
-        }
-        $promotion = $promotionsService->findActivePromotionsByContext($coreEntitiesService->findByPidFull(new Pid('b006q2x0')), 1)[0];
+        $this->applyBranding($request, $coreEntitiesService, $servicesService);
 
+        $context = $coreEntitiesService->findByPidFull(new Pid(self::CONTEXT));
+        $promotions = $context === null
+            ? []
+            : $promotionsService->findActivePromotionsByContext($context, 1);
+
+        if (!$promotions) {
+            return $this->renderWithoutDemoData(
+                'Promotions',
+                'a programme with an active featured item on it'
+            );
+        }
 
         return $this->renderWithChrome('styleguide/ds2013/domain/promotion.html.twig', [
-            'promotion' => $promotion,
+            'promotion' => $promotions[0],
         ]);
     }
 }

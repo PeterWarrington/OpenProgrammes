@@ -9,13 +9,17 @@
 }) -%}
 
 <div class="{{ object_classes }}">
-    {%- if broadcast_event.getOption('show_logo') and broadcast_event.getMainBroadcastNetwork() is not null -%}
-        {% set mainBroadcastNetwork = broadcast_event.getMainBroadcastNetwork() %}
+    {#- A network logo is an optional file; get_network_logo() returns '' when
+        the catalogue's networks have none, and then the badge is skipped
+        rather than emitting an <img> that 404s. -#}
+    {%- set mainBroadcastNetwork = broadcast_event.getMainBroadcastNetwork() -%}
+    {%- set network_logo = mainBroadcastNetwork is not null ? get_network_logo(mainBroadcastNetwork.getNid(), '64x36') : '' -%}
+    {%- if broadcast_event.getOption('show_logo') and network_logo -%}
         <div class="{{ network_image_classes }}">
             {%- if mainBroadcastNetwork.getUrlKey() -%}
-                <a href="{{ broadcast_event.getNetworkUrl(mainBroadcastNetwork) }}"><img src="{{ get_network_logo(mainBroadcastNetwork.getNid(), '64x36') }}" alt="" width="64" height="36"/></a>
+                <a href="{{ broadcast_event.getNetworkUrl(mainBroadcastNetwork) }}"><img src="{{ network_logo }}" alt="" width="64" height="36"/></a>
             {%- else -%}
-                <img src="{{ get_network_logo(mainBroadcastNetwork.getNid(), '64x36') }}" alt="" width="64" height="36"/>
+                <img src="{{ network_logo }}" alt="" width="64" height="36"/>
             {%- endif -%}
         </div>
     {%- endif -%}

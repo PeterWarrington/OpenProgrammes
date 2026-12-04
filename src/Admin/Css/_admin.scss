@@ -1,0 +1,1248 @@
+// =============================================================================
+// Admin - the publishing system's own shell.
+//
+// This is the SAME design language as the public site, not a dashboard theme.
+// It is the one thing about Admin that is easy to get wrong, so the rules are
+// restated here:
+//
+//   * Colour comes from CSS custom properties only - var(--theme-bg),
+//     --theme-surface, --theme-surface-subtle, --theme-fg, --theme-fg-muted,
+//     --theme-accent, --theme-accent-hover, --theme-accent-fg, --theme-keyline,
+//     --theme-keyline-strong, --theme-quote-bar. There is not one literal hex
+//     in this file. The single source is src/Branding/Css/_palette.scss, which
+//     Admin imports and never edits.
+//   * NO gradients. NO box-shadows. border-radius is 0, except 0.3rem where
+//     the language already allows it (code, and the pill-shaped count tags)
+//     and 50% on an avatar-like dot.
+//   * Headings are ACCENT-COLOURED and NORMAL-WEIGHT. Never bold. This is the
+//     most characteristic rule of the language and the fastest way to make
+//     Admin look like something else.
+//   * Separation is 1px keylines and flat surface swaps. Never elevation.
+//   * System font stack. No webfont, here or anywhere.
+//
+// Where Admin needs a state colour the palette does not have - a problem, a
+// warning - it uses FORM rather than inventing a colour: a 0.3rem left bar
+// (the blockquote device the language already has) plus an icon. There is no
+// red in this palette and adding one would mean editing the palette, which is
+// not Admin's to edit.
+// =============================================================================
+
+// Admin's tables and two-column forms need more room than the site's 64rem
+// reading measure. Derived from the palette's measure rather than invented.
+$ad-measure: 84rem;
+$ad-unit: $gel-unit-large;          // 16px
+$ad-unit-small: $gel-unit-small;    // 8px
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body.ad {
+    margin: 0;
+    background-color: var(--theme-bg);
+    color: var(--theme-fg);
+    font-family: var(--theme-font-stack);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+}
+
+.ad-container {
+    max-width: $ad-measure;
+    margin: 0 auto;
+    @include theme-gutters;
+}
+
+a {
+    color: var(--theme-accent);
+    text-decoration: none;
+
+    &:hover,
+    &:focus {
+        color: var(--theme-accent-hover);
+        text-decoration: underline;
+    }
+}
+
+// Visible focus everywhere. An editor filling in a 15-field form with the
+// keyboard needs to know where they are, and the theme has no shadow to spend
+// on it, so it is an outline.
+:focus-visible {
+    outline: 2px solid var(--theme-accent);
+    outline-offset: 1px;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0 0 $ad-unit-small;
+    color: var(--theme-accent);
+    font-weight: normal;   // NEVER bold. See the header comment.
+    line-height: 1.2;
+}
+
+h1 { font-size: 2rem; }
+h2 { font-size: 1.375rem; }
+h3 { font-size: 1.0625rem; }
+
+p { margin: 0 0 1em; }
+
+code,
+.ad-pid {
+    font-family: var(--theme-font-stack-mono);
+    font-size: 0.875em;
+    color: var(--theme-code-fg);
+}
+
+// -- The shell ---------------------------------------------------------------
+
+.ad-masthead {
+    background-color: var(--theme-bg);
+    border-bottom: 1px solid var(--theme-keyline-strong);
+}
+
+.ad-masthead__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    padding-top: $ad-unit;
+    padding-bottom: $ad-unit;
+}
+
+.ad-masthead__brand {
+    margin-right: $ad-unit-small;
+    font-size: 1.25rem;
+    letter-spacing: 0.02em;
+    color: var(--theme-accent);
+
+    &:hover,
+    &:focus {
+        text-decoration: none;
+        color: var(--theme-accent-hover);
+    }
+}
+
+// The word "Admin" next to the brand. A flat accent chip, so there is never
+// any doubt about whether you are looking at the public site or the editor.
+.ad-masthead__label {
+    padding: 2px $ad-unit-small;
+    background-color: var(--theme-accent);
+    color: var(--theme-accent-fg);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.ad-masthead__spacer {
+    flex: 1 1 auto;
+}
+
+.ad-masthead__meta {
+    display: flex;
+    align-items: baseline;
+    font-size: 0.8125rem;
+    color: var(--theme-fg-muted);
+
+    > * + * {
+        margin-left: $ad-unit;
+    }
+}
+
+.ad-sections {
+    background-color: var(--theme-surface-subtle);
+    border-bottom: 1px solid var(--theme-keyline);
+}
+
+.ad-sections__list {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+
+    // ===================== THE BAND IS FULL-BLEED, ITS CONTENTS ARE NOT ====
+    //
+    // `.ad-sections` carries the colour and the keyline across the whole
+    // window; this element is the same container as the masthead's inner and
+    // as `.ad-main`, so all three share one left edge at every width.
+    //
+    // TWO SEPARATE BUGS HAVE BEEN HERE, and this is why both lines below are
+    // spelled out rather than left to the list reset:
+    //
+    //   `padding: 0`   is the <ul> reset, and it also cancelled the GUTTERS
+    //                  that .ad-container applies to this same element. The
+    //                  nav ran into the window edge while the masthead did
+    //                  not. Fixed by re-including the mixin - which is why
+    //                  the gutter is the stepped one (16/32/48px at
+    //                  gel3/gel4) and not a number invented here.
+    //
+    //   `margin: 0`    is the other half of the <ul> reset, and because this
+    //                  rule comes AFTER .ad-container in the stylesheet it
+    //                  overrode `margin: 0 auto` - so the nav stopped being
+    //                  CENTRED IN THE MEASURE. On a window narrower than
+    //                  84rem that is invisible, because the container fills
+    //                  the window either way; on a wide one the masthead and
+    //                  the content move inward and the nav does not. That is
+    //                  the gap in the screenshot, and it is why the fix is
+    //                  not a matching fixed padding: a fixed padding
+    //                  reproduces the alignment at one window width and
+    //                  breaks it at every other.
+    //
+    // `0 auto` is the reset AND the centring. local/bin/admin-band-align.sh
+    // checks mechanically that nothing in this file cancels either again.
+    margin: 0 auto;
+    padding: 0;
+    @include theme-gutters;
+}
+
+.ad-sections__link {
+    display: block;
+    padding: $ad-unit-small + 2px 0;
+    margin-right: $ad-unit + $ad-unit-small;
+    font-size: 0.9375rem;
+    color: var(--theme-accent);
+    border-bottom: 2px solid transparent;
+
+    &:hover,
+    &:focus {
+        text-decoration: none;
+        color: var(--theme-accent-hover);
+    }
+
+    &--current {
+        color: var(--theme-fg);
+        border-bottom-color: var(--theme-accent);
+    }
+}
+
+.ad-main {
+    padding-top: $ad-unit + $ad-unit-small;
+    padding-bottom: $ad-unit * 3;
+}
+
+.ad-footer {
+    border-top: 1px solid var(--theme-keyline);
+    padding-top: $ad-unit;
+    padding-bottom: $ad-unit;
+    font-size: 0.8125rem;
+    color: var(--theme-fg-muted);
+}
+
+// -- Page header -------------------------------------------------------------
+
+.ad-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    padding-bottom: $ad-unit-small;
+    margin-bottom: $ad-unit + $ad-unit-small;
+    border-bottom: 1px solid var(--theme-keyline-strong);
+}
+
+.ad-page-header__text {
+    flex: 1 1 20rem;
+}
+
+.ad-page-header__lede {
+    margin: $ad-unit-small 0 0;
+    max-width: 48rem;
+    color: var(--theme-fg-muted);
+    font-size: 0.9375rem;
+}
+
+.ad-page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-top: $ad-unit-small;
+
+    > * {
+        margin-left: $ad-unit-small;
+    }
+}
+
+.ad-breadcrumb {
+    margin: 0 0 $ad-unit-small;
+    font-size: 0.8125rem;
+    color: var(--theme-fg-muted);
+
+    a { color: var(--theme-accent); }
+}
+
+// -- Flash messages ----------------------------------------------------------
+//
+// Separated by the 0.3rem left bar the language uses for blockquotes, not by
+// colour: the palette has one accent and no error hue, and a notice and a
+// problem have to be told apart without one.
+
+.ad-flash {
+    display: flex;
+    align-items: flex-start;
+    padding: $ad-unit-small + 2px $ad-unit;
+    margin-bottom: $ad-unit;
+    background-color: var(--theme-surface);
+    font-size: 0.9375rem;
+
+    .gel-icon,
+    .gelicon {
+        flex: 0 0 auto;
+        margin-right: $ad-unit-small;
+        margin-top: 0.15em;
+    }
+
+    &--notice {
+        border-left: 0.3rem solid var(--theme-accent);
+        color: var(--theme-fg);
+    }
+
+    &--problem {
+        border-left: 0.3rem solid var(--theme-quote-bar);
+        color: var(--theme-fg);
+    }
+}
+
+.ad-flash__body { flex: 1 1 auto; }
+
+// -- Buttons -----------------------------------------------------------------
+
+.ad-button {
+    display: inline-flex;
+    align-items: center;
+    padding: $ad-unit-small $ad-unit;
+    border: 1px solid var(--theme-accent);
+    background-color: transparent;
+    color: var(--theme-accent);
+    font-family: inherit;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+    // Flat. No radius, no shadow, no gradient - see the header comment.
+    border-radius: 0;
+    appearance: none;
+
+    .gel-icon,
+    .gelicon {
+        margin-right: $ad-unit-small;
+    }
+
+    &:hover,
+    &:focus {
+        border-color: var(--theme-accent-hover);
+        color: var(--theme-accent-hover);
+        text-decoration: none;
+    }
+
+    &--primary {
+        background-color: var(--theme-accent);
+        color: var(--theme-accent-fg);
+
+        &:hover,
+        &:focus {
+            background-color: var(--theme-accent-hover);
+            border-color: var(--theme-accent-hover);
+            color: var(--theme-accent-fg);
+        }
+    }
+
+    &--quiet {
+        border-color: var(--theme-keyline);
+        color: var(--theme-fg-muted);
+
+        &:hover,
+        &:focus {
+            border-color: var(--theme-fg-muted);
+            color: var(--theme-fg);
+        }
+    }
+
+    &--small {
+        padding: 2px $ad-unit-small;
+        font-size: 0.8125rem;
+    }
+
+    &[disabled] {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.ad-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-top: $ad-unit;
+    margin-top: $ad-unit;
+    border-top: 1px solid var(--theme-keyline);
+
+    > * { margin-right: $ad-unit-small; }
+}
+
+.ad-actions__spacer { flex: 1 1 auto; }
+
+// -- Forms -------------------------------------------------------------------
+
+.ad-form { max-width: 56rem; }
+
+.ad-fieldset {
+    margin: 0 0 $ad-unit * 1.5;
+    padding: 0;
+    border: 0;
+
+    + .ad-fieldset {
+        padding-top: $ad-unit;
+        border-top: 1px solid var(--theme-keyline);
+    }
+}
+
+.ad-fieldset__legend {
+    padding: 0;
+    margin-bottom: $ad-unit-small;
+    color: var(--theme-accent);
+    font-size: 1.0625rem;
+    font-weight: normal;
+}
+
+.ad-fields {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 (-$ad-unit-small);
+}
+
+.ad-field {
+    flex: 1 1 100%;
+    padding: 0 $ad-unit-small;
+    margin-bottom: $ad-unit;
+
+    &--narrow {
+        @include mq($from: gel3) {
+            flex: 0 1 50%;
+        }
+    }
+}
+
+.ad-field__label {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 0.875rem;
+    color: var(--theme-fg);
+}
+
+.ad-field__required {
+    color: var(--theme-fg-muted);
+    font-size: 0.8125rem;
+}
+
+.ad-field__help,
+.ad-field__error {
+    margin: 2px 0 0;
+    font-size: 0.8125rem;
+}
+
+.ad-field__help { color: var(--theme-fg-muted); }
+
+// Marked by a keyline and an icon, not by colour. The input itself takes the
+// strong keyline so the eye lands on the control that needs fixing.
+.ad-field__error {
+    display: flex;
+    align-items: flex-start;
+    color: var(--theme-fg);
+
+    .gel-icon,
+    .gelicon {
+        flex: 0 0 auto;
+        margin-right: 4px;
+        margin-top: 0.15em;
+    }
+}
+
+.ad-field__static {
+    margin: 0;
+    padding: $ad-unit-small 0;
+    color: var(--theme-fg-muted);
+    font-size: 0.9375rem;
+    border-bottom: 1px solid var(--theme-keyline);
+}
+
+.ad-input,
+.ad-select,
+.ad-textarea {
+    display: block;
+    width: 100%;
+    padding: $ad-unit-small;
+    background-color: var(--theme-surface-subtle);
+    border: 1px solid var(--theme-keyline);
+    border-radius: 0;
+    color: var(--theme-fg);
+    font-family: inherit;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    appearance: none;
+
+    &:focus {
+        border-color: var(--theme-accent);
+        outline: none;
+    }
+
+    &[disabled],
+    &[readonly] {
+        color: var(--theme-fg-muted);
+        background-color: var(--theme-bg);
+    }
+
+    &::placeholder {
+        color: var(--theme-fg-muted);
+        opacity: 1;
+    }
+}
+
+.ad-textarea {
+    resize: vertical;
+    min-height: 4.5rem;
+}
+
+.ad-select {
+    // Native chevron suppressed by appearance:none above, so draw one. A
+    // 1px glyph, not a background image.
+    padding-right: $ad-unit * 2;
+    background-image: none;
+}
+
+.ad-select-wrap {
+    position: relative;
+
+    &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        right: $ad-unit-small + 2px;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-top: -0.35rem;
+        border-right: 1px solid var(--theme-fg-muted);
+        border-bottom: 1px solid var(--theme-fg-muted);
+        transform: rotate(45deg);
+        pointer-events: none;
+    }
+}
+
+// -- Where the picker sits -----------------------------------------------
+//
+// The picker itself is src/Admin/Css/_picker.scss, shared with the editing
+// surface, and this says only WHERE it sits on a form screen. The component
+// draws its own label - which the server has already drawn, as the `<label>`
+// above the control it replaced - so that one is taken out of the flow rather
+// than the component being given a second idea of whether it has a label.
+.ad-picker {
+    margin-top: $ad-unit-small;
+
+    .wy-field {
+        margin: 0;
+    }
+
+    .wy-picker > .wy-field__label {
+        display: none;
+    }
+}
+
+.ad-field--invalid {
+    .ad-input,
+    .ad-select,
+    .ad-textarea {
+        border-color: var(--theme-keyline-strong);
+        border-left-width: 0.3rem;
+        border-left-color: var(--theme-quote-bar);
+    }
+}
+
+.ad-check {
+    display: flex;
+    align-items: flex-start;
+    font-size: 0.9375rem;
+
+    input {
+        flex: 0 0 auto;
+        width: 1rem;
+        height: 1rem;
+        margin: 0.25rem $ad-unit-small 0 0;
+        accent-color: var(--theme-accent);
+    }
+}
+
+.ad-file {
+    display: block;
+    width: 100%;
+    padding: $ad-unit-small;
+    background-color: var(--theme-surface-subtle);
+    border: 1px dashed var(--theme-keyline);
+    color: var(--theme-fg-muted);
+    font-family: inherit;
+    font-size: 0.875rem;
+}
+
+// The summary at the top of a form that failed. A long form with a problem in
+// field fourteen is otherwise a hunt.
+.ad-errors {
+    padding: $ad-unit-small + 2px $ad-unit;
+    margin-bottom: $ad-unit;
+    background-color: var(--theme-surface);
+    border-left: 0.3rem solid var(--theme-quote-bar);
+
+    h2 {
+        margin-bottom: 4px;
+        color: var(--theme-fg);
+        font-size: 1rem;
+    }
+
+    ul {
+        margin: 0;
+        padding-left: $ad-unit;
+        font-size: 0.9375rem;
+    }
+}
+
+// -- Tables ------------------------------------------------------------------
+//
+// td has no border and tr has a 1px top keyline: the language's table rule.
+// Body rows take the soft keyline and the head row the strong one, because
+// forty rows of 1px white is a cage, not a table.
+
+.ad-table-scroll {
+    overflow-x: auto;
+    margin-bottom: $ad-unit;
+}
+
+.ad-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+
+    th,
+    td {
+        padding: $ad-unit-small ($ad-unit-small + 4px) $ad-unit-small 0;
+        border: none;
+        text-align: left;
+        vertical-align: top;
+    }
+
+    thead th {
+        padding-bottom: 4px;
+        color: var(--theme-fg-muted);
+        font-size: 0.75rem;
+        font-weight: normal;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+    }
+
+    tbody tr {
+        border-top: 1px solid var(--theme-keyline);
+    }
+
+    tbody tr:first-child {
+        border-top: 1px solid var(--theme-keyline-strong);
+    }
+
+    td:last-child,
+    th:last-child {
+        padding-right: 0;
+    }
+}
+
+.ad-table__numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.ad-table__actions {
+    white-space: nowrap;
+    text-align: right;
+}
+
+.ad-table__title {
+    font-size: 1rem;
+}
+
+.ad-table__sub {
+    display: block;
+    color: var(--theme-fg-muted);
+    font-size: 0.8125rem;
+}
+
+// A count or a type, flat on the subtle surface. 0.3rem is the one radius the
+// language allows.
+.ad-tag {
+    display: inline-block;
+    padding: 1px $ad-unit-small;
+    background-color: var(--theme-surface);
+    border-radius: 0.3rem;
+    color: var(--theme-fg-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+.ad-tag--on {
+    background-color: var(--theme-accent);
+    color: var(--theme-accent-fg);
+}
+
+.ad-empty {
+    padding: $ad-unit * 2 0;
+    color: var(--theme-fg-muted);
+    text-align: center;
+    border-top: 1px solid var(--theme-keyline);
+}
+
+.ad-pagination {
+    display: flex;
+    align-items: center;
+    padding-top: $ad-unit-small;
+    border-top: 1px solid var(--theme-keyline);
+    font-size: 0.875rem;
+    color: var(--theme-fg-muted);
+
+    > * + * { margin-left: $ad-unit; }
+}
+
+// -- Filter bar --------------------------------------------------------------
+
+.ad-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    margin-bottom: $ad-unit;
+
+    > * {
+        margin-right: $ad-unit-small;
+        margin-bottom: $ad-unit-small;
+    }
+}
+
+.ad-filter__field {
+    flex: 0 1 16rem;
+}
+
+// -- Tiles (the dashboard) ---------------------------------------------------
+
+.ad-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 (-$ad-unit-small) $ad-unit;
+    padding: 0;
+    list-style: none;
+}
+
+.ad-tile {
+    flex: 1 1 10rem;
+    margin: 0 $ad-unit-small $ad-unit;
+    padding: $ad-unit;
+    background-color: var(--theme-surface-subtle);
+    border: 1px solid var(--theme-keyline);
+    // Flat block. No shadow, no radius: a surface swap and a keyline are the
+    // only two devices this language has for separating things.
+}
+
+.ad-tile__value {
+    display: block;
+    color: var(--theme-accent);
+    font-size: 2rem;
+    font-weight: normal;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.ad-tile__label {
+    display: block;
+    margin-top: 2px;
+    color: var(--theme-fg-muted);
+    font-size: 0.8125rem;
+}
+
+// -- Definition lists (a record's facts) -------------------------------------
+
+.ad-facts {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 0 $ad-unit;
+    font-size: 0.875rem;
+}
+
+.ad-facts__key {
+    flex: 0 0 12rem;
+    padding: 4px 0;
+    color: var(--theme-fg-muted);
+    border-top: 1px solid var(--theme-keyline);
+}
+
+.ad-facts__value {
+    flex: 1 1 16rem;
+    margin: 0;
+    padding: 4px 0;
+    border-top: 1px solid var(--theme-keyline);
+}
+
+// -- Login -------------------------------------------------------------------
+
+.ad-login {
+    max-width: 24rem;
+    margin: $ad-unit * 4 auto;
+}
+
+.ad-login__intro {
+    color: var(--theme-fg-muted);
+    font-size: 0.9375rem;
+}
+
+// -- Pages: the block list on a page's own screen -----------------------------
+//
+// A page is a stack of blocks, so these are LISTS separated by keylines, not
+// cards. A card implies a thing that can be picked up; a block belongs to the
+// page it is in, in an order, which is what a numbered list already says.
+
+.ad-blocks {
+    margin-top: $ad-unit * 2;
+    padding-top: $ad-unit;
+    border-top: 1px solid var(--theme-keyline-strong);
+}
+
+.ad-blocks__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+
+    h2 {
+        margin-right: $ad-unit;
+    }
+}
+
+.ad-blocks__actions {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: $ad-unit-small;
+
+    > * {
+        margin: 0 $ad-unit-small $ad-unit-small 0;
+    }
+}
+
+.ad-row-group {
+    margin-bottom: $ad-unit;
+    padding: $ad-unit;
+    background-color: var(--theme-surface-subtle);
+    border: 1px solid var(--theme-keyline);
+}
+
+.ad-row-group__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+
+    h3 {
+        margin-bottom: $ad-unit-small;
+    }
+}
+
+.ad-columns {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 (-$ad-unit-small);
+}
+
+.ad-column {
+    flex: 1 1 18rem;
+    margin: 0 $ad-unit-small;
+}
+
+.ad-column__heading {
+    margin-bottom: $ad-unit-small;
+    color: var(--theme-fg-muted);
+    font-size: 0.8125rem;
+    font-weight: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.ad-block-list {
+    margin: 0 0 $ad-unit-small;
+    padding: 0;
+    list-style: none;
+}
+
+.ad-block {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: $ad-unit-small 0;
+    border-top: 1px solid var(--theme-keyline);
+}
+
+.ad-block__body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ad-block__title {
+    margin: 0;
+}
+
+.ad-block__meta {
+    margin: 2px 0 0;
+    font-size: 0.875rem;
+
+    > * {
+        margin-right: $ad-unit-small;
+    }
+}
+
+.ad-block__actions {
+    flex: 0 0 auto;
+    margin-left: $ad-unit-small;
+}
+
+// -- A form beside its reference ---------------------------------------------
+
+.ad-split {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 (-$ad-unit-small);
+}
+
+.ad-split__main {
+    flex: 1 1 32rem;
+    margin: 0 $ad-unit-small;
+    min-width: 0;
+}
+
+.ad-split__side {
+    flex: 0 1 20rem;
+    margin: 0 $ad-unit-small;
+    padding-top: $ad-unit-small;
+}
+
+// -- The block palette -------------------------------------------------------
+
+.ad-palette {
+    margin: 0 0 $ad-unit;
+    padding: 0;
+    list-style: none;
+}
+
+.ad-palette__item {
+    padding: $ad-unit-small 0;
+    border-top: 1px solid var(--theme-keyline);
+
+    &--current {
+        // The current kind is marked with the blockquote device the language
+        // already has, rather than a colour the palette does not have.
+        padding-left: $ad-unit-small;
+        border-left: 0.3rem solid var(--theme-quote-bar);
+    }
+}
+
+.ad-palette__label {
+    display: block;
+    color: var(--theme-accent);
+
+    &--button {
+        padding: 0;
+        background: none;
+        border: 0;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+
+        &:hover,
+        &:focus {
+            color: var(--theme-accent-hover);
+            text-decoration: underline;
+        }
+    }
+}
+
+.ad-palette__blurb {
+    display: block;
+    color: var(--theme-fg-muted);
+    font-size: 0.875rem;
+}
+
+// -- Rich text ---------------------------------------------------------------
+
+.ad-rt__bar {
+    display: flex;
+    flex-wrap: wrap;
+    padding-bottom: $ad-unit-small;
+
+    > * {
+        margin: 0 $ad-unit-small $ad-unit-small 0;
+    }
+}
+
+.ad-rt__area {
+    min-height: 10rem;
+    padding: $ad-unit-small;
+    background-color: var(--theme-surface);
+    color: var(--theme-fg);
+    border: 1px solid var(--theme-keyline-strong);
+    overflow-wrap: break-word;
+
+    > :first-child { margin-top: 0; }
+    > :last-child { margin-bottom: 0; }
+}
+
+// -- The React editor --------------------------------------------------------
+//
+// Three columns on a wide screen, one on a narrow one. The editor adds no
+// colours, no shadows and no radii of its own: everything below is a keyline,
+// a surface swap or a spacing unit that the rest of this file already uses.
+
+.ad-editor-shell {
+    // Wider than $ad-measure, because this screen is three columns and a
+    // preview of a whole page. It is the one screen that needs it.
+    max-width: 110rem;
+    margin: 0 auto;
+}
+
+.ad-editor-mount {
+    min-height: 20rem;
+}
+
+.ad-editor__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: $ad-unit-small;
+    border-bottom: 1px solid var(--theme-keyline-strong);
+}
+
+.ad-editor__title {
+    display: flex;
+    flex: 1 1 24rem;
+    flex-wrap: wrap;
+    align-items: center;
+
+    > * {
+        margin: 0 $ad-unit-small $ad-unit-small 0;
+    }
+}
+
+.ad-editor__title-input {
+    flex: 1 1 18rem;
+    font-size: 1.25rem;
+}
+
+.ad-editor__bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+
+    > * {
+        margin: 0 0 $ad-unit-small $ad-unit-small;
+    }
+}
+
+.ad-editor__columns {
+    display: flex;
+    flex-wrap: wrap;
+    margin: $ad-unit (-$ad-unit-small) 0;
+}
+
+.ad-editor__outline,
+.ad-editor__pane,
+.ad-editor__preview {
+    margin: 0 $ad-unit-small $ad-unit;
+    min-width: 0;
+}
+
+.ad-editor__outline {
+    flex: 1 1 18rem;
+}
+
+.ad-editor__pane {
+    flex: 2 1 28rem;
+    padding: 0 $ad-unit;
+    border-left: 1px solid var(--theme-keyline);
+    border-right: 1px solid var(--theme-keyline);
+}
+
+.ad-editor__preview {
+    flex: 1 1 24rem;
+
+    h2 button {
+        margin-left: $ad-unit-small;
+    }
+}
+
+.ad-editor__frame {
+    width: 100%;
+    height: 40rem;
+    background-color: var(--theme-bg);
+    border: 1px solid var(--theme-keyline-strong);
+}
+
+.ad-outline {
+    margin: 0 0 $ad-unit;
+    padding: 0;
+    list-style: none;
+}
+
+.ad-outline__item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    border-top: 1px solid var(--theme-keyline);
+
+    &--current {
+        background-color: var(--theme-surface-subtle);
+    }
+}
+
+.ad-outline__pick {
+    flex: 1 1 auto;
+    padding: $ad-unit-small;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    min-width: 0;
+}
+
+.ad-outline__kind {
+    display: block;
+    color: var(--theme-accent);
+}
+
+.ad-outline__summary {
+    display: block;
+    padding: $ad-unit-small;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ad-outline__pick .ad-outline__summary {
+    padding: 0;
+}
+
+.ad-outline__where {
+    display: block;
+    color: var(--theme-fg-muted);
+    font-size: 0.8125rem;
+}
+
+.ad-outline__actions {
+    flex: 0 0 auto;
+    padding: $ad-unit-small 0;
+    white-space: nowrap;
+}
+
+.ad-repeat {
+    margin: 0 0 $ad-unit-small;
+    padding: 0;
+    list-style: none;
+}
+
+.ad-repeat__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: $ad-unit-small 0;
+    border-top: 1px solid var(--theme-keyline);
+}
+
+.ad-repeat__fields {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+
+.ad-repeat__actions {
+    flex: 0 0 auto;
+    padding-top: $ad-unit;
+    white-space: nowrap;
+}
+
+.ad-field__pair {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 (-$ad-unit-small);
+
+    > * {
+        flex: 1 1 10rem;
+        margin: 0 $ad-unit-small;
+    }
+}
+
+.ad-thumb {
+    display: block;
+    width: 160px;
+    max-width: 100%;
+    height: auto;
+    margin-top: $ad-unit-small;
+    border: 1px solid var(--theme-keyline);
+}
+
+// -- Utilities ---------------------------------------------------------------
+
+.ad-u-muted { color: var(--theme-fg-muted); }
+.ad-u-nowrap { white-space: nowrap; }
+.ad-u-inline-form { display: inline; }
+
+.ad-u-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+// -- "Everything else" -------------------------------------------------------
+//
+// The disclosure in the footer holding the screens that came off the
+// navigation when editing moved into the page. A disclosure rather than a
+// shorter list, because they are still complete editors and somebody looking
+// for one should find it rather than conclude it was removed. Same pattern as
+// the counter dump on the programme form.
+
+.ad-disclosure {
+    margin-bottom: 0.75rem;
+}
+
+// The default <summary> marker is a box OUTSIDE the text, so the words start
+// about 1.2em in and sit out of line with every other left edge in the
+// footer. The marker is taken off and a chevron put after the words instead,
+// which puts the summary flush with the paragraph below it.
+.ad-disclosure > summary {
+    display: block;
+    color: var(--theme-accent);
+    cursor: pointer;
+    list-style: none;
+}
+
+.ad-disclosure > summary::-webkit-details-marker {
+    display: none;
+}
+
+.ad-disclosure > summary::after {
+    content: ' \203A';
+}
+
+.ad-disclosure[open] > summary::after {
+    content: ' \2039';
+}
+
+.ad-list-plain {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ad-list-plain > li {
+    padding: 0.25rem 0;
+    color: var(--theme-fg-muted);
+}

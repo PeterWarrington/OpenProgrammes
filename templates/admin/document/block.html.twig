@@ -1,0 +1,74 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{#
+    One block.
+
+    The palette is repeated down the side rather than only on the page before,
+    because "this should have been a picture, not a text block" is the common
+    correction and it should not need a trip back.
+#}
+
+{% block body %}
+    {% set palette_blurb = palette|filter(p => p.type == blockType)|map(p => p.blurb)|join('') %}
+
+    {% set breadcrumb %}
+        <a href="{{ path('admin_documents') }}">Pages</a>
+        &rsaquo;
+        <a href="{{ path('admin_document_edit', {id: document.id}) }}">{{ document.title ?: '(untitled)' }}</a>
+    {% endset %}
+
+    {% set actions %}
+        <a class="ad-button" href="{{ path('admin_document_edit', {id: document.id}) }}">
+            Back to the page
+        </a>
+    {% endset %}
+
+    {{ ui.header(admin_title, palette_blurb, breadcrumb, actions) }}
+
+    <div class="ad-split">
+        <div class="ad-split__main">
+            {% embed 'admin/_form.html.twig' with {form: form, action: action} %}
+                {% block actions %}
+                    <button type="submit" class="ad-button ad-button--primary">
+                        {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save the block
+                    </button>
+                    <span class="ad-actions__spacer"></span>
+                    {% if blockRow %}
+                        {% import 'admin/_header.html.twig' as bits %}
+                        {{ bits.deleteButton(
+                            'admin_document_block_delete',
+                            blockRow.id,
+                            form.csrfToken,
+                            'Delete this block',
+                            'Delete this block?'
+                        ) }}
+                    {% endif %}
+                {% endblock %}
+            {% endembed %}
+        </div>
+
+        <aside class="ad-split__side">
+            <h2>Kinds of block</h2>
+            <ul class="ad-palette">
+                {% for item in palette %}
+                    <li class="ad-palette__item{% if item.type == blockType %} ad-palette__item--current{% endif %}">
+                        {% if blockRow %}
+                            <span class="ad-palette__label">{{ item.label }}</span>
+                        {% else %}
+                            <a class="ad-palette__label"
+                               href="{{ path('admin_document_block_new', {id: document.id, block: item.type}) }}">{{ item.label }}</a>
+                        {% endif %}
+                        <span class="ad-palette__blurb">{{ item.blurb }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if blockRow %}
+                <p class="ad-u-muted">
+                    A block cannot change kind once it exists - the fields are different. Delete
+                    this one and add the kind you want.
+                </p>
+            {% endif %}
+        </aside>
+    </div>
+{% endblock %}

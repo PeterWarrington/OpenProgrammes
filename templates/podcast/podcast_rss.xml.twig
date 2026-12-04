@@ -1,0 +1,73 @@
+{#- The podcast feed. RSS 2.0 plus the iTunes extensions every podcast client
+    understands, and an atom:link rel="self" so the feed states its own address.
+
+    Everything is absolute. A feed is read somewhere else entirely, so a
+    root-relative URL in it points nowhere.
+
+    Channel metadata comes from the brand_* Twig globals, which come from
+    config/parameters.yaml. There is no broadcaster name anywhere in this file
+    and there must never be one - see the block in parameters.yaml.dist.
+
+    The XML declaration has to be the first byte of the response, so this
+    comment ends with a whitespace-trimming close. -#}
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
+     xmlns:atom="http://www.w3.org/2005/Atom">
+    <channel>
+        <title>{{ entity.getTitle() }}</title>
+        <link>{{ channel_link }}</link>
+        <atom:link href="{{ feed_url }}" rel="self" type="application/rss+xml"/>
+        <description>{{ channel_description }}</description>
+        <language>{{ language }}</language>
+        <generator>{{ brand_name }}</generator>
+        <copyright>{{ brand_name }}</copyright>
+        <itunes:author>{{ brand_name }}</itunes:author>
+        <itunes:summary>{{ channel_description }}</itunes:summary>
+        <itunes:owner>
+            <itunes:name>{{ brand_name }}</itunes:name>
+        </itunes:owner>
+        <itunes:explicit>no</itunes:explicit>
+        <itunes:block>no</itunes:block>
+{% if channel_image %}
+        <itunes:image href="{{ channel_image }}"/>
+        <image>
+            <url>{{ channel_image }}</url>
+            <title>{{ entity.getTitle() }}</title>
+            <link>{{ channel_link }}</link>
+        </image>
+{% endif %}
+{% for genre in genres %}
+        <itunes:category text="{{ genre }}"/>
+{% endfor %}
+{% if last_build_date %}
+        <lastBuildDate>{{ last_build_date|date('r') }}</lastBuildDate>
+{% endif %}
+{% for item in items %}
+        <item>
+            <title>{{ item.title }}</title>
+            <link>{{ item.link }}</link>
+            {#- The pid is a permanent identifier for the episode, which is
+                what a guid has to be; isPermaLink="false" says it is not a
+                URL. -#}
+            <guid isPermaLink="false">{{ item.guid }}</guid>
+            <pubDate>{{ item.pub_date|date('r') }}</pubDate>
+            <description>{{ item.description }}</description>
+            <itunes:title>{{ item.title }}</itunes:title>
+            <itunes:summary>{{ item.description }}</itunes:summary>
+{% if item.duration %}
+            <itunes:duration>{{ item.duration }}</itunes:duration>
+{% endif %}
+            <itunes:explicit>no</itunes:explicit>
+{% if item.image %}
+            <itunes:image href="{{ item.image }}"/>
+{% endif %}
+            {#- The whole point of the feed. `length` is the file's size in
+                bytes and `type` its media type; both are mandatory, and both
+                are stored on the media row because neither can be worked out
+                at render time. -#}
+            <enclosure url="{{ item.enclosure_url }}" length="{{ item.enclosure_length }}" type="{{ item.enclosure_type }}"/>
+        </item>
+{% endfor %}
+    </channel>
+</rss>

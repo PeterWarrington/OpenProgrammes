@@ -5,38 +5,34 @@
     <head>
         <meta charset="UTF-8">
         <title>{% block title %}{% endblock %}</title>
-        <link rel="icon" href="https://www.bbc.co.uk/favicon.ico" type="image/x-icon">
+        {#- Site icon. Local, and a brand mark rather than a per-page programme
+            image: the five per-page icons that used to sit here were all
+            absolute URLs on an external image host, so the browser fetched
+            five third-party resources before it had drawn anything. -#}
+        <link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="{{ asset('images/favicon.svg') }}">
 
-        {#- Android/iOS homepage icons -#}
-        <link rel="shortcut icon" sizes="196x196" href="{{ meta_context.image().getUrl(208, 208) }}">
-        <link rel="shortcut icon" sizes="128x128" href="{{ meta_context.image().getUrl(128, 128) }}">
-        <link rel="apple-touch-icon" href="{{ meta_context.image().getUrl(80, 80) }}" >
-        <link rel="apple-touch-icon" sizes="120x120" href="{{ meta_context.image().getUrl(128,128) }}">
-        <link rel="apple-touch-icon" sizes="152x152" href="{{ meta_context.image().getUrl(160, 160) }}">
-
-        {% do preload(asset('https://static.bbci.co.uk/frameworks/jquery/0.4.1/sharedmodules/jquery-1.9.1.js'), { as: 'script', nopush: true }) %}
+        {% do preload(asset('js/jquery.min.js'), { as: 'script', nopush: true }) %}
         {% do preload(asset('js/dsamen-bootstrap.js'), { as: 'script', nopush: true }) %}
         {% if comscore %}
             {% do preload(asset('js/comscorews.js'), { as: 'script', nopush: true }) %}
         {% endif %}
-        {% do dns_prefetch('https://fig.bbc.co.uk') %}
 
         <script>document.documentElement.className += ' has-js';</script>
         <!-- iSite2 Project (Tenant space): {{ meta_context.getProjectSpace() }} -->
-        {#
-            bbcdotcom adverts requires synchronous fig loading.
-            See https://navigation.api.bbc.co.uk/docs/fig.md#using-a-blocking-fig
-            Remove this once Ads work without the blocking fig - GNLADAPPS-38
-        #}
-        {% if hasAdverts %}<script>window.orb_fig_blocking = true;</script>{% endif %}
         {{ orb.getHead()|raw }}
         {{ branding.getHead()|raw }}
 
         <script>
             requirejs.config({
                 "paths": {
-                    'jquery-1.9': "https://static.bbci.co.uk/frameworks/jquery/0.4.1/sharedmodules/jquery-1.9.1",
+                    {#- Served by this app out of web/assets/js (vendored from
+                        node_modules by `gulp js`). The module id stays
+                        'jquery-1.9' because every r.js bundle was built against
+                        it as an `empty:` external. -#}
+                    'jquery-1.9': "{{ asset_js('js/jquery.min.js') }}",
                     'dsamen-bootstrap': "{{ asset_js('js/dsamen-bootstrap.js') }}",
+                    'istats-1': "{{ asset_js('js/istats-stub.js') }}",
                     'timezone-notification': "{{ asset_js('js/timezone-notification.js') }}",
                     'picturefill': "{{ asset_js('js/picturefill.js') }}",
                     'comscorews': "{{ asset_js('js/comscorews.js') }}"
@@ -63,16 +59,19 @@
         <meta name="theme-color" content="{{ branding.getColours().highlight.bg|default('#2B2B2B') }}">
         <meta name="description" content="{{ meta_context.description() }}">
 
-        {#- Facebook pages that are allowed to edit FB preview titles and descriptions -#}
-        <meta property="fb:pages" content="{{ meta_context.getBBCFacebookPageIds() }}">
+        {#- Facebook pages that are allowed to edit FB preview titles and
+            descriptions. Empty unless a deployment supplies its own ids -
+            see MetaContext::getFacebookPageIds() - and omitted entirely when
+            it is, because an empty fb:pages claims nothing. -#}
+        {% if meta_context.getFacebookPageIds() %}<meta property="fb:pages" content="{{ meta_context.getFacebookPageIds() }}">{% endif %}
 
         {#- OpenGraph tags for Facebook/Twitter -#}
-        <meta property="og:site_name" content="BBC">
+        <meta property="og:site_name" content="{{ brand_name }}">
         <meta property="og:title" content="{{ block('title') }}">
         <meta property="og:type" content="website">
         {% if meta_context.canonicalUrl() %}<meta property="og:url" content="{{ meta_context.canonicalUrl() }}">{% endif %}
         <meta property="og:description" content="{{ meta_context.description() }}">
-        <meta property="og:image" content="{{ meta_context.image().getUrl(1200, 675) }}">
+        <meta property="og:image" content="{{ meta_context.image().getUrl(1200, 675)|local_image(true) }}">
 
         {#- Twitter-specific tags -#}
         <meta name="twitter:card" content="summary_large_image">
@@ -81,16 +80,19 @@
             dimensions be 1.8x larger than the rendered size to allow for scaling.
             See https://msdn.microsoft.com/en-us/library/dn439794(v=vs.85).aspx
         -#}
-        <meta name="msapplication-square150x150logo" content="{{ meta_context.image().getUrl(272, 272) }}">
+        <meta name="msapplication-square150x150logo" content="{{ meta_context.image().getUrl(272, 272)|local_image(true) }}">
     </head>
     <body>
     {{ orb.getBodyfirst()|raw }}
     {{ branding.getBodyFirst()|raw }}
 
-    <div class="{% block page_classes %}gel-long-primer amen{% endblock %}" role="main">
-        <div id="programmes-content" class="skip-to-content-destination" tabindex="-1">Main content</div>
+    {#- The page container - see src/Branding/Css/_page-layout.scss. -#}
+    <div class="br-page">
+        <div class="{% block page_classes %}gel-long-primer amen{% endblock %}" role="main">
+            <div id="programmes-content" class="skip-to-content-destination" tabindex="-1">Main content</div>
 
-        {% block body %}{% endblock %}
+            {% block body %}{% endblock %}
+        </div>
     </div>
     {{ gelicons_source() }}
     <script>

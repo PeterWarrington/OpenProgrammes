@@ -78,7 +78,7 @@ class CtaPresenter extends Presenter
             return 'listen';
         }
 
-        return $this->coreEntity instanceof Episode ? 'iplayer' : 'play';
+        return 'play';
     }
 
     public function getProductClasses()
@@ -93,7 +93,9 @@ class CtaPresenter extends Presenter
 //            return 'sounds-icon';
         }
 
-        return $this->coreEntity instanceof Episode ? 'iplayer-icon' : '';
+        // return $this->coreEntity instanceof Episode ? 'iplayer-icon' : '';
+
+        return '';
     }
 
     public function getGelIconSet()

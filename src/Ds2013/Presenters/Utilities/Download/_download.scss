@@ -1,3 +1,42 @@
 .popup__close .popup__close--button {
     vertical-align: baseline;
 }
+
+// The download button is the one call to action on an episode, a clip and the
+// podcast page, so it carries the accent rather than sitting in the page's
+// text colour. Flat per the design language in src/Branding/Css/_palette.scss:
+// accent fill, accent ink, a lifted accent on hover. No gradient, no shadow
+// and no radius - square corners, like every other edge in the system.
+//
+// Two selectors deep so it beats `.br-linkinvert`, which the markup also
+// carries and which sets the link colour from the theme. The gelicon inside is
+// `fill: currentColor`, so it follows along without being named.
+.buttons__download .buttons__download__link {
+    background: var(--theme-accent, #15e2ce);
+
+    &,
+    .popup__button & ,
+    label {
+        color: var(--theme-accent-fg, #0b1f1d);
+    }
+
+    &:hover,
+    &:focus,
+    &:active {
+        background: var(--theme-accent-hover, #6ff0e4);
+        color: var(--theme-accent-fg, #0b1f1d);
+        text-decoration: none;
+    }
+}
+
+// The popup variant is an <h2> whose <label> is the clickable part, so the
+// padding that makes it look like a button has to reach the label too.
+.buttons__download h2.buttons__download__link {
+    padding: 0;
+
+    label {
+        display: inline-block;
+        padding: 0 8px;
+        cursor: pointer;
+    }
+}

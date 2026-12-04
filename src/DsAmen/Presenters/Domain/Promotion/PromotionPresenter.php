@@ -72,6 +72,19 @@ class PromotionPresenter extends Presenter
         }
     }
 
+    /**
+     * The featured item's own reference.
+     *
+     * Added for the editing surface: the `data-edit-subject` attribute needs
+     * to name WHICH featured item a title belongs to, and a pid is the thing
+     * the domain object has. A database id would also work and is deliberately
+     * not used - it has no business being in the markup of a public page.
+     */
+    public function getPid(): string
+    {
+        return (string) $this->promotion->getPid();
+    }
+
     public function getTitle(): string
     {
         return $this->promotion->getTitle();

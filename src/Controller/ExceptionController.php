@@ -3,7 +3,7 @@ declare(strict_types = 1);
 
 namespace App\Controller;
 
-use App\ValueObject\MetaContext;
+use App\ValueObject\MetaContextFactory;
 use BBC\BrandingClient\BrandingClient;
 use BBC\BrandingClient\BrandingException;
 use BBC\BrandingClient\OrbitClient;
@@ -27,11 +27,22 @@ class ExceptionController extends BaseExceptionController
      */
     private $orbitClient;
 
-    public function __construct(Twig_Environment $twig, BrandingClient $brandingClient, OrbitClient $orbitClient, $debug)
-    {
+    /**
+     * @var MetaContextFactory
+     */
+    private $metaContextFactory;
+
+    public function __construct(
+        Twig_Environment $twig,
+        BrandingClient $brandingClient,
+        OrbitClient $orbitClient,
+        MetaContextFactory $metaContextFactory,
+        $debug
+    ) {
         parent::__construct($twig, $debug);
         $this->brandingClient = $brandingClient;
         $this->orbitClient = $orbitClient;
+        $this->metaContextFactory = $metaContextFactory;
     }
 
     public function __invoke(Request $request, FlattenException $exception, DebugLoggerInterface $logger = null)
@@ -102,7 +113,7 @@ class ExceptionController extends BaseExceptionController
                 'currentContent' => $currentContent,
                 'orb' => $orb,
                 'branding' => $branding,
-                'meta_context' => new MetaContext(null, ''),
+                'meta_context' => $this->metaContextFactory->create(),
                 'comscore' => null,
             ]
         ), 200, $headers);

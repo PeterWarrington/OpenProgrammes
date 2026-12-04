@@ -18,7 +18,25 @@
     {{ds2013_presenter(subNavPresenter)}}
 </div>
 
-<div class="br-box-page programmes-page">
+{#- EDITING: a programme's episode list.
+
+    THE LIST IS DERIVED, and the editing surface has to say so (section 8 of
+    docs/admin-editing-design.md). These rows are the programme's CHILDREN,
+    not a layout somebody arranged: "Add an episode" does not add a row here,
+    it creates an episode that then appears here. `position` is the real
+    stored field behind dragging one up, which is why the panel names it
+    rather than implying the order is free.
+
+    Marked on the `br-box-page` wrapper, which renders whether or not there
+    are any children - the `{% if children %}` below means a programme with
+    no episodes shows one sentence and no list, and that is exactly the case
+    where somewhere to add one is most needed. -#}
+<div class="br-box-page programmes-page"{{ edit_region('children', {
+    label: 'Episodes',
+    accepts: 'episode',
+    derived: 'children',
+    count: children|length,
+}) }}>
     {%- if programme.getParent() -%}
         <p class="island--squashed text--right">
             <a class="link-complex" href="{{ path('programme_episodes_guide', {pid: programme.getParent().getPid()})}}">

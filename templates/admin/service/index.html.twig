@@ -1,0 +1,123 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {{ ui.header(
+        'Services',
+        'The broadcaster\'s own structure. A network is what a viewer calls a channel; a service is
+         the stream a broadcast actually goes out on; a master brand is what a programme is
+         attributed to. Nothing can be scheduled until a service exists.',
+        null,
+        null
+    ) }}
+
+    <h2>Networks</h2>
+    <div class="ad-actions">
+        <a class="ad-button ad-button--primary" href="{{ path('admin_network_new') }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New network
+        </a>
+    </div>
+    {% if networks is empty %}
+        <p class="ad-empty">No networks yet.</p>
+    {% else %}
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr><th>Name</th><th>Network id</th><th>Medium</th><th>Default service</th>
+                    <th class="ad-table__numeric">Services</th><th class="ad-table__actions">&nbsp;</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in networks %}
+                        <tr>
+                            <td class="ad-table__title">
+                                <a href="{{ path('admin_network_edit', {id: row.id}) }}">{{ row.name }}</a>
+                                {% if row.url_key %}<span class="ad-table__sub">/schedules/network/{{ row.url_key }}</span>{% endif %}
+                            </td>
+                            <td class="ad-pid">{{ row.nid }}</td>
+                            <td><span class="ad-tag">{{ row.medium ?: 'unknown' }}</span></td>
+                            <td class="ad-u-muted">
+                                {{ row.default_service_name ?: 'none - that URL has nowhere to go' }}
+                            </td>
+                            <td class="ad-table__numeric">{{ row.service_count }}</td>
+                            <td class="ad-table__actions">
+                                {% if row.url_key %}
+                                    <a class="ad-button ad-button--small"
+                                       href="{{ path('schedules_by_network_url_key', {networkUrlKey: row.url_key}) }}">Schedule</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2>Services</h2>
+    <div class="ad-actions">
+        <a class="ad-button ad-button--primary" href="{{ path('admin_service_new') }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New service
+        </a>
+    </div>
+    {% if services is empty %}
+        <p class="ad-empty">No services yet. A broadcast cannot exist without one.</p>
+    {% else %}
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr><th>Name</th><th>Service id</th><th>Network</th><th>Media</th>
+                    <th class="ad-table__numeric">Broadcasts</th><th class="ad-table__actions">&nbsp;</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in services %}
+                        <tr>
+                            <td class="ad-table__title">
+                                <a href="{{ path('admin_service_edit', {id: row.id}) }}">{{ row.name }}</a>
+                                <span class="ad-table__sub ad-pid">{{ row.pid }}</span>
+                            </td>
+                            <td class="ad-pid">{{ row.sid }}</td>
+                            <td class="ad-u-muted">{{ row.network_name ?: 'none' }}</td>
+                            <td><span class="ad-tag">{{ row.media_type }}</span></td>
+                            <td class="ad-table__numeric">{{ row.broadcast_count }}</td>
+                            <td class="ad-table__actions">
+                                <a class="ad-button ad-button--small"
+                                   href="{{ path('schedules_by_day', {pid: row.pid}) }}">Schedule</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2>Master brands</h2>
+    <div class="ad-actions">
+        <a class="ad-button ad-button--primary" href="{{ path('admin_master_brand_new') }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New master brand
+        </a>
+    </div>
+    {% if masterBrands is empty %}
+        <p class="ad-empty">No master brands yet. Programmes have nothing to be attributed to.</p>
+    {% else %}
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr><th>Name</th><th>Master brand id</th><th>Network</th>
+                    <th class="ad-table__numeric">Programmes</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in masterBrands %}
+                        <tr>
+                            <td class="ad-table__title">
+                                <a href="{{ path('admin_master_brand_edit', {id: row.id}) }}">{{ row.name }}</a>
+                                <span class="ad-table__sub ad-pid">{{ row.pid }}</span>
+                            </td>
+                            <td class="ad-pid">{{ row.mid }}</td>
+                            <td class="ad-u-muted">{{ row.network_name ?: 'none' }}</td>
+                            <td class="ad-table__numeric">{{ row.programme_count }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

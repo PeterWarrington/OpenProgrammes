@@ -1,0 +1,610 @@
+// =============================================================================
+// Editing chrome, mounted over a real public page
+// =============================================================================
+//
+// Read the header of assets/sass/wysiwyg.scss before adding anything here.
+// The short version: every selector starts with `.wy-`, and the two classes
+// that go onto PAGE elements (`.wy-is-editable`, `.wy-is-active`) may set an
+// outline and a cursor and nothing else.
+
+$wy-bar-height: 3rem;
+
+// The picker, and the field and button primitives it is built from. Shared
+// with the form screens' stylesheet (assets/sass/admin.scss), because the
+// same assets/js-admin/editor/Picker.jsx component is mounted in both and a
+// second copy of its rules would be a second thing to keep in agreement with
+// it. Every selector in it is a `.wy-` class, so it keeps this stylesheet's
+// own rule - see src/Admin/Css/_picker.scss.
+@import 'picker';
+
+// -- The bar -----------------------------------------------------------------
+//
+// Along the bottom. The page has its own masthead at the top and covering it
+// would hide one of the things being edited.
+
+.wy-root {
+    font-family: var(--theme-font-stack);
+}
+
+.wy-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 9000;
+    display: flex;
+    align-items: center;
+    min-height: $wy-bar-height;
+    border-top: 1px solid var(--theme-keyline-strong);
+    background-color: var(--theme-bg);
+    color: var(--theme-fg);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    // The SAME stepped gutters the site chrome and the page container use
+    // (16/32/48px at gel3/gel4), so the bar's left edge lines up with the
+    // page above it instead of being a number invented here. A tool sitting
+    // over a page and not agreeing with its margins is the first thing
+    // anybody notices.
+    @include theme-gutters;
+}
+
+.wy-bar__label {
+    color: var(--theme-accent);
+    font-weight: normal;
+}
+
+.wy-bar__title {
+    overflow: hidden;
+    max-width: 18rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.wy-bar__state {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--theme-keyline);
+    color: var(--theme-fg-muted);
+    text-transform: lowercase;
+}
+
+.wy-bar__spacer {
+    flex: 1 1 auto;
+}
+
+.wy-bar__status {
+    color: var(--theme-fg-muted);
+}
+
+.wy-bar__status--problem {
+    padding-left: 0.5rem;
+    border-left: 0.3rem solid var(--theme-accent);
+    color: var(--theme-fg);
+}
+
+// -- What is editable --------------------------------------------------------
+//
+// Outline and cursor ONLY. Outline rather than border: a border would move the
+// page's own layout and the page would not be what it is.
+
+.wy-is-editable {
+    outline: 1px dashed var(--theme-keyline);
+    outline-offset: 2px;
+    cursor: text;
+}
+
+.wy-is-editable:hover {
+    outline-color: var(--theme-accent);
+}
+
+.wy-is-editable:focus {
+    outline: 2px solid var(--theme-accent);
+    outline-offset: 2px;
+}
+
+.wy-is-active {
+    outline: 2px solid var(--theme-accent);
+    outline-offset: 2px;
+}
+
+.wy-is-chooser {
+    outline: 1px dashed var(--theme-keyline);
+    outline-offset: 2px;
+    cursor: pointer;
+}
+
+.wy-is-chooser:hover {
+    outline-color: var(--theme-accent);
+}
+
+// Hidden while editing is off, so that the attributes can be in the page
+// without the page looking different before the bundle has run.
+.wy-hidden {
+    display: none;
+}
+
+// -- The inspector -----------------------------------------------------------
+//
+// A panel, not a dialogue. It sits beside what it describes and the page stays
+// usable behind it, because the point of editing in place is seeing the place.
+
+.wy-inspector {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: $wy-bar-height;
+    z-index: 9001;
+    overflow-y: auto;
+    width: 22rem;
+    max-width: 100%;
+    padding: 1rem $theme-gutter-small 2rem;
+    // Deliberately NOT the stepped gutters: the inspector is a panel of its
+    // own with its own left keyline, not part of the page's measure.
+    border-left: 1px solid var(--theme-keyline-strong);
+    background-color: var(--theme-bg);
+    color: var(--theme-fg);
+    font-size: 0.875rem;
+}
+
+.wy-inspector__head {
+    display: flex;
+    align-items: baseline;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--theme-keyline);
+    gap: 1rem;
+}
+
+.wy-inspector__head h2 {
+    margin: 0;
+    color: var(--theme-accent);
+    font-size: 1.1rem;
+    font-weight: normal;
+}
+
+.wy-inspector__hint {
+    margin: 0.75rem 0;
+    color: var(--theme-fg-muted);
+}
+
+.wy-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wy-rows > li {
+    display: flex;
+    align-items: center;
+    padding: 0.35rem 0;
+    border-top: 1px solid var(--theme-keyline);
+    gap: 0.4rem;
+}
+
+.wy-rows__grow {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+// -- The block palette -------------------------------------------------------
+
+.wy-palette {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    gap: 0.35rem;
+}
+
+.wy-palette > li {
+    flex: 0 0 auto;
+}
+
+.wy-palette__blurb {
+    margin: 0.2rem 0 0.6rem;
+    color: var(--theme-fg-muted);
+    font-size: 0.8125rem;
+}
+
+// -- Pictures ----------------------------------------------------------------
+
+.wy-pictures {
+    display: grid;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    gap: 0.4rem;
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.wy-pictures button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid var(--theme-keyline);
+    border-radius: 0;
+    background: none;
+    background-color: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.wy-pictures button:hover,
+.wy-pictures button:focus {
+    border-color: var(--theme-accent);
+}
+
+.wy-pictures img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.wy-pictures__none {
+    color: var(--theme-fg-muted);
+}
+
+// -- Inside the one editor ---------------------------------------------------
+//
+// The document body region becomes a single ProseMirror editor whose node
+// types ARE the block types. These rules only mark the editor's own
+// scaffolding: a block's own appearance comes from the public template that
+// renders it, fetched from the server, and nothing here may override it.
+
+.wy-doc {
+    position: relative;
+}
+
+.wy-doc:focus {
+    outline: none;
+}
+
+.wy-block {
+    position: relative;
+}
+
+.wy-block__handle {
+    position: absolute;
+    top: 0;
+    left: -1.6rem;
+    z-index: 10;
+    padding: 0.1rem;
+    border: 1px solid var(--theme-keyline);
+    background-color: var(--theme-bg);
+    color: var(--theme-fg-muted);
+    line-height: 1;
+    cursor: pointer;
+}
+
+.wy-block--selected > .wy-block__handle {
+    border-color: var(--theme-accent);
+    color: var(--theme-accent);
+}
+
+.wy-atom {
+    position: relative;
+}
+
+.wy-atom--selected {
+    outline: 2px solid var(--theme-accent);
+    outline-offset: 2px;
+}
+
+.wy-row {
+    position: relative;
+}
+
+.wy-column--empty::after {
+    display: block;
+    padding: 0.5rem 0;
+    color: var(--theme-fg-muted);
+    content: attr(data-wy-empty);
+    font-size: 0.875rem;
+}
+
+.wy-noscript {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 9000;
+    padding: 0.75rem $theme-gutter-small;
+    border-top: 1px solid var(--theme-keyline-strong);
+    background-color: var(--theme-bg);
+    color: var(--theme-fg);
+    font-family: var(--theme-font-stack);
+}
+
+// Keeps the fixed bar off the end of the page.
+.wy-body-pad {
+    padding-bottom: $wy-bar-height + 1rem;
+}
+
+// -- Making room, rather than covering things up -----------------------------
+//
+// The inspector is a fixed panel on the right. Left to itself it sits ON TOP
+// of the page's side column, which reads as "the side column has lost its
+// right gutter" - and the page it is covering is the thing being edited, so
+// covering it is the one thing it must not do.
+//
+// So the BODY is narrowed by the panel's width while a panel is open. The page
+// then re-lays itself out in the space that is left, with its own container,
+// its own max-width and its own stepped gutters doing the work - which is the
+// whole principle of this surface: the layout is the public layout, just
+// narrower. Nothing here sets a gutter of its own.
+
+$wy-panel-width: 22rem;
+
+.wy-has-panel {
+    padding-right: $wy-panel-width;
+}
+
+// Below the width where a 22rem panel plus a readable page both fit, the
+// panel goes full width and the page is behind it rather than squeezed to
+// nothing.
+@media (max-width: 60em) {
+    .wy-has-panel {
+        padding-right: 0;
+    }
+
+    .wy-inspector {
+        width: 100%;
+        border-left: 0;
+        border-top: 1px solid var(--theme-keyline-strong);
+    }
+}
+
+// -- The editable region -----------------------------------------------------
+//
+// ===================== THE BUG THIS BLOCK IS THE FIX FOR ====================
+//
+// prosemirror-view's own stylesheet sets `white-space: pre-wrap` (or
+// `break-spaces`) on the whole editor, which is right for an editor whose
+// content is only text. It is badly wrong here. This editor's content is
+// SERVER-RENDERED MARKUP from the public Twig templates, and Twig output is
+// full of newlines and indentation - so making whitespace significant across
+// the whole region turned every blank line in a block's markup into visible
+// vertical space. The symptoms were exactly that: a table pushed to the
+// bottom of a 600px box, a "Related Links" header rendering as an empty
+// coloured rectangle with its list in a separate box underneath, and side
+// column blocks three times the height they should be.
+//
+// So the rule is scoped to the ELEMENTS PROSEMIRROR OWNS - the paragraphs,
+// headings and list items inside a prose block's `.text--prose`, which are
+// the only places a person types and therefore the only places a trailing
+// space has to survive. Everywhere else the page's own whitespace handling
+// applies, which is what makes the region look like the page.
+//
+// prosemirror-view's stylesheet is deliberately NOT imported: besides this,
+// it also puts padding and a border on the editor, which on this surface
+// would be padding and a border added to the page.
+
+.wy-doc .text--prose > p,
+.wy-doc .text--prose > h2,
+.wy-doc .text--prose > h3,
+.wy-doc .text--prose > h4,
+.wy-doc .text--prose > h5,
+.wy-doc .text--prose > h6,
+.wy-doc .text--prose li {
+    white-space: break-spaces;
+}
+
+.wy-doc .ProseMirror-separator {
+    display: none !important;
+}
+
+.wy-doc .ProseMirror-trailingBreak {
+    display: none;
+}
+
+// An atom's wrapper must not add a box of its own: the block's own markup is
+// inside it and is what gives it its size.
+.wy-atom,
+.wy-prose {
+    min-height: 0;
+}
+
+// =============================================================================
+// REGIONS: the affordances injected into a programme page
+// =============================================================================
+//
+// Every class here goes onto an element regions.js CREATED, except
+// `.wy-region` / `.wy-region--empty` / `.wy-item`, which go onto elements the
+// PAGE already had. Those three may therefore only do what `.wy-is-editable`
+// may do - an outline, a cursor, and position/padding for the injected child -
+// because anything that changed the page's own box would mean the editing
+// surface no longer lays out like the published page. No borders, no margins,
+// no background on a page element.
+
+.wy-region {
+    position: relative;
+    // Outline, not border: a border is in the box model and would move the
+    // page's own layout. This is the same reasoning as `.wy-is-editable`.
+    outline: 1px dashed var(--theme-keyline);
+    outline-offset: 2px;
+}
+
+.wy-region--empty {
+    outline-color: var(--theme-accent);
+}
+
+// -- The bar inside a region -------------------------------------------------
+//
+// Injected, so it is ours and may look like anything. It is the only place an
+// empty region announces itself, which is the first of the three catches in
+// section 7 of the design doc: a programme with no featured items renders no
+// panel at all, so without this there is nothing on the page to click.
+
+.wy-region__bar {
+    display: flex;
+    align-items: baseline;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--theme-keyline);
+    color: var(--theme-fg);
+    font-family: var(--theme-font-stack);
+    font-size: 0.875rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.wy-region__name {
+    color: var(--theme-accent);
+}
+
+.wy-region__empty,
+.wy-region__note {
+    flex: 1 1 14rem;
+    margin: 0;
+    color: var(--theme-fg-muted);
+    font-size: 0.8125rem;
+}
+
+// -- One thing inside a region -----------------------------------------------
+
+.wy-item {
+    position: relative;
+    outline: 1px dashed var(--theme-keyline);
+    outline-offset: 2px;
+}
+
+.wy-item--selected {
+    outline-style: solid;
+    outline-color: var(--theme-accent);
+}
+
+.wy-item__handle {
+    display: flex;
+    align-items: center;
+    padding: 0.25rem 0;
+    font-family: var(--theme-font-stack);
+    gap: 0.25rem;
+}
+
+.wy-field--check {
+    display: grid;
+    align-items: baseline;
+    grid-template-columns: auto 1fr;
+    gap: 0.1rem 0.4rem;
+}
+
+.wy-field--check .wy-field__note {
+    grid-column: 2;
+}
+
+.wy-inspector__foot {
+    display: flex;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--theme-keyline);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+// =============================================================================
+// LISTS AND THE TREE
+// =============================================================================
+
+.wy-list {
+    margin-top: 1rem;
+}
+
+.wy-list__items {
+    margin: 0.35rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wy-list__item {
+    display: flex;
+    align-items: baseline;
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--theme-keyline);
+    gap: 0.4rem;
+}
+
+// -- Dragging ----------------------------------------------------------------
+//
+// Native HTML5 drag-and-drop (assets/js-admin/editor/dragorder.js), so the
+// only thing to style is where the thing will land and what is in flight. A
+// 0.3rem bar, which is the one the design language already uses for a
+// blockquote, rather than a shadow or an insertion animation - this palette
+// has no elevation in it.
+
+.wy-grip {
+    flex: 0 0 auto;
+    padding: 0 0.15rem;
+    color: var(--theme-fg-muted);
+    font-size: 0.75rem;
+    letter-spacing: -0.15em;
+    cursor: grab;
+}
+
+.wy-dragging {
+    opacity: 0.5;
+}
+
+.wy-drop-before {
+    border-top: 0.3rem solid var(--theme-accent);
+}
+
+.wy-drop-after {
+    border-bottom: 0.3rem solid var(--theme-accent);
+}
+
+.wy-item__hint {
+    color: var(--theme-fg-muted);
+    font-size: 0.75rem;
+}
+
+.wy-list__meta {
+    flex: 1 1 auto;
+    color: var(--theme-fg-muted);
+    font-size: 0.75rem;
+}
+
+// The catalogue as it actually is: expand a brand to its series and its
+// episodes. Separation by keylines and indentation, never elevation.
+.wy-tree,
+.wy-tree__children {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wy-tree__row {
+    display: flex;
+    align-items: baseline;
+    padding: 0.25rem 0;
+    border-top: 1px solid var(--theme-keyline);
+    gap: 0.4rem;
+}
+
+.wy-tree__twisty {
+    width: 1.25rem;
+    flex: 0 0 auto;
+    padding: 0;
+    border: 1px solid var(--theme-keyline);
+    border-radius: 0;
+    background: none;
+    color: var(--theme-fg);
+    font: inherit;
+    font-family: var(--theme-font-stack);
+    text-align: center;
+    cursor: pointer;
+}
+
+.wy-tree__twisty--leaf {
+    border-color: transparent;
+}
+
+.wy-tree__link {
+    color: var(--theme-accent);
+}
+
+.wy-tree__meta {
+    flex: 1 1 auto;
+    color: var(--theme-fg-muted);
+    font-size: 0.75rem;
+    text-align: right;
+}

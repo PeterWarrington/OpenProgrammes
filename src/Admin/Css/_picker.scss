@@ -1,0 +1,248 @@
+// =============================================================================
+// THE PICKER, AND THE FIELD AND BUTTON PRIMITIVES IT IS BUILT FROM
+// =============================================================================
+//
+// Imported by BOTH assets/sass/wysiwyg.scss (the editing surface, mounted over
+// a real public page) and assets/sass/admin.scss (the form screens), because
+// assets/js-admin/editor/Picker.jsx is mounted in both and there is one picker
+// in this application. A second copy of these rules under `.ad-` names would
+// be a second thing to keep in agreement with the component, and the failure
+// mode of disagreement is a control that works on one screen and looks broken
+// on another.
+//
+// SO THE CLASS NAMES STAY `.wy-`, on a form screen too. That is not a slip:
+// `local/bin/wysiwyg-css-scope.sh` requires every selector in the compiled
+// `wysiwyg.css` to begin with `.wy-` or `:root`, because that stylesheet is a
+// guest in somebody else's document. Keeping the component's own names means
+// this partial satisfies that rule wherever it is loaded, and the host
+// stylesheet only has to say where the component SITS - `.ad-picker` in
+// src/Admin/Css/_admin.scss - not what it looks like.
+//
+// Everything here is a class selector, so the order it is imported in does not
+// change what any of it does.
+
+// -- Buttons -----------------------------------------------------------------
+
+.wy-button {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--theme-accent);
+    border-radius: 0;
+    background: none;
+    background-color: transparent;
+    color: var(--theme-accent);
+    font: inherit;
+    cursor: pointer;
+    gap: 0.35rem;
+}
+
+.wy-button:hover,
+.wy-button:focus {
+    border-color: var(--theme-accent-hover);
+    color: var(--theme-accent-hover);
+}
+
+.wy-button--primary {
+    background-color: var(--theme-accent);
+    color: var(--theme-accent-fg);
+}
+
+.wy-button--primary:hover,
+.wy-button--primary:focus {
+    background-color: var(--theme-accent-hover);
+    color: var(--theme-accent-fg);
+}
+
+.wy-button--quiet {
+    border-color: var(--theme-keyline);
+    color: var(--theme-fg);
+}
+
+.wy-button--small {
+    padding: 0.15rem 0.4rem;
+    font-size: 0.8125rem;
+}
+
+.wy-button[disabled] {
+    border-color: var(--theme-keyline);
+    color: var(--theme-fg-muted);
+    cursor: default;
+}
+
+.wy-button--tiny {
+    padding: 0.05rem 0.3rem;
+    font-size: 0.75rem;
+}
+
+.wy-field {
+    display: block;
+    margin: 0.75rem 0;
+}
+
+.wy-field__label {
+    display: block;
+    margin-bottom: 0.2rem;
+    color: var(--theme-fg-muted);
+}
+
+.wy-field__input,
+.wy-field__area,
+.wy-field__select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--theme-keyline);
+    border-radius: 0;
+    background-color: var(--theme-surface-subtle);
+    color: var(--theme-fg);
+    font: inherit;
+    font-family: var(--theme-font-stack);
+}
+
+.wy-field__area {
+    min-height: 5rem;
+    resize: vertical;
+}
+
+.wy-field__input:focus,
+.wy-field__area:focus,
+.wy-field__select:focus {
+    border-color: var(--theme-accent);
+    outline: none;
+}
+
+.wy-field__note {
+    display: block;
+    margin-top: 0.2rem;
+    color: var(--theme-fg-muted);
+    font-size: 0.8125rem;
+}
+
+// =============================================================================
+// THE PICKER
+// =============================================================================
+//
+// Where a relationship is chosen. It searches; it never lists - see
+// Picker.jsx. The panel is not a dropdown: it is a box with a search field and
+// a listbox, because a <select> is the thing being replaced and making it look
+// like one would invite the same use.
+
+.wy-picker__chosen {
+    display: flex;
+    align-items: center;
+    padding: 0.35rem;
+    border: 1px solid var(--theme-keyline);
+    background-color: var(--theme-surface-subtle);
+    gap: 0.5rem;
+}
+
+.wy-picker__chosen-text {
+    display: block;
+    overflow: hidden;
+    flex: 1 1 auto;
+}
+
+.wy-picker__panel {
+    margin-top: 0.35rem;
+    padding: 0.5rem;
+    border: 1px solid var(--theme-accent);
+    background-color: var(--theme-surface-subtle);
+}
+
+.wy-picker__results {
+    max-height: 16rem;
+    margin: 0.5rem 0;
+    overflow-y: auto;
+    padding: 0;
+    list-style: none;
+}
+
+.wy-picker__result {
+    border-top: 1px solid var(--theme-keyline);
+}
+
+.wy-picker__result:first-child {
+    border-top: 0;
+}
+
+.wy-picker__choose {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+    align-items: center;
+    padding: 0.35rem 0.25rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--theme-fg);
+    font: inherit;
+    font-family: var(--theme-font-stack);
+    text-align: left;
+    cursor: pointer;
+    gap: 0.5rem;
+}
+
+.wy-picker__result--active .wy-picker__choose,
+.wy-picker__choose:hover,
+.wy-picker__choose:focus {
+    color: var(--theme-accent);
+    outline: none;
+}
+
+.wy-picker__result-text {
+    display: block;
+    overflow: hidden;
+    flex: 1 1 auto;
+}
+
+.wy-picker__title {
+    display: block;
+}
+
+// The hierarchy - "Bramble Hill > Series 2". Without it two series called
+// "Series 2" are indistinguishable, which is the whole reason this is a
+// search and not a list of titles.
+.wy-picker__path {
+    display: block;
+    color: var(--theme-fg-muted);
+    font-size: 0.8125rem;
+}
+
+.wy-picker__meta {
+    display: block;
+    color: var(--theme-fg-muted);
+    font-size: 0.75rem;
+}
+
+.wy-picker__flag {
+    margin-left: 0.4rem;
+    padding: 0 0.3rem;
+    border: 1px solid var(--theme-keyline);
+    color: var(--theme-fg-muted);
+    font-size: 0.75rem;
+}
+
+// Nobody recognises a picture by a reference, which is what the <select> this
+// replaces offered. 16:9 because every card on the site is.
+.wy-picker__thumb {
+    width: 4rem;
+    height: 2.25rem;
+    flex: 0 0 auto;
+    border: 1px solid var(--theme-keyline);
+    object-fit: cover;
+}
+
+.wy-field__problem {
+    display: block;
+    margin: 0.35rem 0;
+    // The 0.3rem left bar the design language uses for blockquotes, because
+    // the palette has one accent and no red and is not Admin's to edit. Form,
+    // not colour.
+    padding-left: 0.5rem;
+    border-left: 0.3rem solid var(--theme-accent);
+    color: var(--theme-fg);
+    font-size: 0.8125rem;
+}
+

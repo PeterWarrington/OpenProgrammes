@@ -1,0 +1,60 @@
+{#
+    EVERY PROGRAMME ON ONE CHANNEL, A TO Z.
+
+    Reached from the front page when a channel has no schedule - a podcast
+    channel never has one - and from every schedule page, because "what else
+    is on this channel" is a question a schedule cannot answer.
+
+    Styling: src/Ds2013/Css/PageSpecfic/_atoz.scss, per docs/design-tokens.md.
+    Flat, 1px keylines, accent normal-weight headings, no shadows, no
+    gradients, radius 0.
+#}
+{% extends 'base_ds2013.html.twig' %}
+
+{% block page_classes %}programmes-page text-base programmes-page--flush br-box-page{% endblock %}
+{% block title %}{{ service_row.name }}{% endblock %}
+
+{% block body %}
+    <div class="b-g-p atoz">
+        <div class="atoz__head">
+            <h1 class="atoz__title">{{ service_row.name }}</h1>
+            <p class="atoz__tagline">{{ tr('programmes') }}</p>
+            {% if has_schedule %}
+                <p class="atoz__elsewhere">
+                    <a href="{{ path('schedules_by_day', {'pid': service_row.pid}) }}">{{ tr('schedules') }}</a>
+                </p>
+            {% endif %}
+        </div>
+
+        {% if letters %}
+            {#- JUMP LINKS. Only the letters that have something under them:
+                a row of twenty-six letters of which three work is a row of
+                twenty-three dead links. -#}
+            <ul class="atoz__jump list-unstyled">
+                {% for letter, programmes in letters %}
+                    <li class="atoz__jump__item"><a href="#atoz-{{ letter|lower }}">{{ letter }}</a></li>
+                {% endfor %}
+            </ul>
+
+            {% for letter, programmes in letters %}
+                <section class="atoz__group" id="atoz-{{ letter|lower }}">
+                    <h2 class="atoz__letter">{{ letter }}</h2>
+                    <ul class="atoz__list list-unstyled">
+                        {% for programme in programmes %}
+                            <li class="atoz__item">
+                                <a class="atoz__item__link" href="{{ path('find_by_pid', {'pid': programme.pid}) }}">{{ programme.title }}</a>
+                                {% if programme.short_synopsis %}
+                                    <span class="atoz__item__synopsis">{{ programme.short_synopsis }}</span>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endfor %}
+        {% else %}
+            {#- An empty channel is a normal state on a new installation, so
+                it reads as an invitation rather than as a fault. -#}
+            <p class="atoz__nothing">{{ tr('atoz_nothing') }}</p>
+        {% endif %}
+    </div>
+{% endblock %}

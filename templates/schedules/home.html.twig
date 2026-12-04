@@ -1,10 +1,19 @@
 {% extends 'base_ds2013.html.twig' %}
 {% import _self as self %}
 
-{% block title %}BBC - {{tr('schedules')}}{% endblock %}
+{% block title %}{{tr('schedules')}}{% endblock %}
 
 {% block body %}
     <div class="sch-main br-box-page">
+        {#- A CHANNEL WITH NO SCHEDULE IS NOT LISTED, so this page can be
+            empty - and on a fresh installation, or one that only publishes a
+            podcast, it always is. That reads as a fault unless it says so.
+            See App\Controller\Schedules\HomeController. -#}
+        {% if not groups %}
+            <div class="b-g-p island">
+                <p class="note">{{ tr('schedules_none_at_all') }}</p>
+            </div>
+        {% endif %}
         {% for title, networks in groups %}
             <div class="sch-group">
                 <div class="sch-group__title">

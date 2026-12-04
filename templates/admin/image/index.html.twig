@@ -1,0 +1,56 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set actions %}
+        <a class="ad-button ad-button--primary" href="{{ path('admin_image_new') }}">
+            {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} New image
+        </a>
+    {% endset %}
+
+    {{ ui.header(
+        'Images',
+        'An image row is a name for a picture - a pid, alt text and an extension - and the bytes
+         are a separate upload. A row with no file still renders: the image controller serves a
+         flat placeholder at whatever size the page asked for.',
+        null,
+        actions
+    ) }}
+
+    {% if rows is empty %}
+        <p class="ad-empty">No images yet.</p>
+    {% else %}
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead>
+                    <tr><th>Title (alt text)</th><th>Pid</th><th>Type</th><th>File</th>
+                    <th class="ad-table__numeric">Used by</th><th class="ad-table__actions">&nbsp;</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td class="ad-table__title">
+                                <a href="{{ path('admin_image_edit', {id: row.id}) }}">{{ row.title }}</a>
+                            </td>
+                            <td class="ad-pid">{{ row.pid }}.{{ row.extension }}</td>
+                            <td><span class="ad-tag">{{ row.type }}</span></td>
+                            <td>
+                                {% if row.has_file %}
+                                    <span class="ad-tag ad-tag--on">Uploaded</span>
+                                {% else %}
+                                    <span class="ad-tag">Placeholder</span>
+                                {% endif %}
+                            </td>
+                            <td class="ad-table__numeric">{{ row.used_by }}</td>
+                            <td class="ad-table__actions">
+                                <a class="ad-button ad-button--small"
+                                   href="{{ path('local_image', {recipe: '320xn', filename: row.pid ~ '.' ~ row.extension}) }}">View</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ ui.pagination(total, page, perPage, 'admin_images', {}) }}
+    {% endif %}
+{% endblock %}

@@ -51,17 +51,22 @@
                 {{ gelicon('core', 'duration', 'gelicon--centi gelicon--leading') }}{{ presenter.getDuration() }}
             </p>
         {% endif %}
+        {#- Signed and audio-described availability. These were links into
+            iPlayer's `?version=sign` / `?version=ad` playback, which does not
+            exist here: an alternate version is a Version like any other and
+            plays from its own uploaded file. Until the player can be pointed
+            at a chosen version these are indicators, not links. -#}
         {% if presenter.getEpisode().isStreamableAlternate() and presenter.getEpisode().isTv() %}
             <p class="episode-panel__meta delta">
                 {% if presenter.hasAvailableSignedVersion() %}
-                    <a class="text--no-ul" title="{{ tr('signed') }}" href="{{ path('iplayer_play', {'pid': presenter.getEpisode().getPid(), 'version': 'sign'}) }}">
+                    <span title="{{ tr('signed') }}">
                         {{ gelicon('audio-visual', 'sign-language-1', 'episode-panel__alternate-icon') }}<span class="visually-hidden">{{ tr('signed') }}</span>
-                    </a>
+                    </span>
                 {% endif %}
                 {% if presenter.hasAvailableAudioDescribedVersion() %}
-                    <a class="text--no-ul" title="{{ tr('audio_described') }}" href="{{ path('iplayer_play', {'pid': presenter.getEpisode().getPid(), 'version': 'ad'}) }}">
+                    <span title="{{ tr('audio_described') }}">
                         {{ gelicon('audio-visual', 'audio-description', 'episode-panel__alternate-icon') }}<span class="visually-hidden">{{ tr('audio_described') }}</span>
-                    </a>
+                    </span>
                 {% endif %}
             </p>
         {% endif %}
@@ -72,10 +77,6 @@
     <div class="episode-panel__intro">
         {% if presenter.getEpisode().getLongestSynopsis() %}
             <div class="map__intro__synopsis centi">{{ ds_shared('synopsis', presenter.getEpisode().getSynopses(), 300) }}</div>
-        {% endif %}
-        {% if presenter.getEpisode().isRadio() %}
-            {{ add_button('episode-map-favourites-button', presenter.getEpisode().getPid(), 'programme', presenter.getEpisode().getPid(), presenter.getEpisode().getTitle()) }}
-            <div id="episode-map-favourites-button" class="favourites-module-wrapper map__buttons favourites-button buttons--favourites-small"></div>
         {% endif %}
         {%- if presenter.canBeDownloaded() -%}
             {{ ds2013('download', presenter.getEpisode(), presenter.getDownloadableVersion(), presenter.getPodcast(), {}) }}

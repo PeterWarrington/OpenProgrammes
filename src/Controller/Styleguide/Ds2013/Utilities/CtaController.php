@@ -11,6 +11,8 @@ use App\Builders\GalleryBuilder;
 use App\Builders\MasterBrandBuilder;
 use App\Builders\ServiceBuilder;
 use App\Controller\BaseController;
+use App\Controller\Styleguide\DemoData;
+use App\Seed\CatalogueSeeder;
 use App\Ds2013\Presenters\Utilities\Cta\LiveCtaPresenter;
 use App\DsShared\Helpers\HelperFactory;
 use BBC\ProgrammesPagesService\Domain\Enumeration\MediaTypeEnum;
@@ -22,16 +24,15 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class CtaController extends BaseController
 {
+    use DemoData;
+
     public function __invoke(
         Request $request,
         CoreEntitiesService $coreEntitiesService,
         HelperFactory $helperFactory,
         UrlGeneratorInterface $router
     ) {
-        if ($request->query->has('branding_context')) {
-            $coreEntity = $coreEntitiesService->findByPidFull(new Pid($request->query->get('branding_context')));
-            $this->setContextAndPreloadBranding($coreEntity);
-        }
+        $this->applyBranding($request, $coreEntitiesService);
 
         $tvMasterbrand = MasterBrandBuilder::anyTVMasterBrand()->build();
         $radioMasterbrand = MasterBrandBuilder::anyRadioMasterBrand()->build();
@@ -54,8 +55,15 @@ class CtaController extends BaseController
         $gallery = $coreEntitiesService->findByPidFull(new Pid('p019kj0y'));
         $collection = $coreEntitiesService->findByPidFull(new Pid('p03f6313'));
 
-        $radioServices = [ServiceBuilder::any()->with(['sid' => new Sid('bbc_radio_one')])->build()];
-        $tvServices = [ServiceBuilder::any()->with(['sid' => new Sid('bbc_one_london')])->build()];
+        // Sids from the seeded catalogue (src/Seed/CatalogueSeeder.php, which
+        // documents this as a contract). Nothing is looked up by them here -
+        // they reach App\DsShared\Helpers\LiveBroadcastHelper, which maps a
+        // sid to the live-stream destination it can be watched at. This
+        // application has no live-stream destination, so the live CTA renders
+        // with an empty href, which is what the component does on a real page
+        // too.
+        $radioServices = [ServiceBuilder::any()->with(['sid' => new Sid(CatalogueSeeder::RADIO_SID)])->build()];
+        $tvServices = [ServiceBuilder::any()->with(['sid' => new Sid(CatalogueSeeder::TV_SID)])->build()];
         $radioCollapsedBroadcast = CollapsedBroadcastBuilder::anyLive()->with(['isBlanked' => false, 'services' => $radioServices, 'programmeItem' => $episodes['Audio']])->build();
         $tvCollapsedBroadcast = CollapsedBroadcastBuilder::anyLive()->with(['isBlanked' => false, 'services' => $tvServices, 'programmeItem' => $episodes['Video']])->build();
 

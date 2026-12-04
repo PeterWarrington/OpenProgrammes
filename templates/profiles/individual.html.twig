@@ -6,9 +6,9 @@
             <div class="grid 13/24@bpw2 13/24@bpe">
                 <div class="br-box-page prog-box">
                     <div class="prog-layout prog-layout__primary component programmes-page--topboxed">
-                        <h1>{{ profile.getTitle() }}</h1>
+                        <h1{{ edit_field('title', {label: 'Name'}) }}>{{ profile.getTitle() }}</h1>
                         <div class="text--prose component">
-                            <p>{{ profile.getLongSynopsis() }}</p>
+                            <p{{ edit_field('longSynopsis', {kind: 'multiline', label: 'Description'}) }}>{{ profile.getLongSynopsis() }}</p>
                         </div>
                         <div class="hidden@bpw2 hidden@bpe component">
                             {{ ds_shared('image', profile.getImage(), 336, '') }}
@@ -44,11 +44,26 @@
                             </div>
                         {% endif %}
                     </div>
-                    {% for block in profile.getContentBlocks() %}
-                        {% if block is not null %} {# Remove this line once all content block types are popualted #}
-                            {{ ds2013('contentBlock', block) }}
-                        {% endif %}
-                    {% endfor %}
+                    {#
+                        The document body. A profile has no rows: its blocks
+                        are a flat list, so the region is one container and
+                        the ONE editor mounts on it. The wrapper is
+                        unconditional - it is in the published markup too -
+                        because an element that exists only when editing
+                        would be an element the editing surface does not
+                        share with the page, which is the whole thing this
+                        arrangement is for.
+                    #}
+                    <div class="prog-box-blocks"{{ edit_region('body', {
+                        label: 'The page',
+                        flat: 'primary'
+                    }) }}>
+                        {% for block in profile.getContentBlocks() %}
+                            {% if block is not null %} {# Remove this line once all content block types are popualted #}
+                                {{ ds2013('contentBlock', block) }}
+                            {% endif %}
+                        {% endfor %}
+                    </div>
                 </div>
             </div>
             <div class="grid 11/24@bpw2 11/24@bpe">

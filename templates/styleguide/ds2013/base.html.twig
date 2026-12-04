@@ -1,6 +1,6 @@
 {% extends'base_ds2013.html.twig' %}
 
-{% block title %}BBC - Programmes Styleguide{{ block('section_name') is defined ? ' - ' ~ block('section_name') }}{% endblock %}
+{% block title %}Programmes Styleguide{{ block('section_name') is defined ? ' - ' ~ block('section_name') }}{% endblock %}
 
 {% block body %}
 
@@ -70,25 +70,32 @@
                 </ul>
             </div>
         </div>
+        {#- Branding contexts from the demo catalogue
+            (`app:seed:catalogue --demo`). Every pid here is looked up and
+            then handed to setContextAndPreloadBranding(), which used to make
+            a link to a pid that is not in the catalogue a 500 on click. The
+            controllers now IGNORE a branding context they cannot resolve -
+            see App\Controller\Styleguide\DemoData::applyBranding() - so on
+            the default seed these links simply do nothing. -#}
         <p class="no-margin"> See this page with different branding:</p>
             <ul class="list-unstyled">
                 <li style="display: inline-block;">
-                    <a href="">Base Branding</a> |
+                    <a href="">Base branding</a> |
                 </li>
                 <li style="display: inline-block;">
-                    <a href="?branding_context=b006q2x0">Doctor Who</a> |
+                    <a href="?branding_context=b006q2x0">A Programme</a> |
                 </li>
                 <li style="display: inline-block;">
-                    <a href="?branding_context=b006qpgr">The Archers</a> |
+                    <a href="?branding_context=b006qpgr">A Radio Programme</a> |
                 </li>
                 <li style="display: inline-block;">
-                    <a href="?service=p00fzl86">Radio 1</a> |
+                    <a href="?service=p0000001">TV</a> |
                 </li>
                 <li style="display: inline-block;">
-                    <a href="?service=p00fzl6n">BBC 1 HD</a> |
+                    <a href="?service=p0000002">Radio</a> |
                 </li>
                 <li style="display: inline-block;">
-                    <a href="?service=p00fzl67">BBC ALBA</a>
+                    <a href="?service=p0000003">Podcast</a>
                 </li>
             </ul>
 

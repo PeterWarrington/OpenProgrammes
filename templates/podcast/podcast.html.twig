@@ -11,11 +11,51 @@
                 <div class="grid 2/3@bpw2 3/4@bpe map__column map__column--first">
                     <div class="map__inner  br-box-secondary">
                         <div class="island">
+                            {#- THE SHOW'S NAME IS VISIBLE ON ITS OWN PAGE.
+                                Upstream hid it for a top-level programme, on
+                                the reasoning that this was a sub-page and the
+                                name was already in the masthead above. For a
+                                PODCAST this is now the programme's root page -
+                                the brand page redirects here - so the heading
+                                read just "Podcast" with the show's name only
+                                in the chrome. It is also the field the editing
+                                surface marks as "Name", and a field nobody can
+                                see is a field nobody can edit. -#}
                             {% set classes = build_css_classes({
-                               'visually-hidden' : (entity.getType != 'collection' and entity.isTleo())
+                               'visually-hidden' : (entity.getType != 'collection' and entity.isTleo() and not entity.isPodcastable())
                             }) %}
-                            <h1><span class="{{ classes }}">{{ entity.title }} </span><span class="cf deemphasize block-link">{{ tr('podcasts',1) }}</span></h1>
-                            <div class="map__intro__synopsis centi">
+                            {#- EDITING. This page is the PODCAST'S OWN PAGE: a
+                                podcastable brand's root redirects here, because
+                                a show's page is its list of episodes and not a
+                                programme page with a map on it (see
+                                App\Controller\FindByPid\TlecController).
+
+                                That redirect would otherwise have taken the
+                                podcast's editing surface away with it - the
+                                editing render re-runs the real public route,
+                                and a redirect is not a page, so
+                                /admin/edit/programmes/<pid> would answer "that
+                                is a redirect". So the title and the description
+                                are marked HERE, which is where the author is
+                                looking at them anyway.
+
+                                Every affordance is injected client-side by
+                                assets/js-admin/editor/regions.js after mount;
+                                nothing in this file is inside
+                                `{% if editing() %}`, because
+                                local/bin/wysiwyg-structural-identity.sh strips
+                                the data-edit-* attributes and requires what is
+                                left to be byte-identical to the published
+                                page. -#}
+                            {#- THE NAME, ONCE. The heading used to be the show's name followed by
+                                the word "Podcast" on its own line, which for a
+                                show on a channel called "Podcast" read as a
+                                stutter - "My Podcast / Podcast". The word was
+                                there to label the page when the name was
+                                hidden; the name is now shown, so it is not
+                                needed. -#}
+                            <h1><span class="{{ classes }}"{{ edit_field('title', {label: 'Name'}) }}>{{ entity.title }}</span>{% if classes %}<span class="cf deemphasize block-link">{{ tr('podcasts',1) }}</span>{% endif %}</h1>
+                            <div class="map__intro__synopsis centi"{{ edit_field('longSynopsis', {kind: 'multiline', label: 'Description'}) }}>
                                 {{ ds_shared('synopsis', entity.synopses, 300) }}
                             </div>
                             {% if podcast.isUkOnly %}  <p>{{ tr('uk_only') }}</p> {% endif %}
@@ -58,10 +98,19 @@
                                                 {{ tr('subscribe_to_podcast')}}
                                             </label>
                                         </h3>
+                                        {#- Two ways to subscribe, not four.
+                                            The per-platform entries pointed at
+                                            an external feed host and used icon
+                                            sets (`progs-icons/apple` and
+                                            friends) that do not exist here -
+                                            the template said so itself. Both
+                                            of these are this site's own feed:
+                                            the pcast: scheme hands it to a
+                                            desktop podcast client, and the
+                                            plain URL is what every other
+                                            client wants pasted in. -#}
                                         <ul class="list-unstyled popup__list">
-                                            {{ self.subscribeLink( 'pcast', entity, 'itunes', 'iTunes / iOS', 'progs-icons', 'apple')  }}
-                                            {{ self.subscribeLink('https', entity, 'android', 'Android / Google Play', 'progs-icons', 'android')  }}
-                                            {{ self.subscribeLink('pcast', entity, 'windows', 'Windows / Phone', 'progs-icons', 'windows') }}
+                                            {{ self.subscribeLink('pcast', entity, 'podcast_app', tr('subscribe'), 'basics', 'subscribe-to-podcast') }}
                                             {{ self.subscribeLink('https', entity, 'rss', 'RSS', 'basics', 'rss')  }}
                                         </ul>
                                     </div>
@@ -81,6 +130,29 @@
                         <div class="component__header br-box-page">
                             <h2>{{ tr('podcasts_desc') }}</h2>
                         </div>
+                        {#- NOTHING TO DOWNLOAD YET, and the page says which of
+                            the two reasons it is.
+
+                            This list is DOWNLOADABLE VERSIONS, not episodes: an
+                            episode is on it once a file has been attached to its
+                            version, because `downloadable` means "there is a file
+                            to enclose" and an RSS item without an enclosure is
+                            not a podcast episode. So a show whose episodes have
+                            no audio yet renders an empty list under a heading,
+                            which reads as a fault.
+
+                            `episodeCount` is the show's own episode count, so the
+                            two cases are distinguishable: no episodes at all, or
+                            episodes with no audio on them. -#}
+                        {% if downloadableVersions is empty %}
+                            <div class="component__body br-box-page">
+                                {% if episodeCount > 0 %}
+                                    <p class="note">{{ tr('podcast_no_audio_yet') }}</p>
+                                {% else %}
+                                    <p class="note">{{ tr('podcast_no_episodes_yet') }}</p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
                         {% for downloadableVersion in downloadableVersions %}
                             {% if loop.first %}
                                 {% set imageClasses ='programme__img--nomax 1/4@bpb1 1/4@bpb2 1/2@bpw' %}
@@ -124,37 +196,51 @@
                         }) }}
                     {% endfor %}
                 </div>
-                <div class="component component--box component--box--striped component--box-flushbody component--box--secondary">
-                    <div class="component__header br-box-highlight">
-                        <h2>{{ tr('podcast_belongs') }}</h2>
+                {#- "THIS PODCAST BELONGS TO ..." only when it belongs to
+                    something ELSE.
+
+                    The box exists so that a COLLECTION's podcast page links
+                    up to the programme it was drawn from. On a programme's
+                    own podcast page - which is every podcast, now that a
+                    podcastable brand's root redirects here - `programme` IS
+                    `entity`, so it read "This podcast belongs to: My Podcast"
+                    with a card pointing at the page you are already on. It
+                    also rendered a programme card whose image came out as a
+                    broken-image glyph.
+
+                    `entity` and `programme` differ only for a collection; see
+                    App\Controller\Podcast\PodcastController. -#}
+                {% if entity.getPid() != programme.getPid() %}
+                    <div class="component component--box component--box--striped component--box-flushbody component--box--secondary">
+                        <div class="component__header br-box-highlight">
+                            <h2>{{ tr('podcast_belongs') }}</h2>
+                        </div>
+                        <div class="component__body br-box-subtle">
+                            <ul class="list-unstyled">
+                                <li>
+                                    {{ ds2013('programme', programme, {
+                                        'highlight_box_classes': 'highlight-box--list',
+                                        'body_options': {'show_synopsis': false},
+                                        'image_options': {
+                                            'classes': '1/3@bpb1 1/4@bpb2 1/3@bpw hidden@bpw2'
+                                        },
+                                    }) }}
+                                </li>
+                            </ul>
+                        </div>
                     </div>
-                    <div class="component__body br-box-subtle">
-                        <ul class="list-unstyled">
-                            <li class="">
-                                {{  ds2013('programme', programme, {
-                                    'highlight_box_classes': 'highlight-box--list',
-                                    'body_options':{
-                                        'show_synopsis': false,
-                                    },
-                                    'image_options': {
-                                        'classes' : '1/3@bpb1 1/4@bpb2 1/3@bpw hidden@bpw2'
-                                    },
-                                }) }}
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="istats--podcasts">
-                    <div class="icon-box br-box-page">
-                        <a class="icon-box__link br-box-page__link br-page-link-onbg015 br-page-linkhover-onbg015--hover" href="{{ path('podcast_other_podcasts', {'keys': genre.getUrlKey(), 'intent': 'podcast'}) }}">
-                            <i class="icon-box__icon gelicon gelicon--podcast"></i>
-                            <div class="icon-box__hgroup">
-                                <h3 class="icon-box__title gamma">{{ tr('podcasts_suggestions') }}</h3>
-                            </div>
-                            <p class="icon-box__note micro"> {{ tr('see_all_podcasts') }}</p>
-                            {{ gelicon('basics', 'podcast', ' icon-box__icon gelicon gelicon--podcast') }}
-                        </a>
-                    </div>
+                {% endif %}
+
+                {#- "OTHER PODCASTS YOU MAY LIKE" IS GONE.
+
+                    It linked to `podcast_other_podcasts`, one of the
+                    deliberate-404 placeholders in
+                    config/routes/3rd_party.yaml - there is no
+                    recommendations service in this application and no
+                    cross-podcast index to send anybody to. A box whose only
+                    link 404s is worse than no box. The same removal as the
+                    two programme footers; see
+                    src/Ds2013/Presenters/Section/Footer/footer.html.twig. -#}
                 </div>
             </div>
         </div>
@@ -165,9 +251,16 @@
     {{ add_popup() }}
 {%- endblock -%}
 
+{#- A subscribe link. `protocol` is https for anything that takes a plain
+    feed URL, or pcast for the handler that hands the feed to a desktop
+    podcast client.
+
+    These used to point at an external feed host, which is why building the
+    feed in this application was what made them work: the URL is now this
+    site's own programme_episode_downloads_rss route. -#}
 {% macro subscribeLink(protocol, coreEntity, type, name, iconset, icon) %}
-     {#need to fix icons as android, windows and apple don't exist#}
-    {%  set url = protocol ~ '://podcast.files.bbci.co.uk/' ~ coreEntity.getPid() ~ '.rss'%}
+    {% set feed = url('programme_episode_downloads_rss', {'pid': coreEntity.getPid()}) %}
+    {% set url = protocol == 'pcast' ? feed|replace({'https://': 'pcast://', 'http://': 'pcast://'}) : feed %}
     <li>
         <a data-istats-track="programmes_podcast_series_subscribe_{{ type }}" class="link-complex popup__list__item island--squashed br-secondary-bg-ontext br-secondary-bg-onbg--hover br-secondary-link-ontext--hover" href="{{ url }}">
             {{ gelicon(iconset, icon, 'gelicon--gamma gelicon--leading') }}

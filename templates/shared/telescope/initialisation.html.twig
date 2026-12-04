@@ -1,6 +1,11 @@
-<script src="{{ voteaccountwrapperurl }}"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        voteWrapper.loadVote('{{ vote_id }}', 'en-GB', '{{ container_html_id }}');
-    });
-</script>
+{#- The vote widget comes from an external bundle (app.vote.accountwrapperurl).
+    With no URL configured there is nothing to load and `voteWrapper` would be
+    undefined, so render nothing at all rather than a broken <script src="">. -#}
+{% if voteaccountwrapperurl %}
+    <script src="{{ voteaccountwrapperurl }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            voteWrapper.loadVote('{{ vote_id }}', 'en-GB', '{{ container_html_id }}');
+        });
+    </script>
+{% endif %}

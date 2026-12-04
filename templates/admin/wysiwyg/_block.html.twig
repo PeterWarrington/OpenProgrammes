@@ -1,0 +1,15 @@
+{#
+    ONE content block, rendered by the template that renders it on the
+    published page.
+
+    This file is the whole of the "editor renders a block" code path, and it
+    contains no markup of its own on purpose. It calls exactly what
+    templates/articles/show.html.twig calls, so a change to a block's public
+    template changes what the editor shows in the same commit - there is no
+    second renderer to keep in step.
+
+    Used by App\Admin\Controller\Api\InlineApiController::renderBlock() and by
+    the document API, which sends each block's markup to the editor's node
+    views.
+#}
+{{ ds2013('contentBlock', content_block, in_primary_column, full_width|default(false)) }}

@@ -2,19 +2,31 @@
 namespace App\Ds2013\Presenters\Utilities\Download;
 
 use App\Ds2013\Presenter;
+use App\Media\Entity\Media;
+use App\Media\MediaUrlGenerator;
 use BBC\ProgrammesPagesService\Domain\Entity\CoreEntity;
 use BBC\ProgrammesPagesService\Domain\Entity\Podcast;
 use BBC\ProgrammesPagesService\Domain\Entity\ProgrammeItem;
 use BBC\ProgrammesPagesService\Domain\Entity\Version;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+/**
+ * The download button under an episode or clip, and on the podcast page.
+ *
+ * There used to be up to two of these per version - a 128kbps and a 64kbps
+ * encode, named by the `audio-nondrm-download` / `-low` media sets and served
+ * by a redirect into an external media selector. A version now has one
+ * uploaded file, so there is one download, and it comes from this application
+ * (App\Controller\Media\MediaController, with an attachment disposition).
+ *
+ * getPodcastUrls() keeps returning a translation-key => URL map rather than a
+ * single URL, because the template renders a chooser when there is more than
+ * one and a plain link when there is one - which is what should happen if
+ * alternative encodes ever come back.
+ */
 class DownloadPresenter extends Presenter
 {
     /** @var ProgrammeItem */
     private $programme;
-
-    /** @var UrlGeneratorInterface */
-    private $router;
 
     /** @var Version */
     private $version;
@@ -22,12 +34,25 @@ class DownloadPresenter extends Presenter
     /** @var Podcast|null */
     private $podcast;
 
-    public function __construct(UrlGeneratorInterface $router, ProgrammeItem $programme, Version $version, ?Podcast $podcast, array $options = [])
-    {
+    /** @var Media|null */
+    private $media;
+
+    /** @var MediaUrlGenerator|null */
+    private $urlGenerator;
+
+    public function __construct(
+        ProgrammeItem $programme,
+        Version $version,
+        ?Podcast $podcast,
+        ?Media $media,
+        ?MediaUrlGenerator $urlGenerator,
+        array $options = []
+    ) {
         $this->programme = $programme;
-        $this->router = $router;
         $this->version = $version;
         $this->podcast = $podcast;
+        $this->media = $media;
+        $this->urlGenerator = $urlGenerator;
         parent::__construct($options);
     }
 
@@ -36,21 +61,38 @@ class DownloadPresenter extends Presenter
         return $this->programme;
     }
 
+    public function getMedia(): ?Media
+    {
+        return $this->media;
+    }
+
+    /**
+     * True when there is actually something to download. The button's
+     * container also checks ProgrammeItem::isDownloadable(), which is the
+     * denormalised flag; this is the file itself.
+     */
+    public function hasDownload(): bool
+    {
+        return $this->getDownloadUrl() !== null;
+    }
+
+    public function getDownloadUrl(): ?string
+    {
+        if ($this->media === null || $this->urlGenerator === null) {
+            return null;
+        }
+
+        return $this->urlGenerator->downloadUrl($this->media);
+    }
+
+    /**
+     * @return string[] translation key => URL
+     */
     public function getPodcastUrls(): array
     {
-        $mediaSets = $this->programme->getDownloadableMediaSets();
-        if (empty($mediaSets)) {
-            return [];
-        }
-        $versionPid = $this->version->getPid();
-        $urls = [];
-        if (in_array('audio-nondrm-download', $mediaSets)) {
-            $urls['podcast_128kbps_quality'] = $this->router->generate('podcast_download', ['pid' => $versionPid]);
-        }
-        if (in_array('audio-nondrm-download-low', $mediaSets)) {
-            $urls['podcast_64kbps_quality'] = $this->router->generate('podcast_download_low', ['pid' => $versionPid]);
-        }
-        return $urls;
+        $url = $this->getDownloadUrl();
+
+        return $url === null ? [] : ['downloads' => $url];
     }
 
     public function getPodcastFileName(): string
@@ -61,7 +103,10 @@ class DownloadPresenter extends Presenter
         foreach ($ancestry as $ancestor) {
             $titles[] = $ancestor->getTitle();
         }
-        return implode(', ', $titles) . ' - ' . $this->programme->getPid() . '.mp3';
+
+        $extension = $this->media === null ? 'mp3' : $this->media->getServedExtension();
+
+        return implode(', ', $titles) . ' - ' . $this->programme->getPid() . '.' . $extension;
     }
 
     public function isUkOnlyPodcast(): bool

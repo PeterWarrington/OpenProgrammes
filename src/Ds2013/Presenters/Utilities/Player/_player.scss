@@ -1,0 +1,138 @@
+// The on-page media player, and the holding/unavailable states that share its
+// box. Was Presenters/Utilities/SMP/_smp.scss; the `.playout*` names are kept
+// because the episode map and the clip pages build on them.
+//
+// Flat, per the design language in src/Branding/Css/_palette.scss: no
+// gradients, no shadows, no radii. The media element itself is deliberately
+// NOT skinned - `controls` draws the platform's own, which are better than a
+// hand-rolled set and already sit flat against the surface.
+
+.playout {
+    position: relative;
+}
+
+// A media element fills the width it is given. Video keeps its own aspect
+// ratio; audio is one control strip, so it gets an explicit height from the
+// browser and only needs the width.
+.playout__media {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    border: 0;
+}
+
+.playout__media--video {
+    // Letterbox rather than crop when the file's ratio is not the box's.
+    background: var(--theme-bg, #212121);
+}
+
+.playout__media--audio {
+    // Sits directly under the holding image, as one block.
+    margin: 0;
+}
+
+.playout__poster .playout__holding {
+    display: block;
+}
+
+.playout__fallback {
+    margin: 0;
+    padding: $basic-spacing;
+}
+
+.playout__overlay {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    margin: 0;
+    z-index: 50;
+}
+
+$size: 64px;
+
+.playout__message {
+    @extend .delta;
+
+    text-align: center;
+    // A translucent swatch of the page background, not a shadow and not a
+    // gradient: it sits over the holding image and has to stay legible on it.
+    // Computed, so it comes from the Sass side of the palette - a custom
+    // property cannot be fed to rgba().
+    background: rgba($theme-bg, 0.7);
+    color: var(--theme-fg, #ffffff);
+    letter-spacing: 0;
+    font-weight: normal;
+    margin: 0;
+    padding: $basic-spacing;
+    display: table;
+    vertical-align: middle;
+}
+
+.playout__messagetext {
+    display: table-cell;
+    vertical-align: middle;
+}
+
+.playout__message--icon {
+    height: $size - ($basic-spacing * 2);
+}
+
+.playout__icon {
+    display: block;
+    width: $size - ($basic-spacing * 4);
+    height: $size - ($basic-spacing * 4);
+    float: left;
+    margin-right: $basic-spacing;
+    padding: $basic-spacing;
+}
+
+.playout__message--icon .playout__messagetext {
+    max-width: 96px;
+}
+
+.playout__blocklink {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+}
+
+.playout__blocklink:not([disabled]):hover,
+.playout__blocklink:not([disabled]):active,
+.playout__blocklink:not([disabled]):focus {
+    .playout__message {
+        text-decoration: none;
+        background: var(--theme-accent, #15e2ce);
+        color: var(--theme-accent-fg, #0b1f1d);
+    }
+}
+
+// bpw (larger icons)
+@include mq-range('bpw') {
+    $size: 80px;
+
+    .playout__message {
+        padding: $wide-spacing;
+    }
+
+    .playout__icon {
+        width: $size - ($wide-spacing * 2) - $basic-spacing;
+        height: $size - ($wide-spacing * 2) - $basic-spacing;
+        margin-right: $wide-spacing;
+        padding: $basic-half-spacing;
+    }
+
+    .playout__message--icon {
+        height: $size - ($wide-spacing * 2);
+    }
+
+    .playout__messagetext {
+        font-size: 1.4em;
+        line-height: 1;
+    }
+
+    .playout__message--icon .playout__messagetext {
+        max-width: 128px;
+    }
+}

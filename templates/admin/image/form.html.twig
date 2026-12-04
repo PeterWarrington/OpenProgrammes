@@ -1,0 +1,75 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set breadcrumb %}<a href="{{ path('admin_images') }}">Images</a>{% endset %}
+
+    {% set actions %}
+        {% if image %}
+            <a class="ad-button"
+               href="{{ path('local_image', {recipe: '640xn', filename: image.pid ~ '.' ~ image.extension}) }}">
+                {{ gelicon('basics', 'external-link', 'gel-icon gel-icon--text') }} View full size
+            </a>
+            {{ ui.deleteButton(
+                'admin_image_delete',
+                image.id,
+                csrf_token,
+                'Delete',
+                'Delete "' ~ image.title ~ '" and its file?'
+            ) }}
+        {% endif %}
+    {% endset %}
+
+    {{ ui.header(
+        image ? image.title : 'New image',
+        'The title is the alt text. Write what is in the picture for someone who cannot see it.',
+        breadcrumb,
+        actions
+    ) }}
+
+    {% if image %}
+        <p>
+            <img src="{{ path('local_image', {recipe: '320xn', filename: image.pid ~ '.' ~ image.extension}) }}"
+                 alt="{{ image.title }}" width="320" loading="lazy">
+        </p>
+        {% if file is defined and file %}
+            <p class="ad-u-muted">
+                {{ file.original_filename }} - {{ file.mime_type }} -
+                {{ (file.byte_size / 1024)|round }} KB
+            </p>
+        {% else %}
+            <p class="ad-u-muted">
+                No file uploaded, so that is the generated placeholder.
+            </p>
+        {% endif %}
+    {% endif %}
+
+    {% embed 'admin/_form.html.twig' with {form: form, action: action, enctype: 'multipart/form-data'} %}
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save
+            </button>
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_images') }}">Cancel</a>
+        {% endblock %}
+    {% endembed %}
+
+    {% if image and usedBy is defined and usedBy is not empty %}
+        <h2>Used by</h2>
+        <div class="ad-table-scroll">
+            <table class="ad-table">
+                <thead><tr><th>Title</th><th>Type</th></tr></thead>
+                <tbody>
+                    {% for row in usedBy %}
+                        <tr>
+                            <td class="ad-table__title">
+                                <a href="{{ path('admin_programme_edit', {id: row.id}) }}">{{ row.title }}</a>
+                                <span class="ad-table__sub ad-pid">{{ row.pid }}</span>
+                            </td>
+                            <td><span class="ad-tag">{{ row.type }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

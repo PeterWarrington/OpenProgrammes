@@ -182,6 +182,9 @@ $gallery-previous-next-bpw-size: 24px;
 
 // a element adds specifity to trump .programmes-page
 a.gallery__previousnext {
+    // A pager arrow is an affordance, not a link in prose.
+    text-decoration: none;
+
     &:hover,
     &:active,
     &:focus {

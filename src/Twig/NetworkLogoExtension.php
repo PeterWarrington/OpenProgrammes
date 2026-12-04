@@ -6,49 +6,52 @@ use Symfony\Component\Asset\Packages;
 use Twig_Extension;
 use Twig_Function;
 
+/**
+ * `get_network_logo(nid, size)` - the URL of a network's logo, or '' if there
+ * is not one.
+ *
+ * ================== WHY THERE IS NO LIST OF NETWORK NAMES HERE ==============
+ *
+ * This used to hold an allow-list of ninety-odd network ids - the upstream
+ * broadcaster's whole line-up - and return a URL for any nid on it, falling
+ * back to a generic house logo for everything else. Both halves of that were
+ * wrong for a catalogue that is not theirs: the list named networks this
+ * installation does not have, and the fallback emitted an <img> for a file
+ * that is not shipped, which renders as a broken-image glyph on every page
+ * with a footer.
+ *
+ * Which logos exist is a function of which networks the catalogue has, so it
+ * is a question about the filesystem and not about a list in code. A fork
+ * ships a `{nid}.png` under `web/assets/images/logos/{112x63,64x36}/` for each
+ * network it wants a logo for, and ships none for the rest. The callers emit
+ * the network's NAME when this returns '', so a catalogue with no logo files
+ * renders a clean wordmark footer rather than a row of broken images.
+ *
+ * One stat per nid+size per request, memoised, and only on the pages that
+ * render a logo at all (the footer and the broadcast-event badges).
+ */
 class NetworkLogoExtension extends Twig_Extension
 {
-    private const ALLOWED_LOGOS = [
-            'bbc_1xtra', 'bbc_6music', 'bbc_7', 'bbc_alba', 'bbc_asian_network',
-            'bbc_four', 'bbc_hd', 'bbc_london', 'bbc_news24', 'bbc_one',
-            'bbc_parliament', 'bbc_radio_berkshire', 'bbc_radio_bristol',
-            'bbc_radio_cambridge', 'bbc_radio_cornwall',
-            'bbc_radio_coventry_warwickshire', 'bbc_radio_cumbria',
-            'bbc_radio_cymru', 'bbc_radio_cymru_2', 'bbc_radio_cymru_mwy', 'bbc_radio_derby', 'bbc_radio_devon',
-            'bbc_radio_essex', 'bbc_radio_five_live',
-            'bbc_radio_five_live_olympics_extra',
-            'bbc_radio_five_live_sports_extra', 'bbc_radio_four',
-            'bbc_radio_four_extra', 'bbc_radio_foyle',
-            'bbc_radio_gloucestershire', 'bbc_radio_guernsey',
-            'bbc_radio_hereford_worcester', 'bbc_radio_humberside',
-            'bbc_radio_jersey', 'bbc_radio_kent', 'bbc_radio_lancashire',
-            'bbc_radio_leeds', 'bbc_radio_leicester', 'bbc_radio_lincolnshire',
-            'bbc_radio_manchester', 'bbc_radio_merseyside',
-            'bbc_radio_nan_gaidheal', 'bbc_radio_newcastle',
-            'bbc_radio_norfolk', 'bbc_radio_northampton',
-            'bbc_radio_nottingham', 'bbc_radio_one', 'bbc_radio_one_vintage', 'bbc_radio_oxford',
-            'bbc_radio_scotland', 'bbc_radio_sheffield', 'bbc_radio_shropshire',
-            'bbc_radio_solent', 'bbc_radio_somerset_sound', 'bbc_radio_stoke',
-            'bbc_radio_suffolk', 'bbc_radio_surrey', 'bbc_radio_sussex',
-            'bbc_radio_three', 'bbc_radio_two', 'bbc_radio_two_country', 'bbc_radio_two_eurovision',
-            'bbc_radio_ulster', 'bbc_radio_wales', 'bbc_radio_wiltshire', 'bbc_radio_york',
-            'bbc_school_radio', 'bbc_tees', 'bbc_three',
-            'bbc_three_counties_radio', 'bbc_two', 'bbc_wm', 'bbc_world_news',
-            'bbc_world_service', 'cbbc', 'cbeebies', 's4cpbs',
-            'bbc_afrique_radio', 'bbc_gahuza_radio', 'bbc_hausa_radio',
-            'bbc_indonesian_radio', 'bbc_somali_radio', 'bbc_swahili_radio', 'bbc_music_jazz',
-            'bbc_news', 'bbc_sport', 'bbc_hindi_radio', 'bbc_radio_scotland_music_extra',
-    ];
+    /** The two sizes the templates ask for. 112x63 is the default. */
+    private const SIZES = ['112x63', '64x36'];
 
     /**
      * @var Packages
      */
     private $packages;
 
+    /** @var string absolute path of the document root */
+    private $webRoot;
+
+    /** @var array<string, string> nid+size => url, or '' for absent */
+    private $resolved = [];
+
     public function __construct(
-        Packages $packages
+        Packages $packages,
+        string $webRoot
     ) {
         $this->packages = $packages;
+        $this->webRoot = rtrim($webRoot, '/');
     }
 
     /**
@@ -63,15 +66,28 @@ class NetworkLogoExtension extends Twig_Extension
 
     public function getNetworkLogo(string $nid, string $size): string
     {
-        if ($size != '64x36') {
-            // Only two sizes supported, default to 112x63
-            $size = '112x63';
+        if (!in_array($size, self::SIZES, true)) {
+            $size = self::SIZES[0];
         }
 
-        $logo = 'bbc';
-        if (in_array($nid, self::ALLOWED_LOGOS)) {
-            $logo = $nid;
+        $key = $nid . '/' . $size;
+        if (isset($this->resolved[$key])) {
+            return $this->resolved[$key];
         }
-        return $this->packages->getUrl('images/logos/' . $size . '/' . $logo . '.png');
+
+        $this->resolved[$key] = '';
+
+        // A nid is `^[0-9a-z_]+$` by the time it is stored, but this builds a
+        // filesystem path out of it, so it is checked here too rather than
+        // trusted.
+        if (preg_match('/^[0-9a-z_]+$/', $nid)) {
+            $path = 'images/logos/' . $size . '/' . $nid . '.png';
+            $url = $this->packages->getUrl($path);
+            if (is_file($this->webRoot . '/' . ltrim($url, '/'))) {
+                $this->resolved[$key] = $url;
+            }
+        }
+
+        return $this->resolved[$key];
     }
 }
