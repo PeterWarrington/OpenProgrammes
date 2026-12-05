@@ -55,7 +55,55 @@
                                 hidden; the name is now shown, so it is not
                                 needed. -#}
                             <h1><span class="{{ classes }}"{{ edit_field('title', {label: 'Name'}) }}>{{ entity.title }}</span>{% if classes %}<span class="cf deemphasize block-link">{{ tr('podcasts',1) }}</span>{% endif %}</h1>
-                            <div class="map__intro__synopsis centi"{{ edit_field('longSynopsis', {kind: 'multiline', label: 'Description'}) }}>
+                            {#- THE DESCRIPTION IS A PANEL, NOT AN INLINE
+                                FIELD, and that is a correction.
+
+                                This element used to carry
+                                `edit_field('longSynopsis')`. What is inside it
+                                is `ds_shared('synopsis', entity.synopses, 300)`
+                                and over 300 characters
+                                App\DsShared\Utilities\Synopsis\
+                                SynopsisPresenter does NOT render one string:
+                                `needsShorterSynopsis()` turns true and it
+                                renders the SHORT synopsis and the long one
+                                TOGETHER behind a "Show more"/"Show less"
+                                toggle, labels and all. The text on the page is
+                                then two texts and some furniture, so
+                                `contenteditable` over it would have saved the
+                                furniture - the word "Show more" included - as
+                                the show's description. On the podcast journey,
+                                which is this product's headline.
+
+                                Exactly the bug the availability panel on the
+                                brand page exists to avoid, and the same
+                                answer: `edit_region('facts')` opens the
+                                panel, which reads the stored value from
+                                /admin/api/catalogue/programme/{id} and writes
+                                it back whole through /admin/api/edit/field.
+                                See assets/js-admin/editor/Facts.jsx.
+
+                                The picture is in that panel too, and it is
+                                not decoration here: it is the artwork a
+                                podcast client shows, and it is what every
+                                episode on this page inherits.
+
+                                The region is inside `{% if
+                                entity.isPodcastable %}` with the title field,
+                                and that is not the invisible-empty-region
+                                trap. This page is a programme's ROOT page
+                                only when it is podcastable - that is the
+                                condition App\Controller\FindByPid\
+                                TlecController redirects on - and a programme
+                                that is not podcastable keeps its brand page,
+                                which carries its own `facts` region. The trap
+                                is a region that vanishes when a LIST is
+                                empty; this condition is a property of the
+                                programme, and it is true for every programme
+                                whose description is edited here. -#}
+                            <div class="map__intro__synopsis centi"{{ edit_region('facts', {
+                                label: 'Description and picture',
+                                accepts: 'facts',
+                            }) }}>
                                 {{ ds_shared('synopsis', entity.synopses, 300) }}
                             </div>
                             {% if podcast.isUkOnly %}  <p>{{ tr('uk_only') }}</p> {% endif %}
