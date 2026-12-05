@@ -7,7 +7,7 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n==0 ? 0 : n==1 ? 1 : 2)\n"
 "X-Loco-Target-Locale: cy_GB\n"
 
-#. English: "About BBC Radio".
+#. English: "About radio".
 #. Used by: Radio Nightingale
 msgid "about_bbc_radio"
 msgstr ""
@@ -42,13 +42,13 @@ msgstr ""
 msgid "all_episodes"
 msgstr "Duka shirye-shirye"
 
-#. English: "All episodes available on BBC iPlayer".
+#. English: "All available episodes".
 #. Priority for: Programmes
 #. Example URL: http://www.bbc.co.uk/programmes/b006m86d .
 msgid "all_episodes_iplayer"
 msgstr ""
 
-#. English: "All episodes available on BBC iPlayer Radio".
+#. English: "All available episodes".
 #. Priority for: Programmes
 #. Example URL: http://www.bbc.co.uk/programmes/b006qpgr .
 msgid "all_episodes_iplayer_radio"
@@ -61,7 +61,7 @@ msgstr ""
 msgid "all_episodes_iplayer_radio_title"
 msgstr ""
 
-#. English: "All %1 episodes available on BBC iPlayer".
+#. English: "All %1 episodes available".
 #. Priority for: Programmes
 #. %1 is a variable, which may contain the value: "Eastenders".
 #. Example URL: http://www.bbc.co.uk/programmes/b006m86d (Mouse over "All Available" text)
@@ -207,22 +207,22 @@ msgstr[2] ""
 msgid "available_now"
 msgstr "Akwai shi a yanzu"
 
-#. English: "Available on BBC iPlayer".
+#. English: "Available on demand".
 msgid "available_on_iplayer"
 msgstr ""
 
-#. English: "On iPlayer".
+#. English: "On demand".
 #. Example URL: http://www.bbc.co.uk/programmes/b006m86d .
 #. Priority for: Programmes
 msgid "available_on_iplayer_short"
-msgstr "A iPlayer"
+msgstr "Idan ana bukata"
 
 #. English: "This programme will be available shortly after broadcast".
 #. Priority for: Programmes
 msgid "available_shortly"
 msgstr "Za a samu wannan shirin jim kadan bayan an watsa shi"
 
-#. English: "Back to iPlayer Radio".
+#. English: "Back to radio".
 #. Priority for: Favourites
 msgid "back_to_iplayer_radio"
 msgstr ""
@@ -326,7 +326,7 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#. English: "Pick a category to see BBC Radio programmes".
+#. English: "Pick a category to see radio programmes".
 msgid "categories_subheading"
 msgstr ""
 
@@ -561,21 +561,25 @@ msgstr "Jim kadan za a samu wannan shirin"
 msgid "episode_availability_none"
 msgstr "Yi hakuri, ba za a samu wannan shirin ba a yanzu"
 
+#. The broadcaster's product name was taken out of this translation rather than
+#. replaced with a guess. It is empty, so RMP\Translate falls back to en_GB.
 #. English: "Sorry, this episode is not currently available".
 #. Example URL: http://www.bbc.co.uk/programmes/b00hc2d9 .
 #. Priority for: Programmes
 msgid "episode_availability_none_radio"
-msgstr "Yi hakuri, ba za a samu wannan shirin ba a yanzu a rediyon BBC iPlayer"
+msgstr ""
 
 #. English: "Sorry, this episode is no longer available".
 #. Priority for: Programmes
 msgid "episode_availability_past"
 msgstr "Yi hakuri, ba za a samu wannan shirin ba"
 
+#. The broadcaster's product name was taken out of this translation rather than
+#. replaced with a guess. It is empty, so RMP\Translate falls back to en_GB.
 #. English: "Sorry, this episode is no longer available".
 #. Priority for: Programmes
 msgid "episode_availability_past_radio"
-msgstr "Yi hakuri, ba za a samu wannan shirin ba a rediyon BBC iPlayer"
+msgstr ""
 
 #. English: "Episode guide".
 msgid "episode_guide"
@@ -1247,7 +1251,7 @@ msgstr ""
 msgid "more_episodes"
 msgstr "Karin shirye-shirye"
 
-#. English: "More results for %1 from across the BBC".
+#. English: "More results for %1 from across the site".
 msgid "more_from_bbc"
 msgstr ""
 
@@ -1531,27 +1535,35 @@ msgstr ""
 msgid "profiles_none"
 msgstr ""
 
-#. English: "This programme is not currently available on BBC iPlayer".
+#. The broadcaster's product name was taken out of this translation rather than
+#. replaced with a guess. It is empty, so RMP\Translate falls back to en_GB.
+#. English: "This programme is not currently available".
 #. Example URL: http://www.bbc.co.uk/programmes/b007wds5 .
 #. Priority for: Programmes
 msgid "programme_availability_none"
-msgstr "Ba za a samu wannan shirin ba a BBC iPlayer"
+msgstr ""
 
+#. The broadcaster's product name was taken out of this translation rather than
+#. replaced with a guess. It is empty, so RMP\Translate falls back to en_GB.
 #. English: "This programme is not currently available".
 #. Example URL: http://www.bbc.co.uk/programmes/b03kpkyz .
 #. Priority for: Programmes
 msgid "programme_availability_none_radio"
-msgstr "Ba za a samu wannan shirin ba a yanzu a rediyon BBC iPlayer"
+msgstr ""
 
-#. English: "This programme is no longer available on BBC iPlayer".
+#. The broadcaster's product name was taken out of this translation rather than
+#. replaced with a guess. It is empty, so RMP\Translate falls back to en_GB.
+#. English: "This programme is no longer available".
 #. Priority for: Programmes
 msgid "programme_availability_past"
-msgstr "Ba za a samu wannan shirin ba a yanzu a BBC iPlayer"
+msgstr ""
 
+#. The broadcaster's product name was taken out of this translation rather than
+#. replaced with a guess. It is empty, so RMP\Translate falls back to en_GB.
 #. English: "This programme is no longer available".
 #. Priority for: Programmes
 msgid "programme_availability_past_radio"
-msgstr "Ba za a samu wannan shirin ba a BBC iPlayer"
+msgstr ""
 
 #. English: "%1 homepage".
 msgid "programme_homepage"
@@ -1580,7 +1592,7 @@ msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
 
-#. English: "BBC Programmes homepage".
+#. English: "Programmes homepage".
 msgid "programmes_homepage"
 msgstr ""
 
@@ -1617,7 +1629,7 @@ msgstr ""
 msgid "radio_blog"
 msgstr ""
 
-#. English: "iPlayer Radio Help".
+#. English: "Radio help".
 #. Used by: Radio Nightingale
 msgid "radio_help"
 msgstr ""
@@ -1903,7 +1915,7 @@ msgstr "Jiya"
 msgid "science_and_nature"
 msgstr ""
 
-#. English: "Search iPlayer Radio".
+#. English: "Search radio".
 #. Used by: RadioNav
 msgid "search_iplayer_radio"
 msgstr ""
@@ -1914,12 +1926,14 @@ msgstr ""
 msgid "seconds_ago_short"
 msgstr "dakiko %1 da suka wuce"
 
-#. English: "See all %1 episodes available on BBC iPlayer".
+#. The broadcaster's product name was taken out of this translation rather than
+#. replaced with a guess. It is empty, so RMP\Translate falls back to en_GB.
+#. English: "See all %1 episodes available".
 #. Example URL: http://www.bbc.co.uk/programmes/b006m86d/episodes/player.inc .
 #. %1 is a variable, which may contain the value: "eastenders".
 #. Priority for: Programmes
 msgid "see_all_available_from"
-msgstr "Duba duka shirye-shiryen %1 da ke a BBC iPlayer"
+msgstr ""
 
 #. English: "See all %1 episodes available".
 #. Example URL: http://www.bbc.co.uk/programmes/b006qpgr/episodes/player.inc .
@@ -2161,7 +2175,7 @@ msgstr ""
 msgid "top_topics"
 msgstr ""
 
-#. English: "%1 in all BBC programmes".
+#. English: "%1 in all programmes".
 #. Example URL: http://www.bbc.co.uk/programmes/b006qykl/topics/Social_philosophy .
 msgid "topic_in_all_programmes"
 msgstr ""

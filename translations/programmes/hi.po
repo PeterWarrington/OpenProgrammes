@@ -6,7 +6,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==0 ? 0 : n==1 ? 1 : 2)\n"
 
-#. English: "About BBC Radio".
+#. English: "About radio".
 #. Used by: Radio Nightingale
 msgid "about_bbc_radio"
 msgstr ""
@@ -41,13 +41,13 @@ msgstr ""
 msgid "all_episodes"
 msgstr "सभी अंक"
 
-#. English: "All episodes available on BBC iPlayer".
+#. English: "All available episodes".
 #. Priority for: Programmes
 #. Example URL: http://www.bbc.co.uk/programmes/b006m86d .
 msgid "all_episodes_iplayer"
 msgstr "सभी अंंक बीबीसी आइप्लेयर पर मौजूद हैं"
 
-#. English: "All episodes available on BBC iPlayer Radio".
+#. English: "All available episodes".
 #. Priority for: Programmes
 #. Example URL: http://www.bbc.co.uk/programmes/b006qpgr .
 msgid "all_episodes_iplayer_radio"
@@ -60,7 +60,7 @@ msgstr "सभी अंक बीबीसी आइप्लेयर रे�
 msgid "all_episodes_iplayer_radio_title"
 msgstr ""
 
-#. English: "All %1 episodes available on BBC iPlayer".
+#. English: "All %1 episodes available".
 #. Priority for: Programmes
 #. %1 is a variable, which may contain the value: "Eastenders".
 #. Example URL: http://www.bbc.co.uk/programmes/b006m86d (Mouse over "All Available" text)
@@ -206,11 +206,11 @@ msgstr[2] "%count% आइटम उपलब्ध हैं"
 msgid "available_now"
 msgstr "उपलब्ध है"
 
-#. English: "Available on BBC iPlayer".
+#. English: "Available on demand".
 msgid "available_on_iplayer"
 msgstr "बीबीसी आइप्लेयर पर उपलब्ध है"
 
-#. English: "On iPlayer".
+#. English: "On demand".
 #. Example URL: http://www.bbc.co.uk/programmes/b006m86d .
 #. Priority for: Programmes
 msgid "available_on_iplayer_short"
@@ -221,7 +221,7 @@ msgstr "आइप्लेयर पर"
 msgid "available_shortly"
 msgstr "प्रसारण के तुरंत बाद  कार्यक्रम उपलब्ध होगा"
 
-#. English: "Back to iPlayer Radio".
+#. English: "Back to radio".
 #. Priority for: Favourites
 msgid "back_to_iplayer_radio"
 msgstr ""
@@ -325,7 +325,7 @@ msgstr[0] "श्रेणी"
 msgstr[1] "श्रेणी"
 msgstr[2] "श्रेणी"
 
-#. English: "Pick a category to see BBC Radio programmes".
+#. English: "Pick a category to see radio programmes".
 msgid "categories_subheading"
 msgstr ""
 
@@ -1246,7 +1246,7 @@ msgstr "%1 से और क्लिपें"
 msgid "more_episodes"
 msgstr "और एपिसोड"
 
-#. English: "More results for %1 from across the BBC".
+#. English: "More results for %1 from across the site".
 msgid "more_from_bbc"
 msgstr "संपूर्ण बीबीसी से %1 के लिए और नतीजे"
 
@@ -1530,7 +1530,7 @@ msgstr "फैक्ट टाइटल"
 msgid "profiles_none"
 msgstr "क्षमा कीजिए, %1 के प्रोफ़ाइल नहीं हैं"
 
-#. English: "This programme is not currently available on BBC iPlayer".
+#. English: "This programme is not currently available".
 #. Example URL: http://www.bbc.co.uk/programmes/b007wds5 .
 #. Priority for: Programmes
 msgid "programme_availability_none"
@@ -1542,7 +1542,7 @@ msgstr "बीबीसी आईप्लेयर पर यह कार्�
 msgid "programme_availability_none_radio"
 msgstr "बीबीसी आईप्लेयर रेडियो पर फिलहाल यह कार्यक्रम उपलब्ध नहीं है"
 
-#. English: "This programme is no longer available on BBC iPlayer".
+#. English: "This programme is no longer available".
 #. Priority for: Programmes
 msgid "programme_availability_past"
 msgstr "बीबीसी आईप्लेयर पर अब यह कार्यक्रम उपलब्ध नहीं है"
@@ -1579,7 +1579,7 @@ msgstr[0] "कोई कार्यक्रम नहीं"
 msgstr[1] "1 कार्यक्रम"
 msgstr[2] "%1कार्यक्रम"
 
-#. English: "BBC Programmes homepage".
+#. English: "Programmes homepage".
 msgid "programmes_homepage"
 msgstr "बीबीसी कार्यक्रम होमपेज"
 
@@ -1618,7 +1618,7 @@ msgstr "क्यूआर कोड रीडर का इस्तेमा�
 msgid "radio_blog"
 msgstr ""
 
-#. English: "iPlayer Radio Help".
+#. English: "Radio help".
 #. Used by: Radio Nightingale
 msgid "radio_help"
 msgstr ""
@@ -1904,7 +1904,7 @@ msgstr "कल"
 msgid "science_and_nature"
 msgstr ""
 
-#. English: "Search iPlayer Radio".
+#. English: "Search radio".
 #. Used by: RadioNav
 msgid "search_iplayer_radio"
 msgstr ""
@@ -1915,7 +1915,7 @@ msgstr ""
 msgid "seconds_ago_short"
 msgstr "%1से. पहले"
 
-#. English: "See all %1 episodes available on BBC iPlayer".
+#. English: "See all %1 episodes available".
 #. Example URL: http://www.bbc.co.uk/programmes/b006m86d/episodes/player.inc .
 #. %1 is a variable, which may contain the value: "eastenders".
 #. Priority for: Programmes
@@ -2162,7 +2162,7 @@ msgstr "समय (जहाँ दर्शाया गया हो) का�
 msgid "top_topics"
 msgstr ""
 
-#. English: "%1 in all BBC programmes".
+#. English: "%1 in all programmes".
 #. Example URL: http://www.bbc.co.uk/programmes/b006qykl/topics/Social_philosophy .
 msgid "topic_in_all_programmes"
 msgstr ""
