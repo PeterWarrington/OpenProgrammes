@@ -2219,9 +2219,14 @@ msgstr "monthly"
 msgid "updated_occasionally"
 msgstr "occasionally"
 
-#. English: "NO ENGLISH TRANSLATION AVAILABLE YET".
+#. English: "one-off".
+#. Upstream shipped this msgid with "NO ENGLISH TRANSLATION AVAILABLE YET" as
+#. its comment and an empty msgstr, so a podcast whose frequency was `oneoff`
+#. rendered the msgid itself on its own page. Its five siblings
+#. (updated_daily, updated_weekly, updated_monthly, updated_occasionally) are
+#. all lower case because the template puts them after "Updated:".
 msgid "updated_oneoff"
-msgstr ""
+msgstr "one-off"
 
 #. English: "weekly".
 msgid "updated_weekly"

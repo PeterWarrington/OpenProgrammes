@@ -4,6 +4,7 @@ declare(strict_types = 1);
 namespace App\Admin\Controller;
 
 use App\Admin\Catalogue\CatalogueQueries;
+use App\Admin\Catalogue\PodcastQuickAdd;
 use App\Admin\Form\Field;
 use App\Admin\Form\Form;
 use App\Admin\Pid\PidGenerator;
@@ -611,22 +612,58 @@ class ProgrammeController extends AdminController
                 ->help('Adds the Podcast section to this programme\'s navigation and turns on its '
                     . 'RSS feed at /programmes/<pid>/episodes/downloads.rss.');
 
+            // THE VALUES ARE THE ONES THAT HAVE A TRANSLATED STRING, which
+            // is not a detail: templates/podcast/podcast.html.twig renders
+            // `tr('updated_' ~ podcast.frequency)`, and a msgid with no
+            // translation renders as itself. The keys that exist in all
+            // thirty locales are `updated_daily`, `updated_weekly`,
+            // `updated_monthly`, `updated_occasionally` and `updated_oneoff`.
+            // `occasional` and `fortnightly` were offered here and neither
+            // had one, so choosing either put "Updated: updated_occasional"
+            // on the public page - and `occasional` was the default the
+            // podcast quick-add used, so it was EVERY podcast made with the
+            // primary button. "Fortnightly" is gone rather than translated,
+            // because inventing a string for thirty locales is not something
+            // this change can verify.
             $fields[] = Field::select('podcast_frequency', 'Frequency', [
                 'daily' => 'Daily',
                 'weekly' => 'Weekly',
-                'fortnightly' => 'Fortnightly',
                 'monthly' => 'Monthly',
-                'occasional' => 'Occasional',
+                'occasionally' => 'Occasionally',
+                'oneoff' => 'One-off',
             ])
                 ->withValue((string) ($podcast['frequency'] ?? ''))
                 ->narrow()
                 ->help('Published in the feed so a client knows how often to poll.');
 
-            $fields[] = Field::number('podcast_availability', 'Episodes kept')
-                ->withValue($podcast['availability'] ?? null)
-                ->range(0, 9999)
+            // A SELECT OVER THE FIVE ANSWERS THE PAGE CAN STATE, and not a
+            // number, because `podcast.availability` has exactly ONE reader
+            // in this application: one line of
+            // templates/podcast/podcast.html.twig, which turns it into a
+            // PERIOD. The RSS feed does not consult it at all.
+            //
+            // So the field as it was, "Episodes kept", `range(0, 9999)`,
+            // helped "how many recent episodes the feed carries", was wrong
+            // three times over: it is not a count, nothing enforces it, and
+            // 9994 of the 9995 values it accepted rendered the label
+            // "Episodes available:" followed by nothing. `-1`, which is the
+            // value for "indefinitely", was below the minimum and so could
+            // not be chosen at all.
+            //
+            // Expressing the constraint in the author's terms rather than
+            // leaving it to leak out as a blank on the public page is
+            // principle 6.
+            $fields[] = Field::select('podcast_availability', 'Episodes stay available for', [
+                '-1' => 'Indefinitely',
+                '7' => '1 week',
+                '14' => '2 weeks',
+                '30' => '1 month',
+                '60' => '2 months',
+            ])
+                ->withValue(isset($podcast['availability']) ? (string) $podcast['availability'] : '')
                 ->narrow()
-                ->help('How many recent episodes the feed carries.');
+                ->help('Stated on the podcast\'s own page. Nothing enforces it - no episode is '
+                    . 'removed from the feed - so it is a statement of intent to a listener.');
         }
 
         return $this->form('programme_' . $type, $fields);
@@ -719,15 +756,24 @@ class ProgrammeController extends AdminController
             return;
         }
 
+        // The fallbacks are PodcastQuickAdd's, so that a podcast made with
+        // the primary button and one made on this form agree - and both are
+        // values the public page can state in words.
         if ($podcast === null) {
-            $podcast = new Podcast($entity, $frequency ?: 'occasional', $availability ?? 30, false, false);
+            $podcast = new Podcast(
+                $entity,
+                $frequency ?: PodcastQuickAdd::DEFAULT_FREQUENCY,
+                $availability ?? PodcastQuickAdd::DEFAULT_AVAILABILITY,
+                false,
+                false
+            );
             $this->em()->persist($podcast);
 
             return;
         }
 
-        $podcast->setFrequency($frequency ?: 'occasional');
-        $podcast->setAvailability($availability ?? 30);
+        $podcast->setFrequency($frequency ?: PodcastQuickAdd::DEFAULT_FREQUENCY);
+        $podcast->setAvailability($availability ?? PodcastQuickAdd::DEFAULT_AVAILABILITY);
     }
 
     /** @return array<string, mixed>|null */

@@ -17,6 +17,7 @@ use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Image;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\MasterBrand;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Membership;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Network;
+use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Podcast;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\ProgrammeContainer;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\ProgrammeItem;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Promotion;
@@ -546,7 +547,7 @@ class CatalogueSeeder
     }
 
     /**
-     * One featured item and a few credits.
+     * One featured item, a few credits, and the radio brand's podcast row.
      *
      * The styleguide's PromotionController takes [0] of the ACTIVE promotions
      * whose context is b006q2x0, and CreditsController aggregates
@@ -556,6 +557,22 @@ class CatalogueSeeder
     private function buildDemoExtras(): void
     {
         $programme = $this->refs['b006q2x0'];
+
+        // THE PODCAST ROW. `is_podcastable` on the brand and a `podcast` row
+        // are two different things: the flag turns the downloads page and the
+        // feed on, and the row holds what the page says about the feed. The
+        // demo set the flag and not the row, which is a state
+        // App\Admin\Catalogue\PodcastQuickAdd never produces - and the page
+        // then rendered "Updated:" with the untranslated msgid `updated_`
+        // after it, because the frequency was null. The values are the
+        // quick-add's own defaults.
+        $this->entityManager->persist(new Podcast(
+            $this->refs['b006qpgr'],
+            'occasionally',
+            -1,
+            false,
+            false
+        ));
 
         $promotion = new Promotion('p8000001', $this->refs['b0000sr1'], new DateTime('-1 month'), new DateTime('+1 year'), 100);
         $promotion->setContext($programme);

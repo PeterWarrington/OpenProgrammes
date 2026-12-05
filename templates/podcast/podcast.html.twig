@@ -107,21 +107,73 @@
                                 {{ ds_shared('synopsis', entity.synopses, 300) }}
                             </div>
                             {% if podcast.isUkOnly %}  <p>{{ tr('uk_only') }}</p> {% endif %}
-                            <div class="grid-wrapper micro">
-                                <div class="grid 1/2">
-                                    <div class=""> <strong>{{ tr('updated') }} </strong> <span class="nowrap">{{ tr('updated_'~podcast.FREQUENCY)}}</span> </div>
+                            {#- THE TWO FACTS, EACH SHOWN ONLY IF IT HAS AN
+                                ANSWER.
+
+                                `podcast` is NULLABLE
+                                (`PodcastsService::findByCoreEntity()` returns
+                                null), and `is_podcastable` is a separate flag
+                                on the programme - so a programme can be
+                                podcastable with no `podcast` row at all,
+                                which is exactly what `--demo` seeds. With
+                                `strict_variables: false`, `podcast.FREQUENCY`
+                                on a null then resolves to null, `'updated_'`
+                                concatenated with nothing is the msgid
+                                `updated_`, and a msgid with no translation
+                                renders AS ITSELF. The page said:
+
+                                    Updated: updated_
+
+                                It did the same for any frequency with no
+                                string of its own: the admin's choices were
+                                `occasional` and `fortnightly`, and the
+                                translated keys are `updated_occasionally`
+                                and `updated_oneoff`, so "Updated:
+                                updated_occasional" was what EVERY podcast
+                                made by the quick-add button showed. The
+                                choices and the default have been changed to
+                                the values that have strings (see
+                                App\Admin\Controller\ProgrammeController and
+                                App\Admin\Catalogue\PodcastQuickAdd); this
+                                is the other half, because an imported row or
+                                one written before that change can still hold
+                                anything.
+
+                                `episodes_available` had the same shape of
+                                fault without the raw key: the five `{% if %}`
+                                branches cover -1, 7, 14, 30 and 60, and any
+                                other number printed the label "Episodes
+                                available:" followed by nothing.
+
+                                So both are resolved into a variable first and
+                                neither label is rendered without its value.
+                                A fact nobody can state is better left unsaid
+                                than labelled and blank. -#}
+                            {% set frequency = podcast and podcast.frequency in ['daily', 'weekly', 'monthly', 'occasionally', 'oneoff']
+                                ? tr('updated_' ~ podcast.frequency) : '' %}
+                            {% set kept = '' %}
+                            {% if podcast %}
+                                {% if podcast.availability == -1 %}{% set kept = tr('iplayer_time_indefinitely') %}
+                                {% elseif podcast.availability == 7 %}{% set kept = tr('iplayer_time_weeks', 1) %}
+                                {% elseif podcast.availability == 14 %}{% set kept = tr('iplayer_time_weeks', 2) %}
+                                {% elseif podcast.availability == 30 %}{% set kept = tr('iplayer_time_months', 1) %}
+                                {% elseif podcast.availability == 60 %}{% set kept = tr('iplayer_time_months', 2) %}
+                                {% endif %}
+                            {% endif %}
+                            {% if frequency or kept %}
+                                <div class="grid-wrapper micro">
+                                    {% if frequency %}
+                                        <div class="grid 1/2">
+                                            <div><strong>{{ tr('updated') }} </strong><span class="nowrap">{{ frequency }}</span></div>
+                                        </div>
+                                    {% endif %}
+                                    {% if kept %}
+                                        <div class="grid 1/2">
+                                            <div><strong>{{ tr('episodes_available') }} </strong><span class="nowrap">{{ kept }}</span></div>
+                                        </div>
+                                    {% endif %}
                                 </div>
-                                <div class="grid 1/2">
-                                    <div> <strong>{{ tr('episodes_available') }} </strong><span class="nowrap">
-                                            {% if podcast.availability == -1 %} {{ tr('iplayer_time_indefinitely') }} {% endif %}
-                                            {% if podcast.availability == 7 %} {{ tr('iplayer_time_weeks', 1) }} {% endif %}
-                                            {% if podcast.availability == 14 %} {{ tr('iplayer_time_weeks', 2) }} {% endif %}
-                                            {% if podcast.availability == 30 %} {{ tr('iplayer_time_months', 1) }} {% endif %}
-                                            {% if podcast.availability == 60 %} {{ tr('iplayer_time_months', 2) }} {% endif %}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
+                            {% endif %}
                         </div>
                     </div>
                 </div>

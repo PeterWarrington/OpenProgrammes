@@ -93,13 +93,30 @@ class PodcastQuickAdd
      *
      * `podcast.frequency` is published in the feed so a client knows how
      * often to poll, and it is NOT NULL. Somebody uploading their first
-     * episode has no answer and should not be asked for one; "occasional" is
-     * the honest default and the programme's own form can change it.
+     * episode has no answer and should not be asked for one; "occasionally"
+     * is the honest default and the programme's own form can change it.
+     *
+     * THE SPELLING MATTERS. templates/podcast/podcast.html.twig renders
+     * `tr('updated_' ~ podcast.frequency)`, and a msgid with no translation
+     * renders as itself - so while this said `occasional`, every podcast made
+     * with the primary button showed "Updated: updated_occasional" on its own
+     * page. `updated_occasionally` is the key that exists.
      */
-    public const DEFAULT_FREQUENCY = 'occasional';
+    public const DEFAULT_FREQUENCY = 'occasionally';
 
-    /** How many recent episodes a new feed carries. */
-    public const DEFAULT_AVAILABILITY = 30;
+    /**
+     * How long a new feed says its episodes stay available.
+     *
+     * `-1` is the stored value for "indefinitely", and it is the only
+     * truthful default: nothing in this application removes an episode from a
+     * feed, so a number of days would be a promise to expire something that
+     * is never expired. It was `30`, which the public page renders as
+     * "Episodes available: 1 month" about episodes that stay forever.
+     *
+     * The column's only reader is one line of
+     * templates/podcast/podcast.html.twig; the RSS feed does not consult it.
+     */
+    public const DEFAULT_AVAILABILITY = -1;
 
     /** @var EntityManagerInterface */
     private $entityManager;
