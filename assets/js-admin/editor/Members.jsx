@@ -1,5 +1,6 @@
 // =============================================================================
-// WHAT IS INSIDE A GALLERY OR A COLLECTION - which is NOT what is under it.
+// WHAT IS INSIDE A GALLERY, A COLLECTION OR A SEASON - which is NOT what is
+// under it.
 // =============================================================================
 //
 // MEMBERSHIP IS NOT PARENTAGE, and this is the panel that distinction exists
@@ -42,6 +43,14 @@ export default function Members({
     const items = members || [];
     const takesPictures = programme.membersAre === 'picture';
     const noun = takesPictures ? 'picture' : 'programme';
+    // WHAT THIS GROUP IS CALLED, from the server rather than guessed. A
+    // collection and a season both take programmes by membership and both
+    // render templates/find_by_pid/group.html.twig, so the panel is one panel
+    // - but "the page shows an empty collection" is the wrong sentence on a
+    // season. `typeLabel` is the catalogue's own word for the row's type
+    // (CatalogueQueries::ENTITY_TYPES), lower-cased here because it is used
+    // mid-sentence.
+    const groupNoun = (programme.typeLabel || 'collection').toLowerCase();
 
     const add = () => {
         if (!chosen) {
@@ -113,8 +122,8 @@ export default function Members({
                 {'. '}
                 {takesPictures
                     ? 'A gallery holds pictures, and this is the list the gallery page shows. '
-                    : 'A collection is an editorial grouping, so anything in the catalogue can '
-                      + 'go in it - a whole brand as happily as one episode. '}
+                    : 'A ' + groupNoun + ' is an editorial grouping, so anything in the '
+                      + 'catalogue can go in it - a whole brand as happily as one episode. '}
                 This is membership rather than where a thing lives: taking something out of here
                 does not move or delete it.
             </p>
@@ -183,7 +192,7 @@ export default function Members({
             ) : (
                 <p className="wy-field__note">
                     {'There is nothing in here yet, so the page shows an empty '
-                        + (takesPictures ? 'gallery' : 'collection') + '.'}
+                        + (takesPictures ? 'gallery' : groupNoun) + '.'}
                 </p>
             )}
         </div>

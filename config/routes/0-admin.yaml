@@ -121,10 +121,10 @@ admin_programme_new:
 # a URL. The controller resolves the id to the pid; nothing else in Admin has
 # to know a pid exists.
 #
-# Where a kind of programme has no editing surface yet - a clip, a collection,
-# a season (App\Admin\Wysiwyg\SurfaceRegistry::hasProgrammeSurface) - or where
-# an imported row's pid is one the public routes cannot match, this lands on
-# the settings form instead. Falling back is the whole point: the link is
+# Where a kind of programme has no editing surface yet - a clip, or an
+# imported franchise (App\Admin\Wysiwyg\SurfaceRegistry::hasProgrammeSurface)
+# - or where an imported row's pid is one the public routes cannot match, this
+# lands on the settings form instead. Falling back is the whole point: the link is
 # always safe to follow and the author is never shown an editing toolbar with
 # nothing under it.
 admin_programme_edit:

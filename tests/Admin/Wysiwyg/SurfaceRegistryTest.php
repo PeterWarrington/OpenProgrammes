@@ -48,8 +48,12 @@ class SurfaceRegistryTest extends TestCase
         'episode' => 'find_by_pid/episode.html.twig',
         'clip' => 'find_by_pid/clip.html.twig',
         'gallery' => 'find_by_pid/gallery.html.twig',
-        'collection' => 'find_by_pid/example_entity.html.twig',
-        'season' => 'find_by_pid/example_entity.html.twig',
+        // ONE TEMPLATE FOR TWO TYPES, which this map is able to say and the
+        // registry is not. A collection and a season are the same page - a
+        // group, where it sits, and what is in it - so both are marked up
+        // once; see templates/find_by_pid/group.html.twig.
+        'collection' => 'find_by_pid/group.html.twig',
+        'season' => 'find_by_pid/group.html.twig',
     ];
 
     /**

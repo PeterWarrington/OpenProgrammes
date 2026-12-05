@@ -104,6 +104,11 @@ ALL_SURFACES=(
     /programmes/b006q2x0/clips
     /programmes/b006q2x0/galleries
     /programmes/p019kj0y                 # the gallery
+    /programmes/p03f6313                 # the collection - its own page, and
+                                         # the thing every "Featured in..."
+                                         # box on the site links to
+    /programmes/p02wzb51                 # the season, which is the same
+                                         # template as the collection
     /programmes/b006qpgr/episodes/downloads   # the podcastable radio brand
     /programmes/b006q2x0/articles
     /programmes/b006q2x0/profiles

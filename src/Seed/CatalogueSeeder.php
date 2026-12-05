@@ -20,6 +20,7 @@ use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Network;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\ProgrammeContainer;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\ProgrammeItem;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Promotion;
+use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Season;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Series;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Service;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Version;
@@ -67,8 +68,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * `app:seed:catalogue --demo` additionally seeds the smallest piece of
  * content that makes the component styleguide and the verification scripts
  * work: one TV programme with a series and three episodes, one radio
- * programme with an episode, two clips, a gallery, a collection, one
- * featured item, a few credits and a week of schedules around today.
+ * programme with an episode, two clips, a gallery, a collection, a season,
+ * one featured item, a few credits and a week of schedules around today.
  *
  * It exists because the styleguide under src/Controller/Styleguide/Ds2013
  * HARDCODES pids - it is a page of real components rendered from real rows,
@@ -127,6 +128,8 @@ use Doctrine\ORM\EntityManagerInterface;
  *   p017w3h4   an audio clip of it
  *   p019kj0y   a gallery, with member images
  *   p03f6313   a collection, with member episodes
+ *   p02wzb51   a season, with a series and an episode of the OTHER programme
+ *              in it - membership spans programmes, parentage does not
  *   p0000001   the TV service, by pid, sid `tv`
  *   p0000002   the radio service, by pid, sid `radio`
  *              Each service needs a 17:00-18:30 broadcast on the day before
@@ -460,10 +463,20 @@ class CatalogueSeeder
     }
 
     /**
-     * A gallery and a collection, both of the TV programme.
+     * A gallery, a collection and a season, all of the TV programme.
      *
      * Built after the versions phase because the collection's members are
      * episodes, which have to exist and be flushed first.
+     *
+     * THE SEASON IS HERE SO THAT ITS PAGE CAN BE CHECKED. A collection and a
+     * season share one template (templates/find_by_pid/group.html.twig) and
+     * one editing surface, and
+     * local/bin/wysiwyg-structural-identity.sh compares the editing render of
+     * each surface against its published render - which it cannot do for a
+     * kind of page no row in the catalogue produces. It is one row and two
+     * membership rows; see principle 7 about placeholder data staying
+     * minimal, which this is the documented exception to (the same reason the
+     * gallery and the collection are here).
      */
     private function buildDemoGroups(): void
     {
@@ -502,6 +515,31 @@ class CatalogueSeeder
 
         foreach (['p3000010', 'p3000011'] as $i => $pid) {
             $membership = new Membership($this->pid('pm', 'membership'), $collection, $this->refs[$pid]);
+            $membership->setPosition($i + 1);
+            $this->entityManager->persist($membership);
+        }
+
+        // A SEASON. Same shape as the collection - parent, master brand,
+        // picture, two members - because that shape is known to work and a
+        // second shape in the demo seed would be a second thing to prove.
+        //
+        // Its members are the SERIES of this programme and an episode of the
+        // OTHER one, because spanning programmes is what a season is for and
+        // membership is what makes that possible: neither member moves, and
+        // neither stops being where it was.
+        $season = new Season('p02wzb51', 'A season');
+        $season->setParent($programme);
+        $season->setMasterBrand($this->refs['masterbrand_' . self::TV_MID]);
+        $season->setShortSynopsis('An example season.');
+        $season->setLongSynopsis('An example season. A season gathers things from more than one '
+            . 'programme, which it can because what is in it is membership rather than parentage.');
+        $season->setImage($this->image('A season'));
+        $this->entityManager->persist($season);
+        $this->refs['p02wzb51'] = $season;
+        $this->counts['seasons'] = ($this->counts['seasons'] ?? 0) + 1;
+
+        foreach (['b0000sr1', 'p3000020'] as $i => $pid) {
+            $membership = new Membership($this->pid('pm', 'membership'), $season, $this->refs[$pid]);
             $membership->setPosition($i + 1);
             $this->entityManager->persist($membership);
         }

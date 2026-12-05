@@ -1,0 +1,175 @@
+{#
+    A COLLECTION'S OR A SEASON'S OWN PAGE.
+
+    What was here before was `find_by_pid/example_entity.html.twig` - the
+    upstream placeholder that renders "It Lives!" - and for a collection that
+    was user-visible from everywhere: the "Featured in..." box on every
+    episode page and every clip page is the collections that thing is a member
+    of, and every card in it pointed at the placeholder.
+
+    ONE TEMPLATE FOR BOTH, on purpose. A collection and a season are both
+    `Group`s whose content is their `membership` rows, and the page that
+    answers "what is in this, and where does it sit" is the same page. The
+    only difference a reader can see is the sentence above the list, which
+    arrives as `contentsLabel` from App\Controller\FindByPid\
+    CollectionController / SeasonController. Two templates would be two
+    renderers of one thing, which is the defect this fork's editor exists to
+    remove (principle 2 in AGENTS_README_PLAN.md).
+
+    Built out of pieces that already exist, so there is no second idea
+    anywhere of what any of this looks like:
+
+        ds_shared('entityContext', group)       where it sits, as links
+        ds_shared('imageEntity', ...)           its picture, as the series page
+        ds2013('programme', member, ...)        a member, as the podcast list
+
+    MEMBERSHIP IS NOT PARENTAGE. `members` is not `children` - it comes from
+    the `membership` table by way of App\Catalogue\GroupMembers - so an
+    episode can be in here without having moved out of its series, and taking
+    it out of here deletes nothing. That is the sentence
+    assets/js-admin/editor/regions.js puts on the empty region, because it is
+    the distinction the whole table exists for.
+
+    EDITING. `find_by_pid` is in App\Admin\Wysiwyg\SurfaceRegistry, so this
+    page is the editing surface for a collection and for a season. Three
+    things are marked: the name, the description-and-picture panel, and the
+    contents. All three are on elements that render UNCONDITIONALLY - a
+    collection with nothing in it is exactly the case where somewhere to put
+    the first thing is most needed, and a region inside `{% if %}` is a region
+    an author cannot find (section 7 of docs/admin-editing-design.md, and the
+    bug local/bin/wysiwyg-blank-page.sh exists to catch).
+
+    Every affordance - the bar, the add button, the panel - is injected
+    client-side by regions.js after mount, so the markup served here is
+    byte-identical to the published page. Nothing in this file may be inside
+    `{% if editing() %}`: local/bin/wysiwyg-structural-identity.sh strips the
+    `data-edit-*` attributes and the editing shell and requires what is left
+    to be the same bytes.
+#}
+{% extends 'base_ds2013.html.twig' %}
+
+{% block page_classes %}programmes-page text-base programmes-page--flush{% endblock %}
+{% block title %}{{ meta_context.titlePrefix() }}{% endblock %}
+
+{% block body %}
+    {#- The masthead. `entityContext` is where this sits - the programme it
+        was drawn from, as a link - which for a collection reached from an
+        episode's "Featured in..." box is the first thing a reader wants.
+
+        `include_self: false`, because the group's own name is the heading
+        immediately after it. Same decision, and the same wording, as the
+        series page. -#}
+    <div class="island br-box-secondary">
+        <h1>
+            <span class="context">{{ ds_shared('entityContext', group, {'include_self': false}) }} </span>
+            <span{{ edit_field('title', {label: 'Name'}) }}>{{ group.getTitle() }}</span>
+        </h1>
+    </div>
+
+    <div class="prog-layout programmes-page">
+        <div class="grid-wrapper grid-wrapper--center">
+            {#- One column, two thirds wide and centred - the same pair of
+                classes the podcast page's main column uses. There is no side
+                column because there is nothing a collection puts in one: its
+                featured items, credits and children are not what this page is
+                about. -#}
+            <div class="grid grid--bounded 2/3@bpw2 2/3@bpe">
+                {#- EDITING: the description and the picture, as ONE panel,
+                    because they are one part of the page - the same decision
+                    as on the brand page, and the same `facts` region.
+
+                    The region goes on the OUTER box and the field on the
+                    inner paragraph, so neither has to share an element with
+                    the other, and both render unconditionally: a collection
+                    just created has no description and no picture, and that
+                    is precisely when it needs to be given them.
+
+                    The inline field is safe here, where it is not on a brand
+                    page with a map: this is `getLongestSynopsis()`, one
+                    string, and not `ds_shared('synopsis', ...)`, which over
+                    its length limit renders the short synopsis AND the long
+                    one behind a "Show more" toggle - two texts and some
+                    furniture, which `contenteditable` would save as the
+                    description. The panel reads and writes the stored value
+                    whole, so both routes agree. -#}
+                <div class="component component--box component--box--primary" id="synopsis"{{ edit_region('facts', {
+                    label: 'Description and picture',
+                    accepts: 'facts',
+                }) }}>
+                    <div class="component__body br-box-page">
+                        <div class="grid-wrapper">
+                            <div class="grid 1/3@bpb1 1/4@bpw">
+                                {{ ds_shared('imageEntity', group.getImage(), 320, {0: 1/3, 1008: '240px'}, {
+                                    'is_lazy_loaded': false,
+                                }) }}
+                            </div>
+                            <div class="grid 2/3@bpb1 3/4@bpw">
+                                <p{{ edit_field('longSynopsis', {kind: 'multiline', label: 'Description'}) }}>{{ group.getLongestSynopsis() }}</p>
+                                {% if group.getParent() %}
+                                    <p class="micro">
+                                        <a class="link-complex" href="{{ path('find_by_pid', {pid: group.getParent().getPid()}) }}">
+                                            {{ gelicon('core', 'to-top', 'gelicon--delta gelicon--leading') }}
+                                            <span class="link-complex__target">{{ tr('back_up_to') }} {{ group.getParent().getTitle() }}</span>
+                                        </a>
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {#- EDITING: what is in here.
+
+                    Marked on the component, which renders whether or not
+                    there is anything in it - a collection with nothing in it
+                    shows one sentence and no list, and that is the case where
+                    somewhere to add the first thing matters most. `count` is
+                    what the page is showing, so the injected bar can tell the
+                    empty case from the full one.
+
+                    `accepts: 'member'` is the picker job the catalogue API
+                    already scopes to episodes, clips, series and brands, and
+                    the panel behind it is the same one a gallery's pictures
+                    use (assets/js-admin/editor/Members.jsx). The server
+                    decides which of the two a group takes (`membersAre`), so
+                    marking this up claims nothing the API will not honour. -#}
+                <div class="component component--box component--box--primary" id="contents"{{ edit_region('members', {
+                    label: contentsLabel,
+                    accepts: 'member',
+                    count: members|length,
+                }) }}>
+                    <div class="component__header br-box-page">
+                        <h2>{{ tr('programmes', members|length) }}</h2>
+                    </div>
+                    <div class="component__body br-box-page">
+                        {%- if members -%}
+                            <ul class="list-unstyled">
+                                {%- for member in members -%}
+                                    <li>{{ ds2013('programme', member, {
+                                        'highlight_box_classes': 'highlight-box--list',
+                                        'title_options': {
+                                            'title_tag': 'h3',
+                                            'link_location_track': 'group_contents_' ~ loop.index,
+                                        },
+                                        'image_options': {
+                                            'classes': '1/4@bpb1 1/4@bpb2 1/3@bpw',
+                                            'default_width': 240,
+                                        },
+                                        'branding_context': 'page',
+                                    }) }}</li>
+                                {%- endfor -%}
+                            </ul>
+                        {%- else -%}
+                            {#- A sentence and not a blank panel. `items_count`
+                                at zero is "There are no items", which is
+                                already translated in every locale this fork
+                                ships - a new msgid would be an English string
+                                in thirty files. -#}
+                            <p class="note">{{ tr('items_count', 0) }}</p>
+                        {%- endif -%}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -135,10 +135,17 @@ class SurfaceRegistry
      *   series      find_by_pid/series.html.twig     marked up
      *   episode     find_by_pid/episode.html.twig    marked up
      *   gallery     find_by_pid/gallery.html.twig    marked up
+     *   collection  find_by_pid/group.html.twig      marked up
+     *   season      find_by_pid/group.html.twig      marked up
      *   clip        find_by_pid/clip.html.twig       NOT marked up
-     *   collection  find_by_pid/example_entity.html.twig  NOT marked up
-     *   season      find_by_pid/example_entity.html.twig  NOT marked up
      *   franchise   find_by_pid/example_entity.html.twig  NOT marked up
+     *
+     * A collection and a season share ONE template, because they are the
+     * same page: a group, where it sits, and what is in it. See the note at
+     * the top of templates/find_by_pid/group.html.twig. `franchise` is the
+     * last thing on the placeholder, and nothing routes a franchise at all -
+     * App\EventSubscriber\FindByPidRouterSubscriber 404s one - so it is not
+     * work waiting to be done, it is a type with no page.
      *
      * This list is what lets /admin/programmes/{id} send somebody to the
      * editor for the kinds that have one and to the settings form for the
@@ -153,9 +160,9 @@ class SurfaceRegistry
         'series' => true,
         'episode' => true,
         'gallery' => true,
+        'collection' => true,
+        'season' => true,
         'clip' => false,
-        'collection' => false,
-        'season' => false,
         'franchise' => false,
     ];
 

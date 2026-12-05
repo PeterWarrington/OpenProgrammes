@@ -20,6 +20,7 @@ use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Podcast;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Programme;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\ProgrammeContainer;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\ProgrammeItem;
+use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Season;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Series;
 use BBC\ProgrammesPagesService\Domain\Enumeration\MediaTypeEnum;
 use BBC\ProgrammesPagesService\Domain\ValueObject\PartialDate;
@@ -67,11 +68,18 @@ class ProgrammeController extends AdminController
     /**
      * The entity class for each discriminator value Admin can create.
      *
-     * Season and Franchise are in the vendor's discriminator map but are
-     * deliberately absent: nothing in this application's routes, templates or
-     * read services renders either, so creating one would make a row that
-     * cannot be looked at. They are still listed by CatalogueQueries so an
-     * imported one can be seen and edited.
+     * SEASON WAS ADDED when a season got a page. The rule here has always
+     * been "Admin does not create a row nobody can look at", and the reason
+     * `season` was absent was that it rendered the upstream "It Lives!"
+     * placeholder. It renders templates/find_by_pid/group.html.twig now - the
+     * same page as a collection, which is what both of them are - so the
+     * reason is gone.
+     *
+     * FRANCHISE IS STILL ABSENT, and that one is not waiting for work:
+     * App\EventSubscriber\FindByPidRouterSubscriber 404s a franchise pid on
+     * purpose ("which v3 does not support"), so a franchise is a row with no
+     * page at all. It is still listed by CatalogueQueries so an imported one
+     * can be seen and edited.
      */
     private const CLASSES = [
         'brand' => Brand::class,
@@ -80,6 +88,7 @@ class ProgrammeController extends AdminController
         'clip' => Clip::class,
         'gallery' => Gallery::class,
         'collection' => Collection::class,
+        'season' => Season::class,
     ];
 
     /**
@@ -95,6 +104,14 @@ class ProgrammeController extends AdminController
      *                      is a Group, not a Programme, so it has no
      *                      position; and no expected child count, which is on
      *                      ProgrammeContainer.
+     *   Season             GroupProgrammeContainer, the same as Collection -
+     *                      but NOT in PODCASTABLE. A podcastable thing is one
+     *                      whose page is a feed of downloadable episodes
+     *                      (App\Controller\Podcast\PodcastController takes a
+     *                      brand, a series or a collection); nothing in this
+     *                      application builds a feed from a season, so
+     *                      offering the podcast fields would be offering a
+     *                      setting with no effect.
      *   Gallery            Group              -> none of the above.
      */
     private const PROGRAMMES = ['brand', 'series', 'episode', 'clip'];
@@ -110,6 +127,9 @@ class ProgrammeController extends AdminController
         'clip' => ['brand', 'series', 'episode'],
         'gallery' => ['brand', 'series', 'episode'],
         'collection' => ['brand', 'series', 'collection'],
+        // A season may also sit at the top level, which is what leaving the
+        // field blank does. Seasons that span programmes usually do.
+        'season' => ['brand', 'series', 'season'],
     ];
 
     /**

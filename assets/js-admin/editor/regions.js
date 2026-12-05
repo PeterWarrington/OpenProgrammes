@@ -79,13 +79,19 @@ const OFFERS = {
         emptyHint: 'A credit is a person, what they were credited as, and where they come in '
             + 'the list.',
     },
+    // A COLLECTION OR A SEASON, which is why the words are not "collection".
+    // Both are groups whose content is their membership rows and both render
+    // templates/find_by_pid/group.html.twig, so this one sentence is read by
+    // an author standing on either page. `data-edit-label` on the region
+    // itself is what names the particular one ("In this collection", "In this
+    // season") - see the controllers.
     member: {
         add: 'Put something in here',
-        empty: 'There is nothing in this collection yet.',
+        empty: 'There is nothing in here yet.',
         // Said because it is the distinction the whole membership table
         // exists for, and getting it wrong produces a page that renders and
         // is empty.
-        emptyHint: 'What is in a collection is membership, not where a thing lives — taking '
+        emptyHint: 'What is in here is membership, not where a thing lives — taking '
             + 'something out does not move or delete it.',
     },
     picture: {
