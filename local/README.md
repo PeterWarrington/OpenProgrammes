@@ -1728,11 +1728,12 @@ for it while working on a page, it belongs in the page editor":
     endpoints for all three exist and are proven; the panels are not built.
   * **re-parenting** an existing programme. `for=parent` is cycle-safe and
     proven; nothing in the editing surface calls it yet.
-  * everything a **series page** would want, because
-    `templates/find_by_pid/example_entity.html.twig` is still the upstream
+  * everything a **series page** would want, because at the time
+    `templates/find_by_pid/example_entity.html.twig` was still the upstream
     placeholder that renders "It Lives!". In-context episode creation for a
-    series is reached from its **episode guide** and from the bar on any
-    programme page, not from the series page itself.
+    series was reached from its **episode guide** and from the bar on any
+    programme page, not from the series page itself. (The series page was
+    built by the next wave; the collection and season pages later still.)
 
 **Four of these five were built by the next wave** - the searchable selects on
 every form screen, the credits panel, the two membership panels,
@@ -1951,11 +1952,13 @@ guide. Both series pages are in the structural-identity list and pass.
 ### The surface list now lives in the check
 
 `local/bin/wysiwyg-structural-identity.sh` run with **no arguments** checks
-all nineteen surfaces. The list used to live only in this file, which meant
-"17/17" depended on somebody pasting the right seventeen paths - and a surface
-added without being pasted in was a surface nobody checked. Adding a surface
-is: mark the regions in the template, add the route to `SurfaceRegistry`, add
-the path to the array at the top of the script.
+every surface the fork claims - nineteen when this was written, twenty since
+the collection and the season got pages, and the script prints the count
+rather than this file asserting it. The list used to live only in this file,
+which meant "17/17" depended on somebody pasting the right seventeen paths -
+and a surface added without being pasted in was a surface nobody checked.
+Adding a surface is: mark the regions in the template, add the route to
+`SurfaceRegistry`, add the path to the array at the top of the script.
 
 ### The three panels that were missing
 
@@ -2171,13 +2174,11 @@ input, and `admin-editor.js` is loaded only by the editing shell.
     server's answers, the markup it served, and the no-DOM logic in node. That
     the picker panel opens, that a drag shows its drop indicator in the right
     place, that the credits panel looks right - all of it needs a browser.
-  * **Collection and season pages are still the "It Lives!" placeholder.**
-    `CollectionController` and `SeasonController` both render
-    `example_entity.html.twig`, exactly as `SeriesController` did. A
-    collection is linked from every episode's "Featured in" box, so this is
-    user-visible in the same way the series page was. The membership panel for
-    a collection is therefore reachable only from the collection's **form
-    screen** (`/admin/programmes/{id}/members`), not from a page of its own.
+  * ~~**Collection and season pages are still the "It Lives!"
+    placeholder.**~~ Built: see "A collection's page, and a season's" below.
+    Both render `templates/find_by_pid/group.html.twig`, both are editing
+    surfaces, and a collection's membership is editable on its own page
+    rather than only from `/admin/programmes/{id}/members`.
   * **A featured item's dates, `promoted_for` and its medium and long
     synopses** are still form-screen only, deliberately: a start date eleven
     months out is not something you reach for while looking at a page.
@@ -2292,15 +2293,24 @@ turns it into one of the `App\Controller\FindByPid\*` controllers), so being
 in `SURFACES` says "a programme page is editable" without saying which
 *shapes* of programme page have had their regions marked up. Today:
 
-    brand  series  episode  gallery    a marked-up template
-    clip  collection  season  franchise    not yet
+    brand  series  episode  gallery  collection  season    a marked-up template
+    clip  franchise    not yet
+
+A collection and a season share **one** marked-up template, because they are
+one page; the map in the test says so, which the registry itself cannot.
+`franchise` is not work waiting to be done - `FindByPidRouterSubscriber` 404s
+a franchise pid on purpose - so the only kind left is the clip.
 
 `tests/Admin/Wysiwyg/SurfaceRegistryTest.php` **proves the claim** rather than
 trusting it: it holds its own type -> template map and reads whether that
 template contains `edit_field(` or `edit_region(`, so the registry cannot
 claim a surface that has not been marked up, and cannot forget one that has.
-It fails on both halves - verified by flipping `collection` to `true`, which
-is the exact mistake it exists to catch.
+It fails on both halves - verified when `collection` and `season` were both
+false, by flipping `collection` to `true` before the template existed, which
+is the exact mistake it exists to catch. It caught the same thing again in the
+wave that built the page: the flag was flipped in one edit and the template
+map in the test still named `example_entity.html.twig`, and the test failed
+until both agreed.
 
 ### The form screen moved behind "All settings"
 
@@ -2450,7 +2460,441 @@ element would add an element the published page does not have, which
 
 So making the strip itself clickable has to be done **client-side**, from the
 editor, which is the same constraint as the floating admin button on public
-pages. It was not done here.
+pages.
+
+### Which is what `markNavStrip()` does
+
+`assets/js-admin/editor/regions.js` exports it and `Surface.jsx` calls it on
+**every** surface, not only a programme page: the strip is chrome, an article
+under a programme shows it too, and the "Navigation" button in the bar has
+always been available there. It appends one `<li class="br-nav__item">` to
+`ul.br-nav--programme` holding a button that opens the same `Nav.jsx` panel.
+
+An `<li>` and not something floating, because the strip **is** a list and a
+list item is the thing that lays out correctly in it at every width; the
+alternative is positioning an element over a cached one whose height this code
+does not know. Only `br-nav--programme`, not the bare `br-nav` above it - that
+one is the site's own strip, and the programme's is what the panel edits by
+default. It is idempotent, because `attach()` runs again after a create and two
+buttons in the strip would read as a rendering fault.
+
+It cannot use the editor's ordinary outline-on-transparent button: the strip is
+**branded** markup, coloured from the programme's own palette rather than from
+the theme, so accent-coloured text on a strip the branding may have painted the
+accent colour is invisible. `.wy-nav-item .wy-button` takes the accent as a
+**background** with `--theme-accent-fg` ink and a keyline - a keyline rather
+than elevation, because this design language has no shadows.
+
+**Checked**: the string is in the built bundle, the served editing markup for
+`/admin/edit/programmes/b006q2x0` contains neither `wy-nav-item` nor the
+button's label, and all 20 surfaces still pass structural identity. Nobody has
+clicked it.
+
+### The floating admin button on a public page was NOT done
+
+Deliberately left for a decision rather than landed. The constraint is
+understood and is the same one: the admin cookie is scoped to `/admin` and
+public pages are cacheable, so a server-rendered button would be cached and
+served to everyone, and the button has to be injected client-side after a
+`fetch` to an `/admin/…` URL that answers the minimum and leaks nothing to an
+anonymous caller.
+
+What stopped it is the other end of that: the script has to be in
+`base_ds2013.html.twig` and `base_ds_amen.html.twig`, which means **every
+page this site serves gains a request to `/admin/…`, for every visitor,
+signed in or not**. That is a traffic and privacy decision about the public
+site, not an editor decision, and it should be taken deliberately. The
+alternatives - only loading it behind a cookie the public pages cannot see,
+or accepting the request - are both choices somebody should make rather than
+inherit.
+
+A collection's page, and a season's
+-----------------------------------
+
+The last two upstream placeholder pages. Both rendered
+`templates/find_by_pid/example_entity.html.twig`, whose heading is literally
+"It Lives!", and for a collection that was **user-visible from everywhere**:
+the "Featured in..." box on every episode page and every clip page is
+`GroupsService::findByCoreEntityMembership($x, 'Collection')`, and every card
+in it pointed at the placeholder. It was the box advertising a dead end.
+
+### One template, because it is one page
+
+`templates/find_by_pid/group.html.twig` serves both. A collection and a season
+are both `Group`s whose content is their `membership` rows, and the page that
+answers "what is in this, and where does it sit" is the same page; the only
+difference a reader can see is the sentence above the list, which arrives as
+`contentsLabel` from the controller ("In this collection" / "In this season").
+Two templates would be two renderers of one thing, which is the defect the
+editor exists to remove.
+
+Built out of pieces that already existed, so there is no second idea anywhere
+of what any of it looks like: `ds_shared('entityContext', group)` for where it
+sits, `ds_shared('imageEntity', ...)` for the picture exactly as the series
+page does it, and `ds2013('programme', member, ...)` for each member with the
+default `tleo::ancestry:item` title format - which is what says which
+programme a member came from, and matters because a season's members come from
+several.
+
+### Membership is not parentage, and the pinned package only knows it one way
+
+`bbc/programmes-pages-service` can answer this question in one direction and
+not the other. `GroupsService::findByCoreEntityMembership()` takes a programme
+and returns the collections it is in - that is the "Featured in" box - and
+`ImagesService::findByGroup()` takes a gallery and returns its pictures.
+**Nothing takes a group and returns the programmes in it**, because upstream
+never built the page that would need it.
+
+The package is pinned, so `App\Catalogue\GroupMembers` is one SQL statement in
+application code - the same choice `App\Catalogue\ServiceProgrammes` already
+makes for "what is on a channel". It answers in **pids**, and the controller
+hands them to `CoreEntitiesService::findByPids($pids, 'Programme')`, which is
+a real service method that hydrates real domain entities with their images,
+master brands, networks and resolved ancestry, and which preserves the order
+of the pids it was given. So the page gets proper `Programme` objects for the
+ordinary presenters, and no half-built object is ever passed to a template.
+
+`'Programme'` rather than `'CoreEntity'` is a filter with a reason: a
+membership row can in principle point at another group, and a gallery is not
+something `ds2013('programme', ...)` can render. The picker that adds members
+is already scoped to episode, clip, series and brand server-side, so this only
+matters for data that arrived some other way - and leaving such a row out of
+the list is a better page than a 500.
+
+The ordering is `position IS NULL, position ASC, id ASC`, character for
+character what `CatalogueQueries::membersFor()` uses. The editing panel and the
+public page read the same table and must agree about which member is third, or
+dragging one moves a different card than the one that was dragged.
+
+### What is editable, and where the trap is
+
+Three regions, all on elements that render **unconditionally**:
+
+    edit_field('title')                       the name, in the masthead
+    edit_region('facts', accepts: 'facts')    description and picture, as one
+                                              panel - the same region and the
+                                              same reasoning as the brand page
+    edit_region('members', accepts: 'member') what is in it
+
+The unconditional part is the whole of the lesson. A region marked on the list
+*inside* `{% if members %}` would not exist for a group with nothing in it,
+which is the state every group is created in and the one where somewhere to
+add the first thing matters most. `local/bin/wysiwyg-blank-page.sh` now checks
+exactly this: it creates a blank collection and a blank season through the
+real admin form - title only, no parent, no master brand, no description, no
+picture, nothing in it - follows `/admin/programmes/{id}` to wherever it
+leads, and requires `data-edit-field="title"`,
+`data-edit-region="facts"`, `data-edit-region="members"` and a members count
+of 0 to be on the page it lands on.
+
+The inline description field is safe here where it is not on a brand page with
+a map: this is `getLongestSynopsis()`, one string, not
+`ds_shared('synopsis', ...)`, which over its length limit renders the short
+synopsis *and* the long one behind a "Show more" toggle. The `facts` panel
+reads and writes the stored value whole, so both routes agree about what the
+description is.
+
+### Admin can create a season now
+
+`season` was deliberately absent from `ProgrammeController::CLASSES` on the
+rule "Admin does not create a row nobody can look at" - and the reason it
+could not be looked at was the placeholder. It can be looked at now, so it is
+creatable, with `GroupProgrammeContainer`'s capability set (the same as a
+collection) **minus the podcast fields**: a podcastable thing is one whose
+page is a feed of downloadable episodes, nothing in this application builds a
+feed from a season, and offering a setting with no effect is worse than not
+offering it. `franchise` is still absent and is not work waiting to be done -
+`FindByPidRouterSubscriber` 404s a franchise pid on purpose.
+
+`app:seed:catalogue --demo` gained a season, `p02wzb51`, for one reason:
+`wysiwyg-structural-identity.sh` compares the editing render of each surface
+against its published render, and it cannot do that for a kind of page no row
+produces. It is one row and two membership rows, and its members are the
+series of one programme and an episode of the *other* one, because spanning
+programmes is what a season is for.
+
+### What was checked
+
+Observed, on the running application:
+
+  * `/programmes/p03f6313` and `/programmes/p02wzb51` both 200 and neither
+    contains "It Lives".
+  * `wysiwyg-structural-identity.sh` passes on both, control included: 22
+    editing attributes and 2 shell marks removed, and the remainder identical
+    to the published page.
+  * `wysiwyg-blank-page.sh` passes on a blank collection and a blank season.
+  * The description round-trips through `/admin/api/edit/field` on a season
+    and appears on the public page; putting the old value back restores it.
+  * A clip added to the collection through `/admin/api/catalogue/member`
+    appears on the public page immediately, and taking it out removes it -
+    which is also the proof that `GroupMembers` querying live is not fighting
+    the `cache.programmes` pool.
+  * `admin:rebuild-denormalised --check` clean before and after.
+
+**Nobody has looked at either page in a browser.**
+
+The podcast page's description, and two facts it could not state
+----------------------------------------------------------------
+
+### The description was editable in place, and should never have been
+
+`templates/podcast/podcast.html.twig` carried
+`edit_field('longSynopsis')` on the element whose content is
+`ds_shared('synopsis', entity.synopses, 300)`. Over 300 characters
+`App\DsShared\Utilities\Synopsis\SynopsisPresenter` stops rendering one
+string: `needsShorterSynopsis()` turns true and it renders the **short**
+synopsis and the long one **together**, behind a "Show more"/"Show less"
+toggle, with a checkbox and two labels. So `contenteditable` over that element
+would have saved the furniture - the words "Show more" included - as the
+show's description.
+
+**Observed**, with a 560-character description written through the API: the
+element contained the short synopsis, a `synopsis-toggle__button` reading
+"Show more", the long synopsis, and a second one reading "Show less".
+
+It is `edit_region('facts')` now - the same region, the same panel
+(`assets/js-admin/editor/Facts.jsx`) and the same reasoning as the brand page,
+which reads the stored value from `/admin/api/catalogue/programme/{id}` and
+writes it back whole through `/admin/api/edit/field`. The panel also carries
+the picture, which on a podcast is not decoration: it is the artwork a podcast
+client shows and the image every episode on the page inherits.
+
+The region is inside `{% if entity.isPodcastable %}` with the title field, and
+that is **not** the invisible-empty-region trap. This page is a programme's
+root page only when it is podcastable - that is the condition `TlecController`
+redirects on - and a programme that is not podcastable keeps its brand page,
+which carries its own `facts` region. The trap is a region that vanishes when
+a *list* is empty; this condition is a property of the programme and is true
+for every programme whose description is edited here.
+
+### "Updated: updated_"
+
+Found while in the file. `PodcastsService::findByCoreEntity()` returns
+**null** when there is no `podcast` row, and `is_podcastable` is a separate
+flag on the programme - so a podcastable brand with no row is a legal state,
+and it is the state `--demo` seeded. With `strict_variables: false`,
+`podcast.FREQUENCY` on a null resolves to null, `'updated_' ~ null` is the
+msgid `updated_`, and **a msgid with no translation renders as itself**. The
+page said, to a reader:
+
+    Updated: updated_
+
+It did the same for any frequency with no string of its own, and that was not
+a corner case. The admin offered `occasional` and `fortnightly`; the keys that
+exist are `updated_occasionally` and `updated_oneoff`. `occasional` was
+`PodcastQuickAdd::DEFAULT_FREQUENCY`, so **every podcast created with the
+primary "Add a podcast episode" button showed "Updated: updated_occasional" on
+its own page.**
+
+Three changes, because the fault had three halves:
+
+  * the form's choices are the values that have strings - daily, weekly,
+    monthly, occasionally, one-off - and `DEFAULT_FREQUENCY` is
+    `occasionally`. "Fortnightly" is **gone rather than translated**:
+    inventing a string for thirty locales is not something this change can
+    verify.
+  * `updated_oneoff` shipped from upstream with an empty English msgstr and
+    the comment "NO ENGLISH TRANSLATION AVAILABLE YET". It says `one-off`
+    now, lower case like its five siblings, because the template puts them
+    after "Updated:".
+  * the template resolves both facts into a variable first and renders
+    **neither label without its value**. A fact nobody can state is better
+    left unsaid than labelled and blank.
+
+### "Episodes available:" followed by nothing
+
+The same shape of fault without the raw key. `podcast.availability` has
+exactly **one** reader in this application - one line of the podcast template,
+which turns it into a period - and the RSS feed does not consult it at all.
+The field was `Field::number('podcast_availability', 'Episodes kept')`,
+`range(0, 9999)`, helped "how many recent episodes the feed carries". That was
+wrong three times over: it is not a count, nothing enforces it, and 9994 of
+the values it accepted rendered the label with nothing after it. `-1`, the
+value for "indefinitely", was below the minimum and could not be chosen at
+all.
+
+It is a select over the five periods the page can state, and
+`DEFAULT_AVAILABILITY` is `-1`: nothing here ever removes an episode from a
+feed, so a number of days would be a promise to expire something that is never
+expired. `--demo` seeds the row, so the demo podcast page now reads "Updated:
+occasionally" and "Episodes available: indefinitely".
+
+
+A profile's key facts
+---------------------
+
+The short table at the top of a profile - "Born | 1948 | /somewhere" - and
+until now the only way to change it was a **textarea** on the form screen
+where each line was `label | value | address` and the separator was a pipe.
+That is a data format, not an editor, and it is on a screen the author has to
+leave the page to reach.
+
+`assets/js-admin/editor/KeyFacts.jsx` is the panel.
+
+### Built on the shared ordered list, not a fourth implementation
+
+`Ordered.jsx` is drag **and** arrows over one callback that takes a whole new
+order, and three panels already use it. The arrows are the point: HTML5
+drag-and-drop does not work on a touch screen and is unreachable by keyboard,
+so a list that could only be dragged would be a list some people cannot
+reorder. A fourth copy would have been a fourth place for that regression to
+come back.
+
+### Reached from the bar, and why not from a region
+
+`templates/profiles/individual.html.twig` renders the table inside
+`{% if profile.getKeyFacts() %}`, so a profile with none has **nothing on the
+page** to mark, to hover or to click - and that is the profile that most needs
+the panel. Marking the surrounding column instead would put a "Key facts" bar
+above the person's name, which is not where they are. So it is a bar button,
+the same decision as the credits, contents and "where it belongs" panels, and
+for the same stated reason.
+
+### They are saved with the page
+
+Every other panel writes immediately, because each is a row in a table of its
+own with an endpoint of its own. Key facts are not: they belong to the
+**document**, `admin_key_fact` is replaced wholesale by
+`DocumentStore::replaceKeyFacts()`, and the document save endpoint already
+accepted them (`keyFacts` in the body). So they travel with the blocks, in the
+same transaction, under the same Save button, and the panel says so rather
+than letting somebody close it believing it is done. Their order is
+`position`, renumbered from the array on save, so there is nothing to
+reconcile.
+
+The row id is deliberately **not** sent to the client - the rows are deleted
+and reinserted on every save, so an id the client held would be stale the
+moment it was used - and `Ordered` needs a stable identity per row while the
+panel is open. `Surface.jsx` stamps a local key on each fact on the way in and
+on the way back out of a save. It never leaves the browser.
+
+### And a stored script injection, closed
+
+A key fact's answer is rendered as a link when it has an address:
+
+    <a href="{{ fact.getUrl() }}">{{ fact.getAnswer() }}</a>
+
+Twig escapes the attribute, which stops the quoting being broken out of and
+does **nothing** about the scheme: `javascript:` survives escaping intact and
+runs on click. The address arrived from a textarea on the form screen and from
+a JSON endpoint and **neither checked it**, so this was a stored
+script-injection on a public page, reachable by anybody who could edit a
+profile.
+
+`DocumentStore::assertKeyFactUrl()` refuses anything that is not empty, a path
+beginning `/`, or `http`/`https`. `//example.org` is refused too: it is
+protocol-relative, which is a third-party address written to look like a path.
+It is validated in the **store**, because that is the one method both
+`DocumentController` and `EditorApiController` write through. The form path
+validates before the insert and puts the message on the field, so a refused
+address does not leave a document behind nobody was told about; the API path
+answers 422 and the transaction rolls back.
+
+### What was checked
+
+Observed, through `local/bin/admin-api.sh` against the running application:
+
+  * `/admin/api/pages/5` reports `keyFacts: []` for the seeded profile with
+    none - `--demo` seeds three, one and none across the three individual
+    profiles, so the empty case is covered by the seed.
+  * saving three facts onto it stores all three and the public page renders
+    the table, with the one that has an address as a link.
+  * `javascript:alert(1)` and `//evil.example` are both refused with the
+    sentence quoted above, and a re-read afterwards shows the stored facts
+    **untouched** - the transaction rolled back.
+  * putting it back to none leaves the document's two blocks intact.
+
+**Nobody has opened the panel in a browser.**
+
+
+The broadcaster's product names, in what a visitor reads
+-------------------------------------------------------
+
+"On iPlayer" was still on the screen. 122 `msgstr` values across **nine**
+locales named the removed broadcaster or its player - not only the obvious
+`available_on_iplayer_short`, but the availability sentences, the "see all
+available" links, the homepage title and the radio help link.
+
+The **key names** were left alone. They are internal and invisible; renaming
+them is the riskier half of the job and is not what changes what a reader
+sees.
+
+### English, properly
+
+Mostly by **not inventing anything**. This fork already had brand-free English
+siblings for most of these keys, so each brand-naming key was made to match
+one:
+
+    programme_availability_none        <- the same as ..._none_radio already said
+    programme_availability_past        <- the same as ..._past_radio already said
+    all_episodes_iplayer               <- "All available episodes" (all_available_episodes)
+    all_episodes_iplayer_title         <- "All %1 episodes available"
+    see_all_available_from             <- the same as ..._from_radio already said
+    available_on_iplayer_short         <- "On demand" (on_demand)
+
+The rest are plain: "Available on demand", "About radio", "Back to radio",
+"Radio help", "Search radio", "Programmes homepage", "%1 in all programmes",
+"More results for %1 from across the site", and the three plural forms of
+`episode_on_iplayer`.
+
+### The other eight: neutralised, not translated
+
+Each brand-naming value is now **empty**, with a comment on it saying so. That
+is not a loss of function: `RMP\Translate::translate()` falls back explicitly
+to `fallback_locale`, which `config/services.yaml` sets to `en_GB`, so an
+empty value renders the English above - and 24 of the 30 locales already rely
+on that for most of the file. A locale still naming a brand this fork has
+removed everywhere else is worse than the English sentence.
+
+Nothing was guessed. Removing just the brand token from, say, "Pob pennod sydd
+ar gael **ar BBC iPlayer**" leaves a dangling Welsh preposition, and deciding
+what to do about that is exactly the judgement this change cannot make.
+
+### The one exception, which is a real translation
+
+`available_on_iplayer_short` is the short availability badge and the most
+visible of the lot, and every one of these locales already holds a translated
+`on_demand` - the very same phrase. So it takes that locale's own value, where
+it is short enough for a badge (the English is 9 characters; the limit used was
+16):
+
+| locale | `available_on_iplayer_short` is now | from |
+|--------|------------------------------------|------|
+| `cy`   | Ar gais                            | its own `on_demand` |
+| `fr`   | Sur demande                        | its own `on_demand` |
+| `ga`   | Ar Éileamh                         | its own `on_demand` |
+| `ha`   | Idan ana bukata                    | its own `on_demand` |
+| `ar`   | On demand                          | its own `on_demand` (untranslated upstream) |
+| `ky`   | *(empty, falls back)*              | its own is a 22-character sentence |
+| `sw`   | *(empty, falls back)*              | its own is a 21-character sentence |
+| `gd`   | *(empty, falls back)*              | has no `on_demand` value |
+
+### What was checked
+
+  * No `msgstr` in any of the 30 `.po` files, nor any continuation line of
+    one, contains "bbc" or "iplayer" in any case. (Three values were
+    multi-line and would have been missed by a line grep; they were found and
+    handled.)
+  * Every file has the same number of `msgid` and `msgstr` lines as before,
+    per file - the rewrite did not lose or merge an entry.
+  * The stale `#. English: "..."` comments that quoted the old English were
+    updated in **all 30 files and the `.pot`**, because that comment is the
+    documentation of the English string.
+  * Ten public pages render with no "iplayer" as readable text.
+
+### What is left, and why
+
+Brand text no reader sees, listed so nobody thinks it was missed:
+
+  * `data-linktrack` values - `map_iplayer_all`, `map_iplayer_epblock` - which
+    are analytics labels in attributes, going to a null metric backend;
+  * one CSS class, `iplayer-text`, in `programme_body.html.twig`;
+  * one **gel icon name**, `audio-visual/iplayer`. A missing gel icon name is
+    a hard 500, not a blank space, so renaming it means renaming the asset in
+    the same breath;
+  * `LiveBroadcastHelper::LIVE_SERVICE_URLS`, the hardcoded map of 50-odd BBC
+    channels to iPlayer URLs, which is its own backlog item.
+
 
 Brand identity
 --------------
@@ -2841,9 +3285,17 @@ Three channels (the default seed's), plus:
 | `p017w3h4` | **An audio clip**                                             |
 | `p019kj0y` | **A gallery**, with three member pictures                     |
 | `p03f6313` | **A collection**, with the two episodes in it                 |
+| `p02wzb51` | **A season**, with the series and an episode of the OTHER programme in it - membership spans programmes, parentage does not |
 | `p8000001` | **A featured item**, with the TV brand as its context         |
 
-Twelve rows, one feature, four profiles. The channels are `p0000001` (TV),
+The radio brand also gets a `podcast` row (`occasionally`, kept indefinitely).
+`is_podcastable` on the programme and a `podcast` row are two different
+things - the flag turns the downloads page and the feed on, the row holds what
+the page says about the feed - and the demo used to set the flag and not the
+row, which is a state `PodcastQuickAdd` never produces and which made the page
+render an untranslated msgid.
+
+Thirteen rows, one feature, four profiles. The channels are `p0000001` (TV),
 `p0000002` (Radio) and `p0000003` (Podcast), with sids `tv`, `radio` and
 `podcasts`.
 

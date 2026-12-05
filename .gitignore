@@ -17,3 +17,6 @@ config/parameters.yaml
 .phpunit
 /phpunit.xml
 ###< symfony/phpunit-bridge ###
+
+# macOS
+.DS_Store

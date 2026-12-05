@@ -177,8 +177,8 @@ Landed last wave, not yet seen in a browser
 - [x] **`document-round-trip.sh` finds the documents** instead of carrying the
       literal list `1 2 3 4` while `--demo` seeds five.
 
-Landed this wave, not yet seen in a browser
-------------------------------------------
+Landed in the tenth and eleventh waves (`0579dee7`..`322b3121`), not seen in a browser
+--------------------------------------------------------------------------------------
 
 - [x] **`/admin/programmes` is a drill-down, and `/admin/programmes/{id}`
       opens the page.** One level at a time (`?inside=<id>`) with a breadcrumb
@@ -241,20 +241,168 @@ Landed this wave, not yet seen in a browser
       would break structural identity. It has to be client-side, the same
       constraint as the floating admin button.
 
+Landed in the twelfth wave (`18810a5d`..`087ee13b`), not yet seen in a browser
+-----------------------------------------------------------------------------
+
+- [x] **Collection and season pages.** The last two upstream "It Lives!"
+      placeholders, and the collection one was user-visible from everywhere:
+      the "Featured in..." box on every episode and clip page is the
+      collections that thing belongs to, and every card in it pointed at the
+      placeholder.
+      ONE template, `templates/find_by_pid/group.html.twig`, for both, because
+      they are one page - a group, where it sits, and what is in it - and the
+      only difference a reader sees is one sentence (`contentsLabel`). Built
+      out of `ds_shared('entityContext')`, `ds_shared('imageEntity')` and
+      `ds2013('programme', member)`; no second renderer for anything.
+      The pinned package can only answer membership the OTHER way round
+      (`GroupsService::findByCoreEntityMembership()` is the "Featured in" box;
+      nothing takes a group and returns the programmes in it), so
+      `App\Catalogue\GroupMembers` is one SQL statement answering in PIDS,
+      which `CoreEntitiesService::findByPids($pids, 'Programme')` then
+      hydrates into real domain entities in the order it was given them. Its
+      ORDER BY is character-for-character `CatalogueQueries::membersFor()`'s,
+      or the panel and the page would disagree about which member is third.
+      Three regions, all on elements that render unconditionally:
+      `edit_field('title')`, `edit_region('facts')` (description and picture,
+      the same panel as the brand page) and `edit_region('members')` - which
+      is what unblocks collection membership from the page instead of only
+      from the settings form.
+      `local/bin/wysiwyg-blank-page.sh` gained the programme-page half: it
+      creates a BLANK collection and a BLANK season through the real admin
+      form - title only - follows `/admin/programmes/{id}`, and requires all
+      three regions and a members count of 0 on whatever it lands on. It
+      fails on a region put inside `{% if %}`, which is the trap that cost
+      two waves.
+      Admin can create a season now (`ProgrammeController::CLASSES`), because
+      the rule was "Admin does not create a row nobody can look at" and the
+      reason a season could not be looked at was the placeholder. Not
+      podcastable: nothing builds a feed from a season. `franchise` stays
+      absent - `FindByPidRouterSubscriber` 404s one on purpose.
+      `--demo` gained a season, `p02wzb51`, so that the structural-identity
+      check has a season page to check; its members are the series of one
+      programme and an episode of the OTHER one, because spanning programmes
+      is what a season is for. Thirteen rows now.
+      `SurfaceRegistryTest` caught the ordering mistake again: the flag was
+      flipped while the test's template map still said
+      `example_entity.html.twig`, and it failed until both agreed.
+      PHPUnit stays **2750 / 8400**, same 1 error and 1 failure; the
+      structural-identity list is **20 surfaces**, all passing with the
+      control.
+
+- [x] **The podcast page's description is a panel now.** It carried
+      `edit_field('longSynopsis')` around
+      `ds_shared('synopsis', entity.synopses, 300)`, and OVER 300 CHARACTERS
+      that renders the short synopsis AND the long one behind a "Show
+      more"/"Show less" toggle - so `contenteditable` would have saved the
+      furniture, the words "Show more" included, as the show's description.
+      **Observed**: a 560-character description produced exactly that markup.
+      Replaced with `edit_region('facts')`, the same panel the brand page
+      uses, which reads the stored value from the catalogue API and writes it
+      back whole - and which carries the picture, which for a podcast is the
+      artwork a client shows.
+- [x] **Two facts the podcast page could not state.** Found while in there.
+      `podcast` is nullable and `is_podcastable` is a separate flag, so a
+      podcastable brand can have no `podcast` row - which is what `--demo`
+      seeded - and the page then rendered the untranslated msgid: literally
+      **"Updated: updated_"**. Worse, the admin offered `occasional` and
+      `fortnightly` as frequencies and the translated keys are
+      `updated_occasionally` and `updated_oneoff`, so **every podcast made by
+      the quick-add button showed "Updated: updated_occasional"**. The
+      choices and `PodcastQuickAdd::DEFAULT_FREQUENCY` are now values that
+      have strings; `updated_oneoff` had an empty English msgstr upstream and
+      has one now; the template resolves both facts into a variable first and
+      renders neither label without its value. `podcast_availability` became
+      a SELECT over the five periods the page can say in words - it was
+      "Episodes kept", `range(0, 9999)`, when its only reader turns it into a
+      period and `-1` ("indefinitely") was below the minimum and so
+      unreachable. `--demo` seeds the row.
+- [x] **Profile key facts.** `assets/js-admin/editor/KeyFacts.jsx`, built on
+      the shared `Ordered.jsx` (drag AND arrows) rather than a fourth
+      implementation, reached from the bar and not from a region - because
+      `individual.html.twig` renders the table inside
+      `{% if profile.getKeyFacts() %}`, so the profile with none has nothing
+      on the page to mark, and that is the profile that needs the panel.
+      They are part of the DOCUMENT, not a table with an endpoint of their
+      own, so they travel in the save body (`keyFacts`, which the endpoint
+      already accepted) under the same Save button, and the panel says so.
+      The row id is deliberately not sent - the rows are deleted and
+      reinserted on every save - so `Surface.jsx` stamps a local key for
+      `Ordered` to hold on to.
+      **And a stored script injection, fixed.** A key fact's address is
+      rendered as `<a href="{{ fact.getUrl() }}">` and NOTHING checked the
+      scheme on either write path: Twig escapes the attribute and
+      `javascript:` survives escaping intact. `DocumentStore::
+      assertKeyFactUrl()` now refuses anything that is not empty, a path
+      beginning `/`, or http(s) - protocol-relative `//host` included - in
+      the one method both the form screen and the editing surface write
+      through. Observed: both refusals, with the transaction rolled back and
+      the stored facts untouched.
+- [x] **"On iPlayer" → "On Demand", and every other product name a visitor
+      could read.** 122 msgstr values across **9 locales** named the removed
+      broadcaster or its player. English was rewritten properly, mostly by
+      making each brand-naming key match the brand-free sibling this fork
+      already had (`programme_availability_none` now reads the same as
+      `programme_availability_none_radio`), so almost nothing was invented.
+      The other eight locales were **neutralised, not translated**: each
+      brand-naming value is EMPTY, with a comment saying why, so
+      `RMP\Translate` falls back to `en_GB` (`fallback_locale` in
+      services.yaml) rather than show a brand removed everywhere else. The
+      one exception is `available_on_iplayer_short`, the short badge, which
+      takes that locale's OWN already-translated `on_demand` value where it
+      is short enough to fit the slot - cy "Ar gais", fr "Sur demande", ga
+      "Ar Éileamh", ha "Idan ana bukata", ar "On demand"; ky and sw have one
+      but it is a 21-character sentence, so they fall back. Key names were
+      not touched: they are internal, and renaming them is the riskier half
+      of the job that was not asked for. Every msgid and msgstr line survived
+      the rewrite (checked by count, per file), and no rendered page carries
+      the product name as readable text any more.
+      What is LEFT is brand text that no reader sees: `data-linktrack`
+      analytics values (`map_iplayer_all`), one CSS class (`iplayer-text`),
+      one gel icon name (`audio-visual/iplayer` - renaming it is a hard 500
+      if the asset is missed), and `LiveBroadcastHelper::LIVE_SERVICE_URLS`,
+      which is the next item below.
+
+- [x] **The nav strip is clickable now**, client-side, as it had to be.
+      `markNavStrip()` in `regions.js` appends one
+      `<li class="br-nav__item">` to `ul.br-nav--programme` holding a button
+      that opens the same `Nav.jsx` panel the bar does. Called from
+      `Surface.jsx` on EVERY surface and not only a programme page, because
+      the strip is chrome and an article under a programme shows it too. An
+      `<li>` and not a floating element, because the strip IS a list and a
+      list item lays out correctly in it at every width without this code
+      having to know the cached element's height.
+      It cannot use the editor's usual outline-on-transparent button: the
+      strip is BRANDED markup, coloured from the programme's palette and not
+      from the theme, so accent text on a strip the branding may have painted
+      the accent colour is invisible. `.wy-nav-item .wy-button` takes the
+      accent as a BACKGROUND with `--theme-accent-fg` ink and a keyline - a
+      keyline, not elevation, since the language has no shadows.
+      Verified: the label is in the built bundle, the SERVED editing markup
+      contains neither `wy-nav-item` nor the label, and all 20 surfaces still
+      pass structural identity.
+
 Next
 ----
 
-- [ ] Make the nav strip itself clickable, client-side (see above).
-- [ ] `podcast.html.twig`'s inline description field wraps
-      `ds_shared('synopsis', entity.synopses, 300)`, so a podcast description
-      over 300 characters is editable in place and would save the "Show more"
-      toggle's text with it. Same bug the facts panel exists to avoid; not
-      reached by this wave.
-- [ ] Profile key facts panel.
-- [ ] Collection and season pages (still "It Lives!").
-- [ ] "On iPlayer" → "On Demand" across `translations/programmes/*.po`.
-- [ ] Live channel URLs; featured items linking to external URLs; the floating
-      admin edit button on public pages.
+- [ ] **The floating admin edit button on public pages. DECIDED, not yet
+      built.** The constraint is the nav strip's: the admin cookie is scoped
+      to `/admin`, public pages are cacheable, so the button is injected
+      client-side. What was left open was the cost - a script in
+      `base_ds2013.html.twig` and `base_ds_amen.html.twig` would give EVERY
+      page a request to `/admin/…` for EVERY visitor, signed in or not.
+      The answer is a HINT: sign-in sets a readable, credential-free cookie
+      at `/` (it says only "this browser has signed in", and the origin
+      already knows that), sign-out clears it, and the script fetches only
+      when it is there. An anonymous visitor makes no extra request and the
+      page stays cacheable, because the cookie is never read on the server
+      for a public page. The fetch is what actually authorises, so a forged
+      cookie buys nothing but a 401.
+- [ ] Live channel URLs; featured items linking to external URLs. NOT
+      REACHED.
+- [ ] Rename the internal `iplayer_*` message keys, the `iplayer-text` class,
+      the `map_iplayer_*` link-track values and the `audio-visual/iplayer`
+      gel icon. None is readable text; the icon rename is a hard 500 if the
+      asset is missed.
 - [ ] A quick-added episode has no duration, so its feed item has no
       `<itunes:duration>`. There is no media probe in this application.
 
@@ -288,7 +436,10 @@ Backlog
 - [ ] `/programmes/styleguide/ds2013/utilities/cta/insitu` returns 500 and
       always has: it needs one pid to be a ProgrammeItem while another
       controller needs the same pid to be a container. Only one can hold.
-- [ ] **Nothing has been committed.** Eleven waves sit in the working tree.
+- [x] **Committing started at the tenth wave.** `0579dee7` onwards; this
+      wave is `18810a5d`..`087ee13b`, one commit per story, with the
+      entangled files split by hunk so each commit is one thing. Earlier
+      waves are history-free: they arrived as one working tree.
 - [ ] **No browser has ever rendered any of this.** Every visual fault so far
       was caught by the user, by eye.
 
