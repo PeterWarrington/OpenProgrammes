@@ -1,9 +1,15 @@
 Browser testing
 ===============
 
-Planned, not built. Written down because it closes the largest gap in how this
-project has been verified: **no agent has ever had a browser.** Every wave has
-ended with "observed versus inferred", and every visual fault so far — the
+**Built.** `local/bin/browser.sh`, four journeys, 120 checks, and it found five
+faults in its first hour - including one that had broken the JavaScript on
+every public page and one that made the site render desktop-width on a phone.
+What the journeys are and how to run them is in `local/README.md`; this file is
+why they exist and what they are for.
+
+It closes the largest gap in how this project has been verified: **no agent
+had ever had a browser.** Every wave ended with "observed versus inferred",
+and every visual fault up to this one — the
 container bleed, the dark-on-dark pull quote, the tall empty block boxes, the
 unselectable picture, the misaligned admin nav — was caught by the user, by
 eye, after the fact.
@@ -14,8 +20,8 @@ reach page layout, an editing surface drifting from the published page). But
 they all stop at the served markup. They cannot see whether React mounts,
 whether a click handler fires, or whether a thing is where it looks like it is.
 
-What it needs to answer
------------------------
+What it answers
+---------------
 
 The questions that keep ending up in the "inferred" column:
 
@@ -23,48 +29,88 @@ The questions that keep ending up in the "inferred" column:
   actually add one? The last wave proved the mount point exists, the model
   inserts at 0, and the payload round-trips — the click is the one link only a
   browser can close.
-* Do the **inspector panels** open, and do the pickers search from real typing?
-* Does **drag-and-drop** reorder, and does the drop indicator land where it
-  should?
-* Does anything throw in the **console** on page load?
-* Does the layout hold at phone width, where nobody has ever looked?
+* Does anything throw in the **console** on page load? (Answered, on every
+  page the journeys reach, and the answer was yes.)
+* Does the layout hold at **phone width**, where nobody had ever looked?
+  (Answered, and the answer was no.)
+* Does an **action** - create, rename, delete - do what the next screen says it
+  did? (Answered for a brand and for a podcast episode.)
 * And simply: **what does it look like?** A screenshot the user can glance at
   is worth more than a paragraph describing markup.
 
-Shape
------
+Still inferred, and worth a journey next:
 
-* **Playwright or Puppeteer, host-side**, driving `http://localhost:8000`. The
-  stack is in Docker but the port is published, so the harness does not need to
-  live in the container. `yarn add -D` plus a browser download; note Playwright
-  fetches its own Chromium (~100MB+), so check disk before committing to it.
-* **A script per journey in `local/bin/`**, consistent with the existing
-  checks, each printing OK/FAIL and exiting non-zero — so an agent can run them
-  the same way it runs the others, and so they can gate a wave.
-* **Screenshots into a gitignored directory**, named per journey and step, for
-  a human to flick through. This is the part that makes it worth doing: it
-  turns "nobody has seen it" into "look at these eight images".
-* **Console errors are failures.** Collect them per page; a 200 with a thrown
-  exception in the console is exactly the class of bug the server-side checks
-  cannot see.
+* Do the **pickers** search from real typing, and does **drag-and-drop**
+  reorder with the drop indicator where it should be? Both are asserted at the
+  model level in `tests/js/` and neither has been dragged.
+* The **inspector panels** are opened by the journeys only incidentally; none
+  of them edits a programme's description, picture or featured item in place.
 
-Journeys worth covering first
------------------------------
+Shape, as built
+---------------
 
-In the order they would have caught real bugs in this project:
+* **Puppeteer, host-side**, driving `http://localhost:8000`. The stack is in
+  Docker but the port is published, so the harness does not live in the
+  container. It brings its own Chrome (~600MB in `~/.cache/puppeteer`, not in
+  the repository).
+* **One journey per file in `local/browser/`**, over a shared `harness.mjs`,
+  run through `local/bin/browser.sh` so an agent runs them the way it runs the
+  other checks: OK/FAIL lines, a closing sentence, and a non-zero exit.
+* **Screenshots into `local/browser/screenshots`**, gitignored, numbered in the
+  order they were taken.
+* **Console errors and page exceptions are failures**, attributed to the step
+  that caused them rather than collected at the end.
+* **A failed subresource is a failure; a failed image is a note.** The seed
+  ships programmes with no picture, which is a legitimate state of the
+  catalogue. A missing stylesheet is not, and the message says what it usually
+  means: a stale `rev-manifest.json`.
+* **Each journey puts the catalogue back.** The two that create things delete
+  them again, through the admin, in a `finally`.
 
-1. **Publish a podcast episode** — the headline journey, from the button to a
-   feed URL.
-2. **Author a blank article** — add a row, type, add a block to each column,
-   save, reload.
-3. **Edit a programme in place** — title, description, picture, a featured
-   item.
-4. **Browse the public site** — home, a programme, a schedule, an A-Z, a
-   podcast, with screenshots at desktop and phone width.
-5. **The admin navigation** — drill in, open a page, come back.
+The journeys
+------------
 
-Caveats to design around
-------------------------
+1. **`podcast`** — the headline one. The dashboard button, the one form with a
+   real file upload, then every link the confirmation screen promises: the
+   episode's page (and whether the browser can actually read the audio's
+   metadata), the downloads page, and the feed, down to asking its
+   `<enclosure>` for a byte range the way a podcast client does.
+2. **`article`** — author a page that starts with nothing on it: mount, "Add a
+   row", a text block from the palette, type, save, reload, and the words are
+   still there.
+3. **`admin`** — crawl every Admin screen from the dashboard, two per shape, and
+   require each to be a 200 that throws nothing; then make a brand, find it in
+   the drill-down, open its page, rename it on the settings form, delete it,
+   and check it is gone.
+4. **`tour`** — the public site, discovering where to go rather than holding a
+   list of pids, with screenshots at desktop and phone width.
+
+What a browser found that nothing else had
+------------------------------------------
+
+In the first hour, which is the argument for having done it:
+
+* **Every public page's JavaScript was dead.** jQuery registers itself with a
+  named `define("jquery", ...)`, so pointing the id `jquery-1.9` at the file
+  left that id undefined, every r.js bundle got `undefined` as its first
+  dependency, and `rv-bootstrap` threw on the first `$(...)`: no lazy-loading
+  and no link tracking anywhere. `istats-1` and `bump-3` had the same fault.
+  Every page was a 200 with the right script tags throughout.
+* **No `<meta name="viewport">` on the public site.** Phones laid every page
+  out in an imaginary 980px window and zoomed out, so no GEL media query ever
+  answered "phone". It arrived inside the external page-furniture bundle
+  upstream and went with it; Admin had always had one.
+* **Deleting an episode was a 500.** `version.programme_item_id` is the one
+  foreign key into `core_entity` that is `ON DELETE RESTRICT`, and every
+  podcast episode has a version - so the one entity a podcaster creates was
+  the one they could not remove.
+* **The inspector panel covered the editor's own Save button** whenever the bar
+  wrapped to two rows, because the panel's `bottom` was the one-row constant.
+* **The first submit button on an Admin screen is Sign out**, which is a trap
+  for anything driving the page by selector rather than by field.
+
+Caveats designed around
+-----------------------
 
 * The **first request after a cache clear** can be slow or fail while the
   container compiles; warm before asserting.

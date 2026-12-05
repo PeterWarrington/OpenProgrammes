@@ -3531,7 +3531,7 @@ Tests run against SQLite and need no database container:
 
     docker-compose exec php vendor/bin/phpunit --no-coverage
 
-    Tests: 2590, Assertions: 6016, Errors: 1, Failures: 1.
+    Tests: 2750, Assertions: 8400, Errors: 1, Failures: 1.
 
 `phpunit.xml.dist` forces `APP_ENV=test` (`force="true"` on the `<env>`
 elements). Without that, PHPUnit leaves an already-set variable alone, and the
@@ -3556,6 +3556,69 @@ regressions. Do not "fix" them by changing src/:
 If you see errors in the hundreds, or `file_get_contents(...srcTestDebug
 ProjectContainer.php.meta)` failures, something cleared `var/cache` while the
 suite was running. Re-run it on its own.
+
+Browser journeys
+----------------
+
+Everything else in `local/bin/` stops at the served markup. These drive
+headless Chrome:
+
+    local/bin/browser.sh                 all four, in order
+    local/bin/browser.sh podcast         one of them
+    BASE=http://localhost:8000 USER_NAME=admin PASS=... local/bin/browser.sh
+
+    tour      the public site: the front page, a schedule, an A-Z, a programme
+              and everything its navigation offers, at 1280px and again at
+              390px. It DISCOVERS where to go - the default seed has no
+              programmes and `--demo` has twelve - and says "skipped" rather
+              than failing when there is nothing of a kind to look at.
+    article   author a page that starts with nothing on it: mount, "Add a
+              row", a text block from the palette, type, save, reload.
+    admin     crawl every Admin screen from the dashboard (two per shape, so
+              120 broadcast pages do not eat the budget), requiring each to be
+              a 200 that throws nothing; then make a brand, find it in the
+              drill-down, open its page, rename it, delete it.
+    podcast   the headline journey: the dashboard button, one form with a real
+              file upload, then the episode page (including whether the
+              browser can read the audio's metadata), the downloads page and
+              the feed, down to asking the `<enclosure>` for a byte range.
+
+Puppeteer brings its own Chrome, into `~/.cache/puppeteer` - about 600MB, and
+not in the repository. `yarn install` fetches it.
+
+Screenshots go to `local/browser/screenshots`, numbered in the order they were
+taken. The directory is gitignored and **emptied at the start of each
+journey**, so run one journey at a time if you want to keep its pictures.
+
+What is a failure, and what is not:
+
+* a check that fails, obviously;
+* anything thrown on the page, or any `console.error` - attributed to the step
+  that caused it, which is why `reportProblems()` is called after each one
+  rather than at the end;
+* any subresource that does not load. **Assets here are revved-only**, so a
+  stale `rev-manifest.json` 404s every stylesheet while every page still
+  returns 200; the message says that in those words, because in a browser it
+  looks like a design catastrophe rather than a build problem.
+* a **failed image is a note, not a failure**: the seed ships programmes with
+  no picture, and `/images/ic/...` answers a placeholder for one. That is a
+  legitimate state of the catalogue.
+
+Both journeys that create things delete them again in a `finally`, through the
+admin, so the catalogue is as it was. If one is interrupted, look for a row
+whose title begins "Browser check".
+
+Two traps, both of which cost time here:
+
+* **The first submit button on an Admin screen is Sign out.** The masthead
+  carries a sign-out form, so `page.click('button[type="submit"]')` ends the
+  session and the journey then reports that the page it wanted has become the
+  login screen. `submitFormOf(page, 'input[name="title"]')` submits the form
+  the FIELD belongs to, which is what every journey uses.
+* **Do not run these while `wysiwyg-structural-identity.sh` is running.** That
+  script fetches each page twice and compares; an episode appearing or
+  disappearing between the two reads as a difference. It happened, once,
+  exactly as the warning in `docs/browser-testing.md` says it would.
 
 Composer, always
 ----------------
