@@ -4,6 +4,17 @@
 <html class="b-reith-sans-font {{ branding.getOrbitThemeClasses()|raw }} {% block html_classes %}{% endblock %}" lang="{{ tr('language_code') }}">
     <head>
         <meta charset="UTF-8">
+        {#- WITHOUT THIS A PHONE RENDERS THE DESKTOP PAGE AND ZOOMS OUT.
+            Mobile browsers lay a page out in a 980px imaginary window unless
+            it says otherwise, so every media query in the GEL stylesheets
+            answers "desktop" on a phone and the reader gets the three-column
+            layout, shrunk. Upstream never wrote this tag either: it arrived
+            inside the external page-furniture bundle's <head>, which this
+            installation replaced with App\Branding\LocalOrbitClient, and the
+            tag went with it. Admin has always had one (templates/admin/
+            base.html.twig), which is why only the public site was affected.
+            Found by a browser; no server-side check can see it. -#}
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}{% endblock %}</title>
         {#- Site icon. Local, and a brand mark rather than a per-page programme
             image: the five per-page icons that used to sit here were all
