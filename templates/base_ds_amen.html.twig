@@ -27,20 +27,52 @@
             requirejs.config({
                 "paths": {
                     {#- Served by this app out of web/assets/js (vendored from
-                        node_modules by `gulp js`). The module id stays
-                        'jquery-1.9' because every r.js bundle was built against
-                        it as an `empty:` external. -#}
-                    'jquery-1.9': "{{ asset_js('js/jquery.min.js') }}",
+                        node_modules by `gulp js`).
+
+                        THE ID IS 'jquery', NOT 'jquery-1.9', AND THAT MATTERS.
+                        jQuery registers itself with a NAMED define - literally
+                        `define("jquery", [], ...)` - so a `paths` entry
+                        pointing the id 'jquery-1.9' at this file loads it, the
+                        file defines something else, and 'jquery-1.9' is left
+                        undefined. Every bundle then got `undefined` for its
+                        first dependency and threw on the first `$(...)`: no
+                        lazy-loading, no link tracking, no episode guide, on
+                        every page. It was invisible to every server-side check
+                        because the page is still a 200 with the right script
+                        tags, and it took a browser to see it.
+
+                        The r.js bundles were built against 'jquery-1.9' as an
+                        `empty:` external (see gulpfile.js) and ask for it by
+                        that id, so the id is kept alive by the map below
+                        rather than by a second copy of the file. -#}
+                    'jquery': "{{ asset_js('js/jquery.min.js') }}",
                     'dsamen-bootstrap': "{{ asset_js('js/dsamen-bootstrap.js') }}",
-                    'istats-1': "{{ asset_js('js/istats-stub.js') }}",
+                    {#- SAME FAULT AS jQuery'S, same answer: the r.js build
+                        names this bundle after its file, `define("istats-stub",
+                        ...)`, so loading it under the id 'istats-1' left that
+                        id undefined and every module that depends on it threw
+                        on `istats.track(...)` - which is js/istats-tracking.js,
+                        on every page. See the map below. -#}
+                    'istats-stub': "{{ asset_js('js/istats-stub.js') }}",
                     'timezone-notification': "{{ asset_js('js/timezone-notification.js') }}",
                     'picturefill': "{{ asset_js('js/picturefill.js') }}",
                     'comscorews': "{{ asset_js('js/comscorews.js') }}"
                 },
-                "priority": ['jquery-1.9', 'dsamen-bootstrap'],
+                "priority": ['jquery', 'dsamen-bootstrap'],
+                {#- ONE MODULE, TWO IDS, EACH TIME. Every line here points an
+                    id something ASKS for at the id some file actually
+                    DEFINES: the r.js bundles were built against 'jquery-1.9',
+                    'istats-1' and 'bump-3' as `empty:` externals (gulpfile.js)
+                    and ask for them by those names, while the files that
+                    answer are jQuery, which names itself 'jquery', and two
+                    local stand-ins that r.js named after their own filenames.
+                    The jQuery line used to run the other way - 'jquery' mapped
+                    to 'jquery-1.9' - which is the direction that cannot work,
+                    because nothing defines 'jquery-1.9'. -#}
                 "map": {
                     "*": {
-                        "jquery": "jquery-1.9"
+                        "jquery-1.9": "jquery",
+                        "istats-1": "istats-stub"
                     }
                 }
             });
