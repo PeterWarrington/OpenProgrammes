@@ -5,6 +5,7 @@ namespace App\Admin\Editorial;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DBALException;
+use InvalidArgumentException;
 
 /**
  * Every read and write of the four editorial tables, in one place.
@@ -527,9 +528,16 @@ class DocumentStore
      * code than the thing it optimises.
      *
      * @param array[] $facts each: ['title' => string, 'answer' => string, 'url' => ?string]
+     *
+     * @throws InvalidArgumentException if a fact's address is not one this
+     *                                  application will put in an href
      */
     public function replaceKeyFacts(int $documentId, array $facts): void
     {
+        foreach ($facts as $fact) {
+            self::assertKeyFactUrl(trim((string) ($fact['url'] ?? '')));
+        }
+
         $this->connection->delete('admin_key_fact', ['document_id' => $documentId]);
 
         $position = 0;
@@ -549,6 +557,60 @@ class DocumentStore
                 'url' => $url === '' ? null : $url,
             ]);
         }
+    }
+
+    /**
+     * IS THIS AN ADDRESS WE WILL PUT IN AN href?
+     *
+     * A key fact's answer is rendered as a link when it has an address
+     * (templates/profiles/individual.html.twig:
+     * `<a href="{{ fact.getUrl() }}">`). Twig escapes the attribute, which
+     * stops the quoting being broken out of and does NOTHING about the
+     * SCHEME: `javascript:` survives escaping intact and runs on click. The
+     * address arrived from a form and from a JSON endpoint and neither
+     * checked it, so this was a stored script-injection on a public page,
+     * reachable by anybody who can edit a profile.
+     *
+     * Allowed: nothing at all, a site-relative path (`/programmes/...`), or
+     * http / https. Anything else is REFUSED and said out loud rather than
+     * quietly blanked - a field that discards what was typed into it with no
+     * explanation is the fault this project keeps finding.
+     *
+     * `//example.org` is refused too: it is protocol-relative, which is a
+     * third-party address written to look like a path.
+     *
+     * Validated HERE, in the store, because it is the one method both the
+     * form screen (App\Admin\Controller\DocumentController) and the editing
+     * surface (App\Admin\Controller\Api\EditorApiController) write through.
+     */
+    public static function assertKeyFactUrl(string $url): void
+    {
+        if ($url === '') {
+            return;
+        }
+
+        if (strpos($url, '//') === 0) {
+            throw new InvalidArgumentException(sprintf(
+                'The address "%s" starts with // which means another site over whatever protocol '
+                . 'this page used. Write it out in full, starting http:// or https://.',
+                $url
+            ));
+        }
+
+        if (strpos($url, '/') === 0) {
+            return;
+        }
+
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        if ($scheme === 'http' || $scheme === 'https') {
+            return;
+        }
+
+        throw new InvalidArgumentException(sprintf(
+            'The address "%s" is not one a link can point at. Use a path beginning with / for '
+            . 'somewhere on this site, or a full address beginning http:// or https://.',
+            $url
+        ));
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Admin\Editorial\DocumentStore;
 use App\Admin\Form\Field;
 use App\Admin\Form\Form;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\CoreEntity;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -114,7 +115,10 @@ class DocumentController extends AdminController
 
         if ($form->handle($request)) {
             $programme = $this->programmeFrom($form);
-            if ($programme !== null || $form->getInt('programme') === null) {
+            // BEFORE the insert, not after: a refused address must not leave
+            // a document behind that the author did not get told about.
+            $keyFacts = $this->keyFactsFrom($form, $type);
+            if ($keyFacts !== null && ($programme !== null || $form->getInt('programme') === null)) {
                 $contentId = $this->generateContentId();
                 $id = $this->documents()->insertDocument([
                     'type' => $type,
@@ -134,7 +138,7 @@ class DocumentController extends AdminController
                 // Key facts are part of the same form, so they have to be
                 // saved by the same submit: a create that silently dropped
                 // them would look like the field did not work.
-                $this->documents()->replaceKeyFacts($id, $this->keyFactsFrom($form, $type));
+                $this->documents()->replaceKeyFacts($id, $keyFacts);
 
                 $this->notice(sprintf(
                     'Created the %s "%s". It is a draft: nothing is public until you publish it.',
@@ -170,7 +174,8 @@ class DocumentController extends AdminController
 
         if ($form->handle($request)) {
             $programme = $this->programmeFrom($form);
-            if ($programme !== null || $form->getInt('programme') === null) {
+            $keyFacts = $this->keyFactsFrom($form, $type);
+            if ($keyFacts !== null && ($programme !== null || $form->getInt('programme') === null)) {
                 $values = $this->documentValues($form, $type);
                 $values['project_space'] = $this->resolveProjectSpace(
                     $programme,
@@ -182,7 +187,7 @@ class DocumentController extends AdminController
                     $this->syncProjectSpace($programme);
                 }
 
-                $this->documents()->replaceKeyFacts($id, $this->keyFactsFrom($form, $type));
+                $this->documents()->replaceKeyFacts($id, $keyFacts);
 
                 $this->notice(sprintf('Saved "%s".', $form->getString('title')));
 
@@ -607,7 +612,9 @@ class DocumentController extends AdminController
                 ->withValue($this->keyFactsText($document))
                 ->section('Key facts')
                 ->help('One per line, columns separated by a pipe (|): label | value | optional '
-                    . 'address.');
+                    . 'address. An address is either a path beginning / or a full one beginning '
+                    . 'http:// or https://; the profile page turns the value into a link to it. '
+                    . 'They can also be edited, and reordered, on the page itself.');
         }
 
         return $this->form('document_' . $type, $fields);
@@ -707,9 +714,16 @@ class DocumentController extends AdminController
     /**
      * The key facts textarea, read back into records.
      *
-     * @return array[]
+     * NULL means "do not save this submission": a fact's address was one
+     * DocumentStore::assertKeyFactUrl() refuses, and the message is on the
+     * field. It is returned rather than thrown because this is reached from
+     * inside `if ($form->handle(...))` and a document must not be inserted
+     * and then rejected - the caller falls through to re-rendering the form,
+     * which is what every other validation failure here does.
+     *
+     * @return array[]|null
      */
-    private function keyFactsFrom(Form $form, string $type): array
+    private function keyFactsFrom(Form $form, string $type): ?array
     {
         if ($type !== DocumentStore::TYPE_PROFILE || !$form->has('key_facts')) {
             return [];
@@ -727,6 +741,16 @@ class DocumentController extends AdminController
                 'answer' => $cells[1] ?? '',
                 'url' => $cells[2] ?? '',
             ];
+        }
+
+        foreach ($facts as $fact) {
+            try {
+                DocumentStore::assertKeyFactUrl((string) $fact['url']);
+            } catch (InvalidArgumentException $e) {
+                $form->addError('key_facts', $e->getMessage());
+
+                return null;
+            }
         }
 
         return $facts;
