@@ -8,6 +8,16 @@
 // outline and a cursor and nothing else.
 
 $wy-bar-height: 3rem;
+// THE BAR'S REAL HEIGHT, MEASURED. `$wy-bar-height` is what one row of it
+// comes to, and the bar WRAPS: a document page offers four more buttons than a
+// programme page, and at a narrow window any page's bar takes two rows. The
+// two things that have to keep out of its way - the inspector panel and the
+// end of the page - were both written against the one-row number, so when it
+// wrapped the panel covered the Save button's top edge and the page's last
+// line went under the bar. assets/js-admin/editor/Surface.jsx measures the bar
+// and publishes it as `--wy-bar-height`; the fallback here is what the page
+// uses in the moment before that happens, and if the script never runs there
+// is nothing to keep out of the way of either.
 
 // The picker, and the field and button primitives it is built from. Shared
 // with the form screens' stylesheet (assets/sass/admin.scss), because the
@@ -74,7 +84,25 @@ $wy-bar-height: 3rem;
 }
 
 .wy-bar__status {
+    // SHRINKS, AND THEN TELLS THE TRUTH ABOUT IT. The bar is a wrapping flex
+    // row, so when the buttons for this kind of page do not leave room the
+    // status is the item that gives way - and a flex item whose content is
+    // wider than the box it has been shrunk to spills OVER its neighbours
+    // rather than wrapping. "Saved. This is the page." was drawn straight
+    // through the Save button. `min-width: 0` lets it shrink properly and the
+    // ellipsis says there is more; `title` is not needed because the message
+    // is also transient.
+    min-width: 0;
+    overflow: hidden;
     color: var(--theme-fg-muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+// And the buttons are never the item that gives way: a button squeezed below
+// its label is a button whose words run into the next one's.
+.wy-bar .wy-button {
+    flex: 0 0 auto;
 }
 
 .wy-bar__status--problem {
@@ -133,7 +161,7 @@ $wy-bar-height: 3rem;
     position: fixed;
     top: 0;
     right: 0;
-    bottom: $wy-bar-height;
+    bottom: var(--wy-bar-height, #{$wy-bar-height});
     z-index: 9001;
     overflow-y: auto;
     width: 22rem;
@@ -318,7 +346,7 @@ $wy-bar-height: 3rem;
 
 // Keeps the fixed bar off the end of the page.
 .wy-body-pad {
-    padding-bottom: $wy-bar-height + 1rem;
+    padding-bottom: calc(var(--wy-bar-height, #{$wy-bar-height}) + 1rem);
 }
 
 // -- Making room, rather than covering things up -----------------------------

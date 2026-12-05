@@ -124,6 +124,7 @@ export default function Surface({ api, config }) {
     const [roles, setRoles] = useState({});
     const [selectedPromotion, setSelectedPromotion] = useState(null);
 
+    const barRef = useRef(null);
     const editorRef = useRef(null);
     const fieldsRef = useRef(null);
     const regionsRef = useRef(null);
@@ -442,6 +443,35 @@ export default function Surface({ api, config }) {
         editor.insertBlock(type).then(() => setDirty(true));
     };
 
+    // ---- how tall the bar actually is -----------------------------------
+    //
+    // The bar wraps - a document page has four more buttons than a programme
+    // page, and any page's bar takes two rows at a narrow window - and two
+    // things have to stay clear of it: the inspector panel, which is fixed to
+    // the bottom of the window, and the end of the page itself. Both were
+    // written against one row's worth, so a wrapped bar covered the top edge
+    // of its own Save button and the last line of the page. CSS cannot measure
+    // this; the measurement is published as a custom property and _wysiwyg.scss
+    // reads it, with the old constant as its fallback.
+    useEffect(() => {
+        const bar = barRef.current;
+        if (!bar || typeof ResizeObserver === 'undefined') {
+            return undefined;
+        }
+        const publish = () => {
+            document.documentElement.style.setProperty(
+                '--wy-bar-height', Math.ceil(bar.getBoundingClientRect().height) + 'px',
+            );
+        };
+        publish();
+        const observer = new ResizeObserver(publish);
+        observer.observe(bar);
+        return () => {
+            observer.disconnect();
+            document.documentElement.style.removeProperty('--wy-bar-height');
+        };
+    }, []);
+
     // ---- the programme navigation strip --------------------------------
     //
     // On EVERY surface and not only a programme page, because the strip is
@@ -635,7 +665,7 @@ export default function Surface({ api, config }) {
                 />
             ) : null}
 
-            <div className="wy-bar">
+            <div className="wy-bar" ref={barRef}>
                 <span className="wy-bar__label">Editing</span>
                 <span className="wy-bar__title">{config.subjectTitle}</span>
                 {state ? <span className="wy-bar__state">{state.state}</span> : null}
