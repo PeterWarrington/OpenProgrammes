@@ -9,6 +9,7 @@ use App\Admin\Form\Field;
 use App\Admin\Form\Form;
 use App\Admin\Pid\PidGenerator;
 use App\Admin\Wysiwyg\SurfaceRegistry;
+use App\Media\Entity\Media;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Brand;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Clip;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Collection;
@@ -23,6 +24,7 @@ use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\ProgrammeContainer;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\ProgrammeItem;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Season;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Series;
+use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Version;
 use BBC\ProgrammesPagesService\Domain\Enumeration\MediaTypeEnum;
 use BBC\ProgrammesPagesService\Domain\ValueObject\PartialDate;
 use Symfony\Component\HttpFoundation\Request;
@@ -441,8 +443,46 @@ class ProgrammeController extends AdminController
             return $this->redirectToRoute('admin_programme_settings', ['id' => $id]);
         }
 
+        // ITS VERSIONS GO WITH IT, and they have to go FIRST.
+        //
+        // `version.programme_item_id` is the one foreign key into core_entity
+        // that is ON DELETE RESTRICT - every other one cascades or nulls - so
+        // deleting an episode that has ever had a file threw a foreign key
+        // violation and the author got a 500 with nothing said. On this
+        // product's headline journey that is EVERY episode: the podcast
+        // quick-add makes a version and a media row for each one, so the one
+        // entity a podcaster creates was the one entity they could not remove.
+        //
+        // The files go through MediaUploader::remove(), which is what the
+        // version screen's own delete does and what keeps the two in step: it
+        // clears the availability flags the version set and collects the bytes
+        // from storage, neither of which the database cascade would do.
+        $versions = $this->em()->getRepository(Version::class)->findBy(['programmeItem' => $id]);
+        foreach ($versions as $version) {
+            // Segments are the other RESTRICT, one level down. Nothing in this
+            // admin creates one, so this is a guard against imported data
+            // rather than a path anybody walks - and refusing with a sentence
+            // is better than the violation.
+            if ($this->segmentEventCount((int) $version->getId()) > 0) {
+                $this->problem(sprintf(
+                    '"%s" has a version with segments on it. Those have no screen here yet, '
+                    . 'so this programme cannot be deleted from Admin.',
+                    $row['title']
+                ));
+
+                return $this->redirectToRoute('admin_programme_settings', ['id' => $id]);
+            }
+        }
+
         $title = (string) $row['title'];
         $formerParent = (int) ($row['parent_id'] ?? 0);
+
+        foreach ($versions as $version) {
+            foreach ($this->em()->getRepository(Media::class)->findBy(['version' => $version->getId()]) as $media) {
+                $this->media()->remove($media, false);
+            }
+            $this->em()->remove($version);
+        }
 
         $this->em()->remove($entity);
         // The row is gone, so it is the FORMER PARENT whose counters have to
@@ -455,6 +495,14 @@ class ProgrammeController extends AdminController
     }
 
     // =======================================================================
+
+    private function segmentEventCount(int $versionId): int
+    {
+        return (int) $this->em()->getConnection()->fetchColumn(
+            'SELECT COUNT(*) FROM segment_event WHERE version_id = :id',
+            ['id' => $versionId]
+        );
+    }
 
     /**
      * @param array<string, mixed>|null $row null for a create
