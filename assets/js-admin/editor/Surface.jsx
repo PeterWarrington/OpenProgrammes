@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from 'react';
 import Children from './Children.jsx';
 import Credits from './Credits.jsx';
 import Inspector from './Inspector.jsx';
+import KeyFacts from './KeyFacts.jsx';
 import Members from './Members.jsx';
 import Move from './Move.jsx';
 import Facts from './Facts.jsx';
@@ -64,6 +65,24 @@ function keepEditingOnLinks(config) {
     }, true);
 }
 
+/**
+ * Give each key fact a local identity, for the panel's benefit only.
+ *
+ * `admin_key_fact` rows are deleted and reinserted on every save
+ * (DocumentStore::replaceKeyFacts), so the API deliberately sends only the
+ * title, the answer and the address - an id the client held would be stale
+ * the moment it was used. `Ordered.jsx` needs a stable key per row while the
+ * panel is open, so one is stamped on here and never leaves the browser.
+ */
+function stampKeyFacts(facts) {
+    return (facts || []).map((fact, index) => ({
+        key: 'stored-' + index,
+        title: fact.title || '',
+        answer: fact.answer || '',
+        url: fact.url || '',
+    }));
+}
+
 export default function Surface({ api, config }) {
     const [status, setStatus] = useState('');
     const [problem, setProblem] = useState(false);
@@ -74,6 +93,22 @@ export default function Surface({ api, config }) {
     const [state, setDocState] = useState(null);
     const [panel, setPanel] = useState('inspector');
     const [adding, setAdding] = useState(false);
+
+    // ---- a profile's key facts ------------------------------------------
+    //
+    // Part of the DOCUMENT and not a table of their own with an endpoint of
+    // their own, which is why they live in this component's state and travel
+    // with the save rather than writing as they are typed like every other
+    // panel. `admin_key_fact` is replaced wholesale by
+    // DocumentStore::replaceKeyFacts() and the save endpoint already takes
+    // them; see KeyFacts.jsx.
+    //
+    // The local `key` is stamped on here, on the way in and on the way back
+    // out of a save, because the API deliberately does not send the row id -
+    // the rows are deleted and reinserted every save, so an id the client
+    // held would be stale the moment it was used - and `Ordered` needs a
+    // stable identity per row while the panel is open.
+    const [keyFacts, setKeyFacts] = useState([]);
 
     // ---- the programme a programme page is about -----------------------
     //
@@ -98,6 +133,11 @@ export default function Surface({ api, config }) {
     const promotionsRef = useRef([]);
     const isDocument = Boolean(config.document);
     const isProgramme = Boolean(config.programme);
+    // ONLY a profile has key facts: `admin_key_fact` is written for
+    // DocumentStore::TYPE_PROFILE and the save endpoint ignores them for
+    // anything else. Read off the loaded document rather than guessed from
+    // the URL, so an article never shows the button.
+    const isProfile = isDocument && state !== null && state.type === 'profile';
 
     const say = (message, isProblem) => {
         setStatus(message || '');
@@ -317,6 +357,7 @@ export default function Surface({ api, config }) {
                 setPalette(paletteAnswer.palette || []);
                 setPictures((pictureAnswer && pictureAnswer.pictures) || []);
                 setDocState(document_.document);
+                setKeyFacts(stampKeyFacts(document_.keyFacts));
 
                 const region = document.querySelector('[data-edit-region="body"]');
                 if (!region) {
@@ -349,10 +390,30 @@ export default function Surface({ api, config }) {
             return;
         }
         say('Saving…');
-        api.saveDocument(editor.payload())
+        // KEY FACTS GO WITH THE DOCUMENT, in the same body and the same
+        // transaction - `admin_key_fact` is replaced wholesale, and the
+        // endpoint only touches it when `keyFacts` is PRESENT
+        // (`isset($body['keyFacts'])` in EditorApiController::save). So this
+        // is sent only for a profile: an article has none, and sending an
+        // empty list from a page that cannot have them would be asking the
+        // server to delete rows it is not looking at.
+        const payload = editor.payload();
+        if (isProfile) {
+            payload.keyFacts = keyFacts.map((fact) => ({
+                title: fact.title,
+                answer: fact.answer,
+                url: fact.url || '',
+            }));
+        }
+
+        api.saveDocument(payload)
             .then((answer) => {
                 editor.replaceWith(answer);
                 setDocState(answer.document);
+                // Re-stamped from the ANSWER and not left as it was: the
+                // answer is what was stored, so a fact with no label and no
+                // value at all has gone and the panel has to agree.
+                setKeyFacts(stampKeyFacts(answer.keyFacts));
                 setDirty(false);
                 say('Saved. This is the page.');
             })
@@ -423,6 +484,7 @@ export default function Surface({ api, config }) {
         || panel === 'members'
         || panel === 'move'
         || panel === 'facts'
+        || panel === 'keyfacts'
         || panel === 'add-promotion'
         || (panel === 'promotion' && selectedPromotion !== null)
         || (panel === 'inspector' && isDocument && selected !== null);
@@ -487,6 +549,18 @@ export default function Surface({ api, config }) {
                 <Facts
                     api={api}
                     programme={programme}
+                    onStatus={say}
+                    onClose={() => setPanel('inspector')}
+                />
+            ) : null}
+
+            {panel === 'keyfacts' && isProfile ? (
+                <KeyFacts
+                    facts={keyFacts}
+                    onChange={(next) => {
+                        setKeyFacts(next);
+                        setDirty(true);
+                    }}
                     onStatus={say}
                     onClose={() => setPanel('inspector')}
                 />
@@ -560,6 +634,22 @@ export default function Surface({ api, config }) {
                         <button type="button" className="wy-button wy-button--small wy-button--quiet"
                             onClick={() => editor && editor.addRow()}
                             disabled={!editor || !editor.isArticle}>Add a row</button>
+                        {/* KEY FACTS. In the bar and not on a region, for the
+                            same reason the credits and contents panels are:
+                            templates/profiles/individual.html.twig renders
+                            the table inside `{% if profile.getKeyFacts() %}`,
+                            so a profile with none has NOTHING on the page to
+                            mark, to hover or to click - and that is the
+                            profile that most needs the panel. A region on the
+                            surrounding column would put a "Key facts" bar
+                            above the person's name, which is not where they
+                            are. */}
+                        {isProfile ? (
+                            <button type="button" className="wy-button wy-button--small wy-button--quiet"
+                                onClick={() => setPanel(panel === 'keyfacts' ? 'inspector' : 'keyfacts')}>
+                                {keyFacts.length ? 'Key facts (' + keyFacts.length + ')' : 'Key facts'}
+                            </button>
+                        ) : null}
                     </>
                 ) : null}
 
