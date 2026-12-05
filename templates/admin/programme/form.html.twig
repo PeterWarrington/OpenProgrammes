@@ -2,10 +2,30 @@
 {% import 'admin/_header.html.twig' as ui %}
 
 {% block body %}
-    {% set breadcrumb %}<a href="{{ path('admin_programmes') }}">Programmes</a>{% endset %}
+    {#- Back to the LEVEL this programme is on, not to the top of the
+        catalogue: /admin/programmes drills down now, and a breadcrumb that
+        threw you back to the root would undo the drilling you did to get
+        here. -#}
+    {% set breadcrumb %}
+        <a href="{{ path('admin_programmes') }}">Programmes</a>
+        {% if entity and entity.parent_id %}
+            / <a href="{{ path('admin_programmes', {inside: entity.parent_id}) }}">{{ entity.parent_title }}</a>
+        {% endif %}
+    {% endset %}
 
     {% set actions %}
         {% if entity %}
+            {#- THIS SCREEN IS THE DETOUR. The page is where the work happens,
+                so the way back to it is an action here - principle 1, and the
+                other half of the "All settings" button that brought you.
+                Only where there IS a page: a clip, a collection and a season
+                have no editing surface yet, and the button would reload this
+                screen. -#}
+            {% if hasPage|default(false) %}
+                <a class="ad-button" href="{{ path('admin_programme_edit', {id: entity.id}) }}">
+                    {{ gelicon('basics', 'edit-draft', 'gel-icon gel-icon--text') }} Open the page
+                </a>
+            {% endif %}
             {% if entity.pid is valid_pid %}
                 <a class="ad-button" href="{{ path('find_by_pid', {pid: entity.pid}) }}">
                     {{ gelicon('basics', 'external-link', 'gel-icon gel-icon--text') }} View page

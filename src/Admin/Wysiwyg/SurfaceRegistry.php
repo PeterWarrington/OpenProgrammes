@@ -118,6 +118,58 @@ class SurfaceRegistry
         ],
     ];
 
+    /**
+     * WHICH KINDS OF PROGRAMME HAVE A PAGE WORTH OPENING THE EDITOR ON.
+     *
+     * `find_by_pid` is ONE route that dispatches on the row's type (see
+     * config/routes.yaml's `!find_by_pid` and App\Controller\FindByPid\*),
+     * so being in SURFACES above says "a programme page is editable" without
+     * saying which SHAPES of programme page have had their regions marked up.
+     * Six controllers answer that route and they do not all render a template
+     * that has been through this work:
+     *
+     *   brand       find_by_pid/tlec.html.twig       marked up
+     *               (and a podcastable brand redirects to
+     *               templates/podcast/podcast.html.twig, also marked up -
+     *               App\Admin\Controller\WysiwygController follows it)
+     *   series      find_by_pid/series.html.twig     marked up
+     *   episode     find_by_pid/episode.html.twig    marked up
+     *   gallery     find_by_pid/gallery.html.twig    marked up
+     *   clip        find_by_pid/clip.html.twig       NOT marked up
+     *   collection  find_by_pid/example_entity.html.twig  NOT marked up
+     *   season      find_by_pid/example_entity.html.twig  NOT marked up
+     *   franchise   find_by_pid/example_entity.html.twig  NOT marked up
+     *
+     * This list is what lets /admin/programmes/{id} send somebody to the
+     * editor for the kinds that have one and to the settings form for the
+     * kinds that do not, instead of handing them an editing toolbar with
+     * nothing under it. Marking a template up means adding its type here, and
+     * adding it to the list in local/bin/wysiwyg-structural-identity.sh.
+     *
+     * @var array<string, bool>
+     */
+    private const PROGRAMME_SURFACES = [
+        'brand' => true,
+        'series' => true,
+        'episode' => true,
+        'gallery' => true,
+        'clip' => false,
+        'collection' => false,
+        'season' => false,
+        'franchise' => false,
+    ];
+
+    /**
+     * Has a `core_entity.type` got an editing surface of its own?
+     *
+     * An unknown type answers false, which is the safe answer: it sends the
+     * author to the form, which edits every type there is.
+     */
+    public static function hasProgrammeSurface(string $type): bool
+    {
+        return self::PROGRAMME_SURFACES[$type] ?? false;
+    }
+
     public static function has(string $route): bool
     {
         return isset(self::SURFACES[$route]);

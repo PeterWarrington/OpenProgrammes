@@ -175,7 +175,12 @@ class SubjectResolver
             'kind' => $kind,
             'id' => (string) (int) $row['id'],
             'title' => (string) $row['title'],
-            'advanced' => ['route' => 'admin_programme_edit', 'params' => ['id' => (int) $row['id']]],
+            // "All settings": the entity form, which is still the only route
+            // to versions, broadcasts, media, the embargo flag and the
+            // podcast feed's metadata. NOT `admin_programme_edit` - that
+            // address now opens this very surface, and pointing the button on
+            // it back at itself would be a loop.
+            'advanced' => ['route' => 'admin_programme_settings', 'params' => ['id' => (int) $row['id']]],
         ];
     }
 

@@ -1,29 +1,97 @@
+{#
+    FINDING A PROGRAMME.
+
+    Two modes, decided by the query string and nothing else:
+
+      BROWSE   the default. One level of the tree - the top-level programmes,
+               or what is inside `inside`. The breadcrumb comes back up.
+      SEARCH   `q` or `type` given. The flat, paged list across the WHOLE
+               catalogue, because drilling is useless when you already know
+               what you want and it is three levels down.
+
+    Every title links to `admin_programme_edit`, which opens that programme's
+    own page with editing on - the same thing the editing surface's tree panel
+    does with its nodes. The list's job is to FIND a programme; the settings
+    form is a secondary action on the row and "All settings" on the page.
+
+    "Inside" follows `parent_id`. "Contents" follows `membership`, which is
+    what a gallery's pictures and a collection's programmes actually are -
+    offering "inside (0)" on a collection holding twelve programmes would be a
+    lie about where its contents live. See CatalogueQueries::level().
+#}
 {% extends 'admin/base.html.twig' %}
 {% import 'admin/_header.html.twig' as ui %}
 
 {% block body %}
+    {% set breadcrumb %}
+        {% if inside %}
+            <a href="{{ path('admin_programmes') }}">Programmes</a>
+            {% for step in trail %}
+                / <a href="{{ path('admin_programmes', {inside: step.id}) }}">{{ step.title }}</a>
+            {% endfor %}
+        {% endif %}
+    {% endset %}
+
     {% set actions %}
         {#- The same primary action as the dashboard: the one button on this
             screen that ends with something published rather than with a row
-            and a next step. The per-type buttons keep their own labels and
-            none of them is primary any more. -#}
-        <a class="ad-button ad-button--primary" href="{{ path('admin_podcast_add') }}">
-            {{ gelicon('basics', 'podcast', 'gel-icon gel-icon--text') }} Add a podcast episode
-        </a>
-        {% for key, label in creatable %}
-            <a class="ad-button" href="{{ path('admin_programme_new', {type: key}) }}">
+            and a next step. It is only primary at the top level - standing
+            inside a series, the thing you came to do is add to THAT. -#}
+        {% if not inside %}
+            <a class="ad-button ad-button--primary" href="{{ path('admin_podcast_add') }}">
+                {{ gelicon('basics', 'podcast', 'gel-icon gel-icon--text') }} Add a podcast episode
+            </a>
+        {% endif %}
+        {% if container %}
+            <a class="ad-button ad-button--primary" href="{{ path('admin_programme_edit', {id: container.id}) }}">
+                {{ gelicon('basics', 'edit-draft', 'gel-icon gel-icon--text') }} Open the page
+            </a>
+            <a class="ad-button" href="{{ path('admin_programme_settings', {id: container.id}) }}">
+                All settings
+            </a>
+            {% if container.type in groupTypes %}
+                {#- A group's CONTENTS are membership rows, so "inside" it -
+                    which is `parent_id` - is nearly always empty while its
+                    page lists things. Offer the list that is actually its
+                    contents, or standing here looks like the contents have
+                    gone. -#}
+                <a class="ad-button" href="{{ path('admin_members', {id: container.id}) }}">
+                    {{ gelicon('basics', 'collection', 'gel-icon gel-icon--text') }} Contents
+                </a>
+            {% endif %}
+        {% endif %}
+        {#- Inside a programme, the kinds that can be created THERE, with the
+            parent travelling in the link: creation is contextual even from
+            the list (docs/admin-editing-design.md section 1). At the top
+            level it is every kind Admin can make, which is what this screen
+            has always offered - a gallery with no programme above it is odd
+            but it is not Admin's place to refuse it here. -#}
+        {% for key, label in (inside ? addable : creatable) %}
+            <a class="ad-button" href="{{ path('admin_programme_new', inside ? {type: key, parent: inside} : {type: key}) }}">
                 {{ gelicon('basics', 'add', 'gel-icon gel-icon--text') }} {{ label }}
             </a>
         {% endfor %}
     {% endset %}
+
     {{ ui.header(
-        'Programmes',
-        'Brands, series, episodes, clips, galleries and collections - one table, one tree. The
-         counts below are the denormalised ones the public pages actually read.',
-        null,
+        container ? container.title : 'Programmes',
+        container
+            ? (container.type in groupTypes
+                ? 'What has been created inside this ' ~ (types[container.type]|default(container.type))|lower ~ '.
+                   What it SHOWS on its page is its contents, which is a different list - the
+                   button above opens it.'
+                : 'What is inside this ' ~ (types[container.type]|default(container.type))|lower ~ '. Open
+                   one to edit its page; go further in to find what is inside it.')
+            : 'The top of the catalogue. Open a programme to edit its page, or go inside it to
+               find a series or an episode. The counts are the denormalised ones the public pages
+               actually read.',
+        inside ? breadcrumb : null,
         actions
     ) }}
 
+    {#- Search is catalogue-wide and deliberately does NOT carry `inside`: a
+        search scoped to the level you happen to be standing on is a search
+        that cannot find the thing you are looking for. -#}
     <form class="ad-filter" method="get" action="{{ path('admin_programmes') }}">
         <div class="ad-filter__field">
             <label class="ad-field__label" for="q">Title or pid</label>
@@ -41,17 +109,31 @@
             </div>
         </div>
         <button type="submit" class="ad-button">
-            {{ gelicon('basics', 'search', 'gel-icon gel-icon--text') }} Filter
+            {{ gelicon('basics', 'search', 'gel-icon gel-icon--text') }} Search everything
         </button>
-        {% if search or type %}
-            <a class="ad-button ad-button--quiet" href="{{ path('admin_programmes') }}">Clear</a>
+        {% if searching %}
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_programmes') }}">Back to browsing</a>
         {% endif %}
     </form>
 
+    {% if searching %}
+        <p class="ad-u-muted">
+            Searching the whole catalogue, not just one level - so a result can be anywhere, and
+            the column on the right says where.
+        </p>
+    {% endif %}
+
     {% if rows is empty %}
         <p class="ad-empty">
-            {% if search or type %}
+            {% if searching %}
                 Nothing matches that.
+            {% elseif container and container.type in groupTypes %}
+                Nothing has been created inside {{ container.title }}, which is usual: what a
+                {{ (types[container.type]|default(container.type))|lower }} shows is its contents,
+                and that is the Contents list above.
+            {% elseif container %}
+                Nothing inside {{ container.title }} yet.
+                {% if addable is not empty %}Add the first one above.{% endif %}
             {% else %}
                 Nothing in the catalogue yet. Start with a brand.
             {% endif %}
@@ -63,7 +145,7 @@
                     <tr>
                         <th>Title</th>
                         <th>Type</th>
-                        <th>Parent</th>
+                        <th>{{ searching ? 'Where it is' : 'Inside it' }}</th>
                         <th class="ad-table__numeric" title="aggregated_episodes_count">Eps</th>
                         <th class="ad-table__numeric" title="available_clips_count">Clips</th>
                         <th class="ad-table__numeric" title="aggregated_broadcasts_count">B'casts</th>
@@ -75,6 +157,10 @@
                     {% for row in rows %}
                         <tr>
                             <td class="ad-table__title">
+                                {#- The title opens the PAGE. `admin_programme_edit` resolves the
+                                    id to the pid and sends you to the editing surface, falling
+                                    back to the settings form for a kind that has no page yet - so
+                                    this link is always safe to follow. -#}
                                 <a href="{{ path('admin_programme_edit', {id: row.id}) }}">{{ row.title }}</a>
                                 <span class="ad-table__sub ad-pid">
                                     {{ row.pid }}
@@ -87,9 +173,25 @@
                                 </span>
                             </td>
                             <td><span class="ad-tag">{{ types[row.type]|default(row.type) }}</span></td>
-                            <td class="ad-u-muted">
-                                {% if row.parent_id %}
-                                    <a href="{{ path('admin_programme_edit', {id: row.parent_id}) }}">{{ row.parent_title }}</a>
+                            <td class="ad-u-muted ad-u-nowrap">
+                                {% if searching %}
+                                    {% if row.parent_id %}
+                                        <a href="{{ path('admin_programmes', {inside: row.parent_id}) }}">{{ row.parent_title }}</a>
+                                    {% else %}Top level{% endif %}
+                                {% elseif row.child_count > 0 %}
+                                    <a href="{{ path('admin_programmes', {inside: row.id}) }}">
+                                        {{ gelicon('basics', 'next', 'gel-icon gel-icon--text') }}
+                                        {{ row.child_count }} inside
+                                    </a>
+                                {% elseif row.type in groupTypes %}
+                                    {#- A group's contents are membership rows, so going "inside"
+                                        it by parent_id would show nothing. -#}
+                                    <a href="{{ path('admin_members', {id: row.id}) }}">
+                                        {{ gelicon('basics', 'collection', 'gel-icon gel-icon--text') }}
+                                        {{ row.member_count }} in it
+                                    </a>
+                                {% elseif row.type in containerTypes %}
+                                    Empty
                                 {% else %}-{% endif %}
                             </td>
                             <td class="ad-table__numeric">{{ row.aggregated_episodes_count }}</td>
@@ -103,6 +205,7 @@
                                 {% if row.type in ['episode', 'clip'] %}
                                     <a class="ad-button ad-button--small" href="{{ path('admin_versions', {id: row.id}) }}">Versions</a>
                                 {% endif %}
+                                <a class="ad-button ad-button--small" href="{{ path('admin_programme_settings', {id: row.id}) }}">Settings</a>
                                 {% if row.pid is valid_pid %}
                                     <a class="ad-button ad-button--small" href="{{ path('find_by_pid', {pid: row.pid}) }}">View</a>
                                 {% endif %}
@@ -112,6 +215,11 @@
                 </tbody>
             </table>
         </div>
-        {{ ui.pagination(total, page, perPage, 'admin_programmes', {q: search, type: type}) }}
+        {#- The page links have to keep you on the level you are looking at,
+            or page two of a series' episodes is page two of the top level. -#}
+        {% set pageParams = searching
+            ? {q: search, type: type}
+            : (inside ? {inside: inside} : {}) %}
+        {{ ui.pagination(total, page, perPage, 'admin_programmes', pageParams) }}
     {% endif %}
 {% endblock %}

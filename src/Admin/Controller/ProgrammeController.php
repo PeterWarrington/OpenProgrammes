@@ -6,6 +6,8 @@ namespace App\Admin\Controller;
 use App\Admin\Catalogue\CatalogueQueries;
 use App\Admin\Form\Field;
 use App\Admin\Form\Form;
+use App\Admin\Pid\PidGenerator;
+use App\Admin\Wysiwyg\SurfaceRegistry;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Brand;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Clip;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Collection;
@@ -110,26 +112,164 @@ class ProgrammeController extends AdminController
         'collection' => ['brand', 'series', 'collection'],
     ];
 
+    /**
+     * FINDING A PROGRAMME: a drill-down, with search as the other way in.
+     *
+     * Two modes on one screen, and which one you are in is decided by the
+     * query string alone:
+     *
+     *   BROWSE   no `q` and no `type`. One level of the tree - the top-level
+     *            programmes, or the children of `inside`. Click a row to open
+     *            its page; click "Inside" to go a level down; the breadcrumb
+     *            comes back up. This is the default because it is the only
+     *            mode that answers "what is in this catalogue".
+     *   SEARCH   `q` or `type` given. The flat, paged list this screen used
+     *            to be, across the WHOLE catalogue and not the level you were
+     *            standing on - because drilling is useless when you already
+     *            know what you want and it is three levels down, and a search
+     *            scoped to the level you happen to be in would be a search
+     *            that cannot find it.
+     *
+     * The list's job is to FIND a programme, not to edit one. Every row leads
+     * to that programme's own editing surface (admin_programme_edit, which
+     * opens the page), exactly as the editing surface's tree panel's nodes do.
+     * There is one idea of what "open this programme" means and it is the
+     * same one everywhere.
+     *
+     * `inside` rather than `parent`: principle 5. The author is standing
+     * inside a brand looking at its series, and the word for that is not a
+     * foreign key.
+     */
     public function index(Request $request): Response
     {
         $type = (string) $request->query->get('type', '');
         $search = trim((string) $request->query->get('q', ''));
         $page = max(1, (int) $request->query->get('page', 1));
+        $inside = max(0, (int) $request->query->get('inside', 0));
 
-        $result = $this->catalogue()->coreEntities($type ?: null, $search, $page);
+        $searching = $search !== '' || $type !== '';
+
+        // The programme being looked inside, if any - and if it has gone,
+        // browsing falls back to the top level rather than showing an empty
+        // level belonging to nothing.
+        $container = $inside ? $this->catalogue()->coreEntity($inside) : null;
+        if ($container === null) {
+            $inside = 0;
+        }
+
+        if ($searching) {
+            $result = $this->catalogue()->coreEntities($type ?: null, $search, $page);
+        } else {
+            $result = $this->catalogue()->level($inside ?: null, $page);
+        }
 
         return $this->renderAdmin('admin/programme/index.html.twig', [
             'admin_section' => 'programmes',
-            'admin_title' => 'Programmes',
+            'admin_title' => $container === null ? 'Programmes' : (string) $container['title'],
             'rows' => $result['rows'],
             'total' => $result['total'],
             'page' => $page,
             'perPage' => CatalogueQueries::PER_PAGE,
             'type' => $type,
             'search' => $search,
+            'searching' => $searching,
+            'inside' => $inside,
+            'container' => $container,
+            // Outermost first, so the breadcrumb reads left to right. The
+            // container itself is NOT in it - it is the heading.
+            'trail' => $inside ? $this->catalogue()->ancestorsOf($inside) : [],
+            // Which kinds may be created HERE. At the top level that is a
+            // brand and nothing else; inside a series it is an episode, a
+            // clip, a gallery. Same answer as the create form would give, so
+            // the button cannot offer something the form then refuses.
+            'addable' => $this->addableInside($container),
+            'containerTypes' => CatalogueQueries::CONTAINER_TYPES,
+            // A gallery's and a collection's contents are `membership` rows,
+            // not children, so drilling into one by parent_id would show
+            // nothing while its page lists twelve things. The template offers
+            // "Contents" for these and "Inside" for everything else.
+            'groupTypes' => ['gallery', 'collection', 'season', 'franchise'],
             'types' => CatalogueQueries::ENTITY_TYPES,
             'creatable' => array_intersect_key(CatalogueQueries::ENTITY_TYPES, self::CLASSES),
         ]);
+    }
+
+    /**
+     * OPEN A PROGRAMME: go to its page, with editing turned on.
+     *
+     * `/admin/programmes/{id}` -> `/admin/edit/programmes/{pid}`.
+     *
+     * A redirect rather than a render, because the two addresses identify the
+     * same thing by different keys: ADMIN SCREENS ARE KEYED BY ID AND EDITING
+     * SURFACES BY PID, and resolving one to the other is this method's whole
+     * job. Nothing that links here has to know a pid exists, which is why
+     * every "go to this programme" link in Admin can be the same link.
+     *
+     * Three ways this falls back to the settings form, none of them a 404:
+     *
+     *   - the kind of programme has no editing surface yet (a clip, a
+     *     collection, a season - see
+     *     App\Admin\Wysiwyg\SurfaceRegistry::hasProgrammeSurface);
+     *   - the pid is one the public routes cannot match, which an imported
+     *     catalogue can contain and Admin is exactly the tool for;
+     *   - the row has gone, which is the only case that goes back to the list.
+     *
+     * The editing surface itself will refuse a page it cannot edit, and does
+     * so with a sentence. But being sent somewhere that refuses is a worse
+     * answer than being sent to the screen that works, when Admin already
+     * knows which is which before it generates the link.
+     */
+    public function open(int $id): Response
+    {
+        $row = $this->catalogue()->coreEntity($id);
+        if ($row === null) {
+            $this->problem('That programme no longer exists.');
+
+            return $this->redirectToRoute('admin_programmes');
+        }
+
+        $pid = (string) $row['pid'];
+        $editable = SurfaceRegistry::hasProgrammeSurface((string) $row['type'])
+            && preg_match(PidGenerator::PATTERN, $pid) === 1;
+
+        if (!$editable) {
+            return $this->redirectToRoute('admin_programme_settings', ['id' => $id]);
+        }
+
+        // Generated by the ROUTER from the real public route and then
+        // prefixed, never assembled from string parts: there is one idea of
+        // what a programme's public address is and it lives in
+        // config/routes.yaml.
+        $base = rtrim($this->generateUrl('admin_wysiwyg', ['path' => '']), '/');
+
+        return $this->redirect($base . $this->generateUrl('find_by_pid', ['pid' => $pid]));
+    }
+
+    /**
+     * Which kinds of programme can be created inside this one.
+     *
+     * The inverse of self::PARENTS, so the two cannot drift: a button that
+     * offered an episode inside an episode would lead straight to a form that
+     * refuses it. At the top level (`$container` null) the answer is whatever
+     * may have no parent, which is a brand.
+     *
+     * @param array<string, mixed>|null $container
+     * @return array<string, string> type => label
+     */
+    private function addableInside(?array $container): array
+    {
+        $inside = $container === null ? null : (string) $container['type'];
+
+        $addable = [];
+        foreach (array_keys(self::CLASSES) as $type) {
+            $parents = self::PARENTS[$type] ?? [];
+            $allowed = $inside === null ? $parents === [] : in_array($inside, $parents, true);
+            if ($allowed) {
+                $addable[$type] = CatalogueQueries::ENTITY_TYPES[$type] ?? $type;
+            }
+        }
+
+        return $addable;
     }
 
     public function new(Request $request): Response
@@ -170,6 +310,11 @@ class ProgrammeController extends AdminController
                 return $this->redirectToRoute('admin_versions', ['id' => $entity->getId()]);
             }
 
+            // AND THEN YOU ARE LOOKING AT IT. `admin_programme_edit` opens
+            // the new programme's own page with editing on, so a brand just
+            // created is somewhere you can add an episode to rather than a
+            // form you have to leave. It falls back to this form by itself
+            // for the kinds that have no page yet.
             return $this->redirectToRoute('admin_programme_edit', ['id' => $entity->getId()]);
         }
 
@@ -215,7 +360,10 @@ class ProgrammeController extends AdminController
                 $report
             );
 
-            return $this->redirectToRoute('admin_programme_edit', ['id' => $id]);
+            // Back to the SETTINGS screen, not to the page: somebody who
+            // has just set an embargo flag and a weighting is still working
+            // in here.
+            return $this->redirectToRoute('admin_programme_settings', ['id' => $id]);
         }
 
         return $this->renderAdmin('admin/programme/form.html.twig', [
@@ -228,7 +376,14 @@ class ProgrammeController extends AdminController
                 ? $this->catalogue()->versionsOf($id)
                 : [],
             'children' => $this->children($id),
-            'action' => $this->generateUrl('admin_programme_edit', ['id' => $id]),
+            // Whether there is a page to go back to. A clip, a collection and
+            // a season have no editing surface yet, and offering "Open the
+            // page" on one would reload this very screen - the fallback in
+            // open() is there to keep a link safe, not to make a button that
+            // does nothing.
+            'hasPage' => SurfaceRegistry::hasProgrammeSurface($type)
+                && preg_match(PidGenerator::PATTERN, (string) $row['pid']) === 1,
+            'action' => $this->generateUrl('admin_programme_settings', ['id' => $id]),
         ], $form->wasSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
     }
 
@@ -237,7 +392,7 @@ class ProgrammeController extends AdminController
         if (!$this->auth()->isCsrfTokenValid((string) $request->request->get('_token', ''))) {
             $this->problem('That form had expired. Nothing was deleted.');
 
-            return $this->redirectToRoute('admin_programme_edit', ['id' => $id]);
+            return $this->redirectToRoute('admin_programme_settings', ['id' => $id]);
         }
 
         $row = $this->catalogue()->coreEntity($id);
@@ -262,7 +417,7 @@ class ProgrammeController extends AdminController
                 count($children) === 1 ? '' : 's'
             ));
 
-            return $this->redirectToRoute('admin_programme_edit', ['id' => $id]);
+            return $this->redirectToRoute('admin_programme_settings', ['id' => $id]);
         }
 
         $title = (string) $row['title'];

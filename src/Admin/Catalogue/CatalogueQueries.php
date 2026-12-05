@@ -351,6 +351,110 @@ class CatalogueQueries
     }
 
     /**
+     * ONE LEVEL OF THE CATALOGUE, FOR THE ADMIN LIST THAT DRILLS INTO IT.
+     *
+     * The same level childrenOf() returns and deliberately not the same
+     * query, because the two answer different questions:
+     *
+     *   childrenOf()  feeds the editing surface's tree panel and a
+     *                 programme's episode list. It is a whole level, never
+     *                 paged, and it carries what a NODE needs - a twisty, a
+     *                 title, an editing address.
+     *   level()       feeds /admin/programmes, which is a list somebody
+     *                 scrolls. It is PAGED, because a brand may have six
+     *                 hundred episodes and a screen is fifty, and it carries
+     *                 the DENORMALISED COUNTERS the list shows - the same
+     *                 numbers the public pages read, which is the only reason
+     *                 that list is worth looking at.
+     *
+     * `child_count` and `member_count` are both here and they are not the
+     * same thing. Drilling into a brand follows `parent_id`; what is inside a
+     * gallery or a collection is `membership` (see membersFor()), so a
+     * collection with twelve programmes in it has twelve members and no
+     * children, and offering "inside (0)" on it would be a lie about where
+     * its contents are. The list offers one affordance or the other on the
+     * strength of these two numbers.
+     *
+     * Ordering is childrenOf()'s, to the character: a level has one order and
+     * seeing it differently in the tree and in the list would be a bug
+     * nobody could name.
+     *
+     * @return array ['rows' => array[], 'total' => int]
+     */
+    public function level(?int $parentId, int $page = 1): array
+    {
+        $where = $parentId === null ? 'c.parent_id IS NULL' : 'c.parent_id = :parent';
+        $params = $parentId === null ? [] : ['parent' => $parentId];
+
+        $total = (int) $this->connection->fetchColumn(
+            'SELECT COUNT(*) FROM core_entity c WHERE ' . $where,
+            $params
+        );
+
+        $offset = max(0, $page - 1) * self::PER_PAGE;
+
+        $rows = $this->connection->fetchAll(
+            'SELECT c.id, c.pid, c.type, c.title, c.parent_id, c.position,'
+            . ' c.aggregated_episodes_count, c.available_clips_count, c.aggregated_broadcasts_count,'
+            . ' c.streamable, c.is_embargoed,'
+            . ' (SELECT COUNT(*) FROM core_entity k WHERE k.parent_id = c.id) AS child_count,'
+            . ' (SELECT COUNT(*) FROM membership m WHERE m.group_id = c.id) AS member_count'
+            . ' FROM core_entity c WHERE ' . $where
+            . ' ORDER BY CASE WHEN c.position IS NULL THEN 1 ELSE 0 END, c.position ASC, c.title ASC'
+            . ' LIMIT ' . self::PER_PAGE . ' OFFSET ' . $offset,
+            $params
+        );
+
+        return ['rows' => $rows, 'total' => $total];
+    }
+
+    /**
+     * Everything above `$id`, outermost first - the trail back up.
+     *
+     * Read out of the denormalised `ancestry` column rather than walked, for
+     * the reason decorate() reads it: it is one query however deep the tree
+     * is, and App\Admin\Denormalisation\Denormaliser keeps it true.
+     *
+     * @return array[] each: id, pid, type, title
+     */
+    public function ancestorsOf(int $id): array
+    {
+        $ancestry = (string) $this->connection->fetchColumn(
+            'SELECT ancestry FROM core_entity WHERE id = :id',
+            ['id' => $id]
+        );
+
+        $ids = $this->ancestryIds($ancestry);
+        // The last element is the row itself; the trail is everything above.
+        array_pop($ids);
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $found = $this->connection->fetchAll(
+            'SELECT id, pid, type, title FROM core_entity WHERE id IN (?)',
+            [$ids],
+            [Connection::PARAM_INT_ARRAY]
+        );
+
+        $byId = [];
+        foreach ($found as $one) {
+            $byId[(int) $one['id']] = $one;
+        }
+
+        // In ANCESTRY order, not the order the IN() came back in.
+        $trail = [];
+        foreach ($ids as $one) {
+            if (isset($byId[$one])) {
+                $trail[] = $byId[$one];
+            }
+        }
+
+        return $trail;
+    }
+
+    /**
      * A programme's own children, for the episode list on its page.
      *
      * Deliberately the same query as childrenOf(): a programme's episode list

@@ -293,6 +293,22 @@ class CatalogueApiController extends AdminJsonController
                     'id' => (int) $row['parent_id'],
                     'title' => (string) ($row['parent_title'] ?? ''),
                 ],
+                // THE DESCRIPTION AS STORED, which is not what the page
+                // shows. A map renders the synopsis through
+                // App\DsShared\Utilities\Synopsis with a length limit, and
+                // over that limit it renders the SHORT one and the long one
+                // together behind a "Show more" toggle. So the text on the
+                // page is two texts and some furniture, and the editing
+                // surface cannot read the field back out of it - which is
+                // exactly the case this endpoint exists for.
+                'description' => (string) ($row['long_synopsis'] ?? ''),
+                // The picture this programme is stored as pointing at, or
+                // null - which is NOT the same as the page showing none. A
+                // blank `image_id` inherits the parent's, and a reader sees
+                // that one; the panel has to say so or "no picture" reads as
+                // a fault.
+                'picture' => $this->pictureCard($this->intOrNull($row['image_id'] ?? null)),
+                'inheritsPicture' => $row['image_id'] === null && $row['parent_id'] !== null,
             ],
             'promotions' => $promotions,
             'children' => $children,
@@ -1395,6 +1411,40 @@ class CatalogueApiController extends AdminJsonController
         ];
     }
 
+    /**
+     * One picture, named and shown, for a panel that offers to change it.
+     *
+     * Nobody recognises a picture by its reference, which is the whole
+     * argument behind the picker: the title and a thumbnail, and the
+     * thumbnail is extension-aware (App\Admin\Media\PictureThumbnail) because
+     * a PNG used to show as a placeholder in a panel while rendering
+     * correctly on the page.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function pictureCard(?int $imageId): ?array
+    {
+        if ($imageId === null) {
+            return null;
+        }
+
+        $row = $this->em()->getConnection()->fetchAssoc(
+            'SELECT id, pid, title FROM image WHERE id = :id',
+            ['id' => $imageId]
+        );
+
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $row['id'],
+            'pid' => (string) $row['pid'],
+            'title' => (string) $row['title'],
+            'thumbnail' => $this->thumbnail((string) $row['pid']),
+        ];
+    }
+
     // =======================================================================
     // CHILDREN: episodes, series, clips
     // =======================================================================
@@ -1449,7 +1499,9 @@ class CatalogueApiController extends AdminJsonController
             // Where to go to give it a version, a broadcast and a file. Said
             // rather than done, because an author adding twelve episodes
             // wants to stay here.
-            'advancedUrl' => $this->generateUrl('admin_programme_edit', ['id' => (int) $child->getId()]),
+            // "All settings" for the thing just created: the FORM, not
+            // `admin_programme_edit`, which opens the editing surface.
+            'advancedUrl' => $this->generateUrl('admin_programme_settings', ['id' => (int) $child->getId()]),
             'versionsUrl' => in_array($type, CatalogueQueries::ITEM_TYPES, true)
                 ? $this->generateUrl('admin_versions', ['id' => (int) $child->getId()])
                 : null,

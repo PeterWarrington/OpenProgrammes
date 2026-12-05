@@ -108,8 +108,39 @@ admin_programme_new:
     defaults: { _controller: App\Admin\Controller\ProgrammeController::new }
     methods: [GET, POST]
 
+# OPENING A PROGRAMME MEANS OPENING ITS PAGE.
+#
+# `/admin/programmes/{id}` is the one address anything in Admin links to when
+# it means "go to this programme", and what it does is send you to the
+# programme's own editing surface - the real public page with editing turned
+# on. That is principle 1 as a route: you browse to a thing and change it
+# where it is, and the entity form is a fallback.
+#
+# It is a REDIRECT and not a render, because an editing surface is addressed
+# by PID and an admin screen by database id, and only one of the two can be in
+# a URL. The controller resolves the id to the pid; nothing else in Admin has
+# to know a pid exists.
+#
+# Where a kind of programme has no editing surface yet - a clip, a collection,
+# a season (App\Admin\Wysiwyg\SurfaceRegistry::hasProgrammeSurface) - or where
+# an imported row's pid is one the public routes cannot match, this lands on
+# the settings form instead. Falling back is the whole point: the link is
+# always safe to follow and the author is never shown an editing toolbar with
+# nothing under it.
 admin_programme_edit:
     path: /admin/programmes/{id}
+    defaults: { _controller: App\Admin\Controller\ProgrammeController::open }
+    requirements: { id: '\d+' }
+    methods: [GET]
+
+# ALL SETTINGS. The entity form, demoted rather than deleted: it is still the
+# only route to versions, broadcasts, media, the embargo flag, weighting and
+# the podcast feed's metadata, and it is what the editing surface's "All
+# settings" button opens (App\Admin\Wysiwyg\SubjectResolver supplies the
+# address). `/settings` cannot collide with `/versions`, `/members` or
+# `/contributions` below.
+admin_programme_settings:
+    path: /admin/programmes/{id}/settings
     defaults: { _controller: App\Admin\Controller\ProgrammeController::edit }
     requirements: { id: '\d+' }
     methods: [GET, POST]

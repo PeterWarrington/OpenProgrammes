@@ -5,7 +5,7 @@
 {% block body %}
     {% set breadcrumb %}
         <a href="{{ path('admin_programmes') }}">Programmes</a> /
-        <a href="{{ path('admin_programme_edit', {id: item.id}) }}">{{ item.title }}</a> /
+        <a href="{{ path('admin_programme_settings', {id: item.id}) }}">{{ item.title }}</a> /
         <a href="{{ path('admin_versions', {id: item.id}) }}">Versions</a>
     {% endset %}
 
