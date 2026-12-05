@@ -20,3 +20,6 @@ config/parameters.yaml
 
 # macOS
 .DS_Store
+
+# Screenshots from local/bin/browser.sh
+local/browser/screenshots/
