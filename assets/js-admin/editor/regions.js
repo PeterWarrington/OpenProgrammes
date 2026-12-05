@@ -94,6 +94,15 @@ const OFFERS = {
         emptyHint: 'A gallery holds pictures by membership, so adding one here does not move '
             + 'it out of the picture library.',
     },
+    // NOT a region that contains things: the availability panel holds the
+    // programme's own description and picture, so the affordance OPENS them
+    // rather than adding one more of them. `count` is therefore never
+    // consulted for it and it never gets the empty invitation - there is
+    // always exactly one description and one picture, even when both are
+    // blank, and "nothing here yet" would be the wrong sentence.
+    facts: {
+        add: 'Description and picture',
+    },
 };
 
 export class Regions {
@@ -128,6 +137,8 @@ export class Regions {
             if (kind === 'promotions' || kind === 'children'
                 || kind === 'credits' || kind === 'members') {
                 this.container(element, kind);
+            } else if (kind === 'facts') {
+                this.opener(element, 'facts');
             } else if (kind === 'promotion') {
                 const handle = this.item(element, 'promotion');
                 if (handle) {
@@ -179,6 +190,53 @@ export class Regions {
             document.querySelectorAll('.' + ROOT_CLASS),
             (element) => element.classList.remove(ROOT_CLASS, EMPTY_CLASS),
         );
+    }
+
+    /**
+     * A region that OPENS something rather than adding to it.
+     *
+     * The availability panel is a programme's own description and picture:
+     * there is always exactly one of each, even when both are blank, so there
+     * is nothing to count and nothing to invite. It gets one quiet button and
+     * no empty state - `wy-region--empty`'s invitation would read "nothing
+     * here yet" about a field that exists and happens to be empty, which is
+     * a different thing and a confusing one.
+     */
+    opener(element, kind) {
+        const accepts = element.getAttribute('data-edit-accepts') || '';
+        const offer = OFFERS[accepts];
+        if (!offer) {
+            return;
+        }
+
+        element.classList.add(ROOT_CLASS);
+
+        const bar = document.createElement('div');
+        bar.className = 'wy-region__bar';
+
+        const label = element.getAttribute('data-edit-label') || '';
+        if (label) {
+            const name = document.createElement('span');
+            name.className = 'wy-region__name';
+            name.textContent = label;
+            bar.appendChild(name);
+        }
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'wy-button wy-button--small ' + AFFORDANCE;
+        button.textContent = offer.add;
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (this.hooks.onOpen) {
+                this.hooks.onOpen(accepts, element);
+            }
+        });
+        bar.appendChild(button);
+
+        element.insertBefore(bar, element.firstChild);
+        this.injected.push(bar);
     }
 
     /**

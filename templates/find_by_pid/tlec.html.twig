@@ -63,7 +63,23 @@
             the three is filled in, and the editing attribute names the LONG
             one, because that is the one a person typing a longer description
             means to be writing. -#}
-        <div class="p-g-p leading-gap"><div class="br-box-secondary island"{{ edit_field('longSynopsis', {kind: 'multiline', label: 'Description'}) }}>{{ programme.getLongestSynopsis() }}</div></div>
+        {#- The region as well as the inline field, and both are needed.
+
+            The inline field edits the description where it is, which is the
+            right thing when the page shows the stored value verbatim - and
+            with no map it does. The REGION is how the PICTURE is reached, and
+            a brand with no episodes has no map (MapPresenter::showMap() is
+            `getAggregatedEpisodesCount() or hasComingSoon()`), so without it
+            a brand just created - the first-run case - would have no way to
+            be given a picture at all.
+
+            The region goes on the OUTER element and the field on the inner
+            one, so neither has to share an element with the other. Both
+            render unconditionally in this branch. -#}
+        <div class="p-g-p leading-gap"{{ edit_region('facts', {
+            label: 'Description and picture',
+            accepts: 'facts',
+        }) }}><div class="br-box-secondary island"{{ edit_field('longSynopsis', {kind: 'multiline', label: 'Description'}) }}>{{ programme.getLongestSynopsis() }}</div></div>
     {% endif %}
 
     <div class="p-g-p">

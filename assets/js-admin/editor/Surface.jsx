@@ -22,6 +22,7 @@ import Credits from './Credits.jsx';
 import Inspector from './Inspector.jsx';
 import Members from './Members.jsx';
 import Move from './Move.jsx';
+import Facts from './Facts.jsx';
 import Nav from './Nav.jsx';
 import Promotion, { AddPromotion } from './Promotion.jsx';
 import Tree from './Tree.jsx';
@@ -170,6 +171,15 @@ export default function Surface({ api, config }) {
                     setPanel('credits');
                 } else if (accepts === 'member' || accepts === 'picture') {
                     setPanel('members');
+                }
+            },
+            // A region that OPENS what it already holds rather than adding
+            // one more. The availability panel is the programme's own
+            // description and picture: one of each, always there, sometimes
+            // blank.
+            onOpen: (accepts) => {
+                if (accepts === 'facts') {
+                    setPanel('facts');
                 }
             },
             onSelect: (kind, id) => {
@@ -412,6 +422,7 @@ export default function Surface({ api, config }) {
         || panel === 'credits'
         || panel === 'members'
         || panel === 'move'
+        || panel === 'facts'
         || panel === 'add-promotion'
         || (panel === 'promotion' && selectedPromotion !== null)
         || (panel === 'inspector' && isDocument && selected !== null);
@@ -468,6 +479,15 @@ export default function Surface({ api, config }) {
                     members={members}
                     onStatus={say}
                     onChanged={(answer) => refresh(answer)}
+                    onClose={() => setPanel('inspector')}
+                />
+            ) : null}
+
+            {panel === 'facts' && programme ? (
+                <Facts
+                    api={api}
+                    programme={programme}
+                    onStatus={say}
                     onClose={() => setPanel('inspector')}
                 />
             ) : null}

@@ -2188,6 +2188,270 @@ input, and `admin-editor.js` is loaded only by the editing shell.
   * **`network` and `master_brand`** have no search job, by choice.
   * **Segments** have no panel and no page of their own.
 
+Finding a programme, and opening it
+-----------------------------------
+
+`/admin/programmes` used to be a flat list of every row in `core_entity`,
+newest first, fifty at a time. That is a report, not a way to find anything:
+the catalogue is a tree and the list flattened it, so the only way to work out
+where an episode sat was to read its parent column and search again.
+
+### The drill-down
+
+It is now **one level at a time**, with two modes decided by the query string
+and nothing else:
+
+| query string | what you get |
+|---|---|
+| nothing | the top-level programmes (`parent_id IS NULL`) |
+| `?inside=<id>` | what is inside that programme, with a breadcrumb back up |
+| `?q=` or `?type=` | the old flat list, across the **whole** catalogue |
+
+Search is deliberately **not** scoped to the level you are standing on. A
+search that can only find things in the folder you already opened is a search
+that cannot find the thing you were looking for, and knowing the title is the
+case where drilling is the wrong tool - three levels of clicking to reach
+something you could name. The two modes are the two ways people actually
+arrive, and the screen does not pretend one of them is enough.
+
+`inside` rather than `parent`, because principle 5: the author is standing
+inside a brand looking at its series, and the word for that is not a foreign
+key.
+
+### "Inside it" and "Contents" are different columns on purpose
+
+Drilling follows `core_entity.parent_id`. What a **gallery** or a
+**collection** shows on its page is the `membership` table (see
+`CatalogueQueries::membersFor()`), which is a different list entirely - a
+collection holding twelve programmes has twelve members and, usually, no
+children at all.
+
+So the list offers one affordance or the other, on the strength of two
+subqueries in `CatalogueQueries::level()`:
+
+  * `child_count > 0` -> "n inside", which drills in;
+  * a group type -> "n in it", which opens `/admin/programmes/{id}/members`.
+
+Standing inside a collection says so in as many words, and offers the Contents
+button, rather than showing an empty level and letting somebody conclude their
+collection had been emptied.
+
+### `CatalogueQueries::level()` is not `childrenOf()`, and the docblock says why
+
+They return the same level and they answer different questions.
+`childrenOf()` feeds the editing surface's tree panel and a programme's
+episode list: a whole level, never paged, carrying what a *node* needs.
+`level()` feeds this screen: **paged**, because a brand may have six hundred
+episodes and a screen holds fifty, and carrying the **denormalised counters**
+the list shows - which are the same numbers the public pages read, and the
+only reason the list is worth looking at. The ordering is `childrenOf()`'s to
+the character, because a level has one order and seeing it differently in the
+tree and in the list would be a bug nobody could name.
+
+### `/admin/programmes/{id}` opens the page
+
+This is the one address anything in Admin links to when it means "go to this
+programme", and what it does is **send you to the programme's own editing
+surface** - the real public page with editing turned on. Principle 1 as a
+route.
+
+It is a redirect and not a render, because **admin screens are keyed by id and
+editing surfaces by pid**, and only one of the two can be in a URL.
+`ProgrammeController::open()` resolves the id to the pid and generates the
+address through the router (`admin_wysiwyg` + `find_by_pid`), never by string
+concatenation. Nothing else in Admin has to know a pid exists, which is why
+every "go to this programme" link in Admin can be the same link.
+
+A podcastable brand resolves in two hops and that is correct:
+`/admin/programmes/9` -> `/admin/edit/programmes/<pid>` ->
+`/admin/edit/programmes/<pid>/episodes/downloads`, because
+`App\Controller\FindByPid\TlecController` redirects the brand page to the
+downloads page and `WysiwygController` follows in-site redirects to editable
+routes.
+
+### It falls back to the form rather than 404ing
+
+Three cases land on `/admin/programmes/{id}/settings` instead:
+
+  * the **kind** of programme has no editing surface yet - a clip, a
+    collection, a season;
+  * the **pid** is one the public routes cannot match, which an imported
+    catalogue can contain and Admin is exactly the tool for;
+  * the row has gone, which is the only case that goes back to the list.
+
+The editing surface would refuse such a page itself, with a sentence. But
+being sent somewhere that refuses is a worse answer than being sent to the
+screen that works, when Admin already knows which is which before it generates
+the link.
+
+**Which kinds have a page** is
+`App\Admin\Wysiwyg\SurfaceRegistry::hasProgrammeSurface()`. It has to be a
+second list beside `SURFACES`, because `find_by_pid` is **one route that
+dispatches on the row's type** (`App\EventSubscriber\FindByPidRouterSubscriber`
+turns it into one of the `App\Controller\FindByPid\*` controllers), so being
+in `SURFACES` says "a programme page is editable" without saying which
+*shapes* of programme page have had their regions marked up. Today:
+
+    brand  series  episode  gallery    a marked-up template
+    clip  collection  season  franchise    not yet
+
+`tests/Admin/Wysiwyg/SurfaceRegistryTest.php` **proves the claim** rather than
+trusting it: it holds its own type -> template map and reads whether that
+template contains `edit_field(` or `edit_region(`, so the registry cannot
+claim a surface that has not been marked up, and cannot forget one that has.
+It fails on both halves - verified by flipping `collection` to `true`, which
+is the exact mistake it exists to catch.
+
+### The form screen moved behind "All settings"
+
+`/admin/programmes/{id}/settings`, route name `admin_programme_settings`. It
+is **demoted, not deleted**: it is still the only route to versions,
+broadcasts, media, the embargo flag, position and weighting, and the podcast
+feed's metadata. Two things point at it, and both of them did before:
+
+  * "All settings" on every editing surface
+    (`App\Admin\Wysiwyg\SubjectResolver` supplies the address, and had to be
+    repointed - `admin_programme_edit` now opens the surface, so the button on
+    it would have been a loop);
+  * the row's own "Settings" button in the list.
+
+Its own header gained an **"Open the page"** button, shown only where there is
+a page - a clip's would have reloaded the settings screen, which is the
+fallback keeping a link safe rather than a button that does nothing. Its
+breadcrumb now goes back to the **level** the programme is on, not to the top
+of the catalogue, or the drilling you did to get there would be undone by the
+way back.
+
+Everything in Admin that cross-references a programme ("the programme this
+broadcast is for", "where this picture is used") opens the page. The
+breadcrumbs of the screens that hang off the settings form - versions,
+contents, credits - go back to the settings form, because that is the chain
+they are part of.
+
+### Creating from the list is still contextual
+
+The "Series", "Episode", "Clip" buttons in the header are the kinds that can
+be created **where you are standing**, with the parent travelling in the link,
+so creation from the list is contextual too (design doc section 1). The set is
+computed by inverting `ProgrammeController::PARENTS`, so a button cannot offer
+something the form then refuses. At the top level every creatable kind is
+offered, which is what this screen has always done.
+
+Creating a brand or a series now lands on **its page**, not on the form: a
+brand just created is somewhere you can add an episode to. An episode or a
+clip still goes to its versions screen, because it is not playable or
+schedulable without one.
+
+The programme's description and its picture
+------------------------------------------
+
+Two of the three things the root programme page still could not change about
+itself. They are one panel, because they are the same part of the page
+(section 4 of `docs/admin-editing-design.md`: "availability panel - synopsis,
+image picker").
+
+### Why the description is a panel and not an inline field
+
+Everything else that is plain text on a programme page is edited where it is,
+and on a brand page **with no map** the description still is - `tlec.html.twig`
+renders `getLongestSynopsis()` verbatim there, so `contenteditable` over it is
+honest.
+
+Where there **is** a map, it is not.
+`App\DsShared\Utilities\Synopsis` is given a length limit (250 on a brand
+page, 300 on a podcast page), and over that limit it renders **the short
+synopsis and the long one together** behind a "Show more" toggle, labels and
+all. The text on the page is then two texts and some furniture, and making it
+editable in place would save the furniture as the description.
+
+So the panel reads the stored value from
+`GET /admin/api/catalogue/programme/{id}` - which exists for exactly this, the
+values *behind* the page - and writes it back whole through the same
+`/admin/api/edit/field` endpoint every other field uses. That endpoint already
+accepted `longSynopsis` and `image` on a programme; the gap was entirely in
+the UI.
+
+**A latent version of the same bug is still in `podcast.html.twig`**, whose
+inline description field wraps `ds_shared('synopsis', entity.synopses, 300)`.
+A podcast description over 300 characters would be editable in place and would
+save the toggle's text with it. It is not reached by this wave's change and is
+worth fixing the same way.
+
+### The picture is the picker that already existed
+
+`for="picture"` - the one the featured-item inspector and the block editor
+use, which browses the shared `image` library and uploads into it in the same
+panel. An `image` row is referenced by programmes, galleries, promotions and
+blocks alike, so choosing one here is not a private copy for this page.
+
+Changing it **reloads**, because the server answers `reload: true` and is
+right: the picture appears several times on a programme page at several sizes,
+chosen by the real templates, and patching one of them in place would leave
+the others showing the old one.
+
+**No picture of its own is not the same as no picture.** A blank `image_id`
+inherits the parent's, and that inherited one is what a reader sees, so the
+panel says which of the two situations it is - `inheritsPicture` in the API
+answer. Saying "none" without that reads as a fault.
+
+### The region is on the outer box, and that is the whole trick
+
+`edit_region('facts', ...)` goes on:
+
+  * `src/DsAmen/Presenters/Section/Map/SubPresenter/programme_info.html.twig` -
+    the `div.br-box-secondary[data-map-column="programme-info"]`, the outer
+    box of the availability panel;
+  * `templates/find_by_pid/tlec.html.twig` - the `div.p-g-p.leading-gap` that
+    wraps the no-map description, with the inline field left on the inner div.
+
+Both of those render **unconditionally**. Everything inside them does not: the
+image is skipped on a mini map, the synopsis is only rendered when there is
+one. A brand with no description and no picture of its own would otherwise
+have nothing on the page to click - the first of the three catches in section
+7, and the same shape as the blank-article bug that cost a previous wave.
+
+**Both branches are needed, and the second one is the first-run case.**
+`MapPresenter::showMap()` is `getAggregatedEpisodesCount() or hasComingSoon()`,
+so a brand that has just been created has no map at all. Without the region in
+the no-map branch, a brand could not be given a picture until it had an
+episode.
+
+Verified on a brand created with nothing on it: the editing render carries
+`data-edit-region="facts"`, the `longSynopsis` field, the programme name and
+the promotions region with `data-edit-count="0"`. Both writes round-trip
+through the API, and clearing the picture puts `image_id` back to NULL.
+
+### `facts` is a region that OPENS, not one that adds
+
+`regions.js` gained `opener()` beside `container()`. The difference is real:
+a promotions region holds n cards and invites you to add one more, so it has a
+count and an empty state. The availability panel holds **one** description and
+**one** picture, always, sometimes blank - so there is nothing to count, and
+`wy-region--empty`'s "nothing here yet" would be the wrong sentence about a
+field that exists and happens to be empty.
+
+### The navigation strip: already editable, and why it is not clickable
+
+The **Navigation** button is in the editing toolbar on every surface, and the
+panel is scoped to the right programme: `SubjectResolver::navProgramme()`
+resolves the page to its `tleo_id`, so a brand, its series and its episodes
+all edit the one strip they share. Verified: `programmePid` is `b006q2x0` on
+all three.
+
+What the strip does **not** have is an affordance on itself, and it cannot
+have a server-rendered one. The `<ul class="br-nav br-nav--programme">` that
+holds it is built by `App\Branding\SiteChrome`, whose markup is **cached** -
+that is the entire reason `App\Branding\BrandingPlaceholderResolver` exists
+and substitutes the title and the nav items per request. An editing attribute
+written into the chrome would be cached and served to readers. The resolver
+can only replace the items *inside* the `<ul>`, and wrapping them in an extra
+element would add an element the published page does not have, which
+`local/bin/wysiwyg-structural-identity.sh` would catch.
+
+So making the strip itself clickable has to be done **client-side**, from the
+editor, which is the same constraint as the floating admin button on public
+pages. It was not done here.
+
 Brand identity
 --------------
 

@@ -147,8 +147,8 @@ The seed-stripping wave. Verified mechanically; nobody has looked at it.
       `brand_tagline` renders nothing when unset; duplicate podcast title,
       self-referential "belongs to" box and broken-image glyph all fixed.
 
-Landed this wave, not yet seen in a browser
-------------------------------------------
+Landed last wave, not yet seen in a browser
+-------------------------------------------
 
 - [x] **The podcast quick-add button.** "Add a podcast episode", the primary
       action on `/admin` and `/admin/programmes`. Title, audio file,
@@ -177,12 +177,79 @@ Landed this wave, not yet seen in a browser
 - [x] **`document-round-trip.sh` finds the documents** instead of carrying the
       literal list `1 2 3 4` while `--demo` seeds five.
 
+Landed this wave, not yet seen in a browser
+------------------------------------------
+
+- [x] **`/admin/programmes` is a drill-down, and `/admin/programmes/{id}`
+      opens the page.** One level at a time (`?inside=<id>`) with a breadcrumb
+      back up, search kept as the other way in and deliberately NOT scoped to
+      the level you are standing on. `CatalogueQueries::level()` is paged and
+      carries the denormalised counters, which is what makes it a sibling of
+      `childrenOf()` rather than a caller of it; `ancestorsOf()` reads the
+      trail out of `ancestry` in one query.
+      `/admin/programmes/{id}` -> `ProgrammeController::open()` resolves the
+      **id** to the **pid** and redirects to the editing surface, which is
+      where that knowledge belongs; a podcastable brand lands on its downloads
+      surface in two hops because `WysiwygController` follows the redirect.
+      A kind with no surface yet (clip, collection, season), an unroutable
+      pid, or a row that has gone fall back to the form instead of 404ing.
+      The form moved to `/admin/programmes/{id}/settings`
+      (`admin_programme_settings`) behind "All settings", which had to be
+      repointed or the button would have looped back onto its own page.
+      A gallery's and a collection's contents are `membership`, not children,
+      so the list offers "Contents" for those and "Inside" for everything
+      else - drilling into a collection by `parent_id` would otherwise show
+      nothing while its page lists twelve things.
+      `tests/Admin/Wysiwyg/SurfaceRegistryTest.php` proves the "this kind has
+      a page" claim against the templates themselves (9 tests), and fails if
+      a type is claimed before its template is marked up **or** marked up and
+      not claimed. PHPUnit is therefore **2750 / 8400** now, same 1 error and
+      1 failure.
+
+- [x] **The root programme page's description and picture.** One panel
+      ("Description and picture"), because they are one part of the page.
+      `edit_region('facts')` on the availability panel's OUTER box in
+      `programme_info.html.twig` and on the no-map wrapper in
+      `tlec.html.twig` - both render unconditionally, which matters because a
+      brand with no episodes has no map at all
+      (`MapPresenter::showMap()` is `getAggregatedEpisodesCount() or
+      hasComingSoon()`), so without the second one a brand just created could
+      not be given a picture.
+      The description is a PANEL and not an inline field on purpose: over its
+      length limit `DsShared\Utilities\Synopsis` renders the short synopsis
+      AND the long one behind a "Show more" toggle, so the text on the page is
+      two texts and some furniture and `contenteditable` over it would save
+      the furniture. The stored value comes from
+      `/admin/api/catalogue/programme/{id}`, which gained `description`,
+      `picture` and `inheritsPicture`; both writes go through the existing
+      `/admin/api/edit/field`, which already accepted `longSynopsis` and
+      `image`. The picture reuses the existing `for=picture` picker.
+      `regions.js` gained `opener()` beside `container()`: a region holding
+      exactly one description and one picture has nothing to count and no
+      "nothing here yet" state.
+      Proved on a brand created with nothing on it - the facts region, the
+      synopsis field, the name and a promotions region with count 0 are all
+      there, and both writes round-trip.
+- [x] **The navigation is already editable from the programme page** and
+      correctly scoped (`programmePid` is the tleo's on a brand, its series
+      and its episodes alike). What was NOT done is an affordance on the strip
+      itself, and there is a reason to write down: the `<ul class="br-nav
+      br-nav--programme">` comes from `App\Branding\SiteChrome`, whose markup
+      is CACHED - which is why `BrandingPlaceholderResolver` substitutes into
+      it per request. A server-rendered editing attribute there would be
+      cached and served to readers, and wrapping the items in a new element
+      would break structural identity. It has to be client-side, the same
+      constraint as the floating admin button.
+
 Next
 ----
 
-- [ ] `/admin/programmes` drill-down, and `/admin/programmes/{id}` opening the
-      editor.
-- [ ] Edit description, image and nav from the root programme page.
+- [ ] Make the nav strip itself clickable, client-side (see above).
+- [ ] `podcast.html.twig`'s inline description field wraps
+      `ds_shared('synopsis', entity.synopses, 300)`, so a podcast description
+      over 300 characters is editable in place and would save the "Show more"
+      toggle's text with it. Same bug the facts panel exists to avoid; not
+      reached by this wave.
 - [ ] Profile key facts panel.
 - [ ] Collection and season pages (still "It Lives!").
 - [ ] "On iPlayer" → "On Demand" across `translations/programmes/*.po`.
@@ -293,7 +360,8 @@ requires those to match under the same normalisation. That control is the
 reason the result means anything, and it has now caught four separate sources
 of per-request nonces that would otherwise have produced false passes.
 
-PHPUnit baseline: **2741 tests, 8383 assertions, 1 error, 1 failure.** The
+PHPUnit baseline: **2750 tests, 8400 assertions, 1 error, 1 failure.** (It was
+2741 / 8383 until `tests/Admin/Wysiwyg/SurfaceRegistryTest.php` added nine.) The
 error and the failure are consequences of two unavailable private BBC packages
 and are expected. If the count moves, say why. The node suites are
 **25 of 25** (document model) and **22 of 22** (form picker).

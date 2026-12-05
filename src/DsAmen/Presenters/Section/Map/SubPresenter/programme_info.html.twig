@@ -1,4 +1,28 @@
-<div class="br-box-secondary" data-map-column="programme-info">
+{#- EDITING: the availability panel, which is where a programme's DESCRIPTION
+    and its PICTURE are shown (section 4 of docs/admin-editing-design.md:
+    "availability panel - synopsis, image picker").
+
+    THE REGION IS ON THE OUTER BOX, WHICH ALWAYS RENDERS. Everything inside it
+    is conditional - the image is skipped on a mini map, the synopsis is only
+    rendered when there is one - so a brand with no description and no picture
+    of its own would otherwise have nothing on the page to click, which is the
+    first of the three catches in section 7 and the bug that cost a previous
+    wave a whole wave. Checked by local/bin/wysiwyg-blank-page.sh.
+
+    IT IS A PANEL AND NOT AN INLINE FIELD, deliberately. Over its length limit
+    App\DsShared\Utilities\Synopsis renders the SHORT synopsis and the long
+    one together behind a "Show more" toggle, so the text on the page is two
+    texts and some furniture; making that `contenteditable` would save the
+    furniture as the description. The panel reads the stored value from
+    /admin/api/catalogue/programme/{id} instead.
+
+    Nothing here is inside `{% if editing() %}`: `edit_region()` returns the
+    empty string on a public render, so the markup a reader gets is unchanged
+    to the byte and local/bin/wysiwyg-structural-identity.sh proves it. -#}
+<div class="br-box-secondary" data-map-column="programme-info"{{ edit_region('facts', {
+    label: 'Description and picture',
+    accepts: 'facts',
+}) }}>
     {% if not programme_info.showMiniMap %}
         {{ ds_shared('imageEntity', programme_info.getProgrammeContainer().getImage(), programme_info.getDefaultImageSize(), programme_info.getImageSizes(), {'is_lazy_loaded': false}) }}
     {% endif %}
