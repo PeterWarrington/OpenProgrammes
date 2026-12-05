@@ -460,6 +460,40 @@ $wy-panel-width: 22rem;
     font-size: 0.8125rem;
 }
 
+// -- The programme navigation strip ------------------------------------------
+//
+// Injected by `markNavStrip()` in assets/js-admin/editor/regions.js as an
+// `<li>` in the real strip, because the strip cannot carry a server-rendered
+// editing attribute: `App\Branding\SiteChrome`'s markup is CACHED, which is
+// why `BrandingPlaceholderResolver` substitutes into it per request, and an
+// attribute written there would be cached and served to readers.
+//
+// The strip is BRANDED markup - `br-nav`, coloured from the programme's own
+// palette, not from the theme - so this button cannot be the usual
+// outline-on-transparent one: accent-coloured text on a strip the branding
+// may have painted the accent colour is invisible. It takes the accent as a
+// BACKGROUND with `--theme-accent-fg` ink, and a keyline rather than
+// elevation, because this design language has no shadows.
+
+.wy-nav-item {
+    display: inline-flex;
+    align-items: center;
+}
+
+.wy-nav-item .wy-button {
+    border-color: var(--theme-keyline);
+    background-color: var(--theme-accent);
+    color: var(--theme-accent-fg);
+    font-family: var(--theme-font-stack);
+}
+
+.wy-nav-item .wy-button:hover,
+.wy-nav-item .wy-button:focus {
+    border-color: var(--theme-keyline);
+    background-color: var(--theme-accent-hover);
+    color: var(--theme-accent-fg);
+}
+
 // -- One thing inside a region -----------------------------------------------
 
 .wy-item {

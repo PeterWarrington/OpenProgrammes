@@ -47,6 +47,7 @@ import { orderable } from './dragorder.js';
 const ROOT_CLASS = 'wy-region';
 const EMPTY_CLASS = 'wy-region--empty';
 const AFFORDANCE = 'wy-affordance';
+const NAV_CLASS = 'wy-nav-item';
 
 /**
  * What each kind of region offers, in the author's words.
@@ -110,6 +111,74 @@ const OFFERS = {
         add: 'Description and picture',
     },
 };
+
+/**
+ * THE PROGRAMME NAVIGATION STRIP, made clickable - client-side, necessarily.
+ *
+ * The strip is already editable: the "Navigation" button in the bar opens
+ * Nav.jsx, correctly scoped to the TLEO. What it did not have was an
+ * affordance ON ITSELF, and it cannot have a server-rendered one.
+ *
+ * `<ul class="br-nav br-nav--programme">` is built by App\Branding\SiteChrome,
+ * and SiteChrome's markup is CACHED - that is the whole reason
+ * App\Branding\BrandingPlaceholderResolver exists and substitutes the title
+ * and the nav items into it per request. An `edit_region()` attribute written
+ * into the chrome would be cached and then served to READERS. And the
+ * resolver can only replace what is inside the `<ul>`, so wrapping the items
+ * in an extra element would add an element the published page does not have,
+ * which local/bin/wysiwyg-structural-identity.sh would catch.
+ *
+ * So it is injected here, after mount, like every other affordance - the same
+ * constraint as the floating admin button on public pages, and the same
+ * answer.
+ *
+ * Only `br-nav--programme`, not the bare `br-nav` above it. That one is the
+ * site's own strip; this one is the programme's, which is what Nav.jsx edits
+ * by default.
+ *
+ * An `<li class="br-nav__item">` and not a floating button, because the strip
+ * is a list and a list item is what lays out correctly in it at every width -
+ * the alternative is positioning something over a cached element whose height
+ * this file does not know.
+ *
+ * @param {Function} onOpen called when the affordance is used
+ * @returns {Function} removes what was injected
+ */
+export function markNavStrip(onOpen) {
+    const strips = document.querySelectorAll('ul.br-nav--programme');
+    const injected = [];
+
+    Array.prototype.forEach.call(strips, (strip) => {
+        // Idempotent: attach() is called again after a create, and two
+        // buttons in the strip would read as a rendering fault.
+        if (strip.querySelector('.' + NAV_CLASS)) {
+            return;
+        }
+
+        const item = document.createElement('li');
+        item.className = 'br-nav__item ' + NAV_CLASS;
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'wy-button wy-button--tiny ' + AFFORDANCE;
+        button.textContent = 'Edit this navigation';
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onOpen();
+        });
+
+        item.appendChild(button);
+        strip.appendChild(item);
+        injected.push(item);
+    });
+
+    return () => injected.forEach((element) => {
+        if (element.parentNode) {
+            element.parentNode.removeChild(element);
+        }
+    });
+}
 
 export class Regions {
     /**

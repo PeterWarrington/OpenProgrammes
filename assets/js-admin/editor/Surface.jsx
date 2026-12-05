@@ -29,7 +29,7 @@ import Promotion, { AddPromotion } from './Promotion.jsx';
 import Tree from './Tree.jsx';
 import { DocumentEditor } from './editor.js';
 import { InlineFields } from './fields.js';
-import { Regions } from './regions.js';
+import { Regions, markNavStrip } from './regions.js';
 
 /**
  * Keep the editing prefix on in-site links.
@@ -441,6 +441,19 @@ export default function Surface({ api, config }) {
         }
         editor.insertBlock(type).then(() => setDirty(true));
     };
+
+    // ---- the programme navigation strip --------------------------------
+    //
+    // On EVERY surface and not only a programme page, because the strip is
+    // chrome: an article under a programme shows it too, and the "Navigation"
+    // button in the bar has always been available there. Outside the
+    // `isProgramme` effect for that reason, and because the strip is not a
+    // `data-edit-region` - it cannot be one, see markNavStrip().
+    useEffect(() => {
+        const remove = markNavStrip(() => setPanel('nav'));
+
+        return remove;
+    }, []);
 
     // Save on Ctrl/Cmd-S, because an editor you have to reach for the mouse
     // to save is an editor people lose work in.
