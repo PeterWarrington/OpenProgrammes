@@ -36,13 +36,40 @@ and MariaDB under compose, with `APP_ENV=prod`:
 
 Then <http://localhost:8000/programmes>.
 
-`app:seed:catalogue` fills the database with the **example catalogue**: an
-invented small broadcaster with six channels, a dozen programmes, six days of
-schedules, a podcast, galleries, credits, one feature, four profiles and
-playable sample media. It purges first, and it rebuilds the denormalised
-columns at the end, so it is the only command needed. The broadcaster has no
-name in the data - the site's name is the `brand_name` parameter in
-`config/parameters.yaml`.
+**To publish anything you also need an administrator**, and there is
+deliberately no default password:
+
+    docker-compose exec -u www-data php bin/console admin:password
+
+Paste the line it prints into `config/parameters.yaml` under `parameters:`,
+then `docker-compose exec -u www-data php bin/console cache:clear --env=prod`.
+Until you do, every `/admin` request is refused with a page that says exactly
+this. Then sign in at <http://localhost:8000/admin>.
+
+What you get
+------------
+
+**Nothing of anybody else's.** `app:seed:catalogue` creates three channels -
+"TV", "Radio" and "Podcast" - and no programmes, no schedules, no pages and no
+media. A catalogue cannot have nothing at all in it, because a programme has
+to belong to a channel; three is the smallest thing that is still a working
+site, and "Podcast" is there so somebody publishing a podcast is never asked
+which television station it is on. Turn off the ones you do not use under
+*Admin → Channels*.
+
+The site's name is the `brand_name` parameter, not anything in the data.
+
+If you want something to look at before you make your own, add `--demo`:
+
+    docker-compose exec -u www-data php bin/console app:seed:catalogue --demo --force
+
+which adds one TV programme with a series, three episodes and a clip, one
+radio programme with an episode and a clip, a gallery, a collection, a season,
+a featured item, some credits, a week of schedules, an example feature, four
+profiles and two generated media files. It is also what the component
+styleguide and the verification scripts in `local/bin` need. Run the command
+again without `--demo` to get back to an empty catalogue - it purges first
+either way.
 
 **[local/README.md](local/README.md) is the reference** for the stack: how to
 run console commands, composer and the tests against it, how the service

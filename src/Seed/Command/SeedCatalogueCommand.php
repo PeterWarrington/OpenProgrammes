@@ -119,7 +119,7 @@ class SeedCatalogueCommand extends Command
     protected function configure(): void
     {
         $this
-            ->setDescription('Replace the catalogue with two example channels and nothing else (purges first)')
+            ->setDescription('Replace the catalogue with the three default channels and nothing else - no programmes (purges first)')
             ->addOption('demo', null, InputOption::VALUE_NONE, 'Also seed the example programmes, pages and media the styleguide and the verification scripts need')
             ->addOption('no-media', null, InputOption::VALUE_NONE, 'With --demo: skip the sample audio and video; nothing will be playable')
             ->addOption('no-pages', null, InputOption::VALUE_NONE, 'With --demo: skip the example feature and profiles')
