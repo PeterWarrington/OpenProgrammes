@@ -563,8 +563,20 @@ class ProgrammeController extends AdminController
                 ->help('Orders this among its siblings. Blank sorts by first broadcast date, then title.');
         }
 
+        // INHERITED FROM THE PARENT ON A NEW ONE. An episode belongs to the
+        // same channel as the brand it is under - that is what being under it
+        // means - and asking an author to say so again is asking them to
+        // repeat the parent they have just chosen. They can still change it;
+        // this is the default, not a rule, which is why it is a preselected
+        // value and not a hidden field.
+        $inherited = '';
+        if ($row === null && $defaultParent) {
+            $parentRow = $this->catalogue()->coreEntity((int) $defaultParent);
+            $inherited = (string) ($parentRow['master_brand_id'] ?? '');
+        }
+
         $fields[] = Field::select('master_brand', 'Master brand', $this->catalogue()->masterBrandChoices())
-            ->withValue((string) ($row['master_brand_id'] ?? ''))
+            ->withValue((string) ($row['master_brand_id'] ?? $inherited))
             ->narrow()
             ->help($isItem
                 // See VersionController::warnIfAudioCannotPlay() for the whole
@@ -744,7 +756,19 @@ class ProgrammeController extends AdminController
         $entity->setImage($image ? $this->em()->find(Image::class, $image) : null);
 
         $masterBrand = $form->getInt('master_brand');
-        $entity->setMasterBrand($masterBrand ? $this->em()->find(MasterBrand::class, $masterBrand) : null);
+        if ($masterBrand) {
+            $entity->setMasterBrand($this->em()->find(MasterBrand::class, $masterBrand));
+        } elseif ($entity->getId() === null && $entity->getParent() instanceof CoreEntity) {
+            // THE SAME INHERITANCE, FOR THE WAYS IN THAT HAVE NO FIELD: the
+            // "Add an episode" panel on a programme page asks for a title and
+            // nothing else, and a new row with no master brand has no network
+            // and no branding, which on an audio episode also means no
+            // player. Only on a CREATE - blanking the field on something that
+            // exists is an author saying "none", and must stay possible.
+            $entity->setMasterBrand($entity->getParent()->getMasterBrand());
+        } else {
+            $entity->setMasterBrand(null);
+        }
 
         if ($entity instanceof Programme) {
             $entity->setPosition($form->getInt('position'));
