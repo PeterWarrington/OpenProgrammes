@@ -691,6 +691,24 @@ episode form's master-brand help text says so, and attaching audio to an
 episode whose master brand is missing or not ticked produces a flash message
 naming the fix.
 
+### Live links
+
+A service's **Live stream URL** (`/admin/services/services/{id}`) is where
+"watch live" and "listen live" point, and it can be any address at all - a
+YouTube or Twitch stream, an HLS manifest, a page on another site. Set it and a
+programme that is on air now carries a live link; leave it blank and there is
+no live link anywhere, which is the right default for a catalogue with no
+simulcast.
+
+`App\DsShared\Helpers\LiveBroadcastHelper` used to decide this from
+`LIVE_SERVICE_URLS`, a map of one broadcaster's channels to that broadcaster's
+own player routes. Nothing on this site is in it, so no live link had ever been
+rendered. The map is still consulted, after the service's own address, for a
+deployment that really is that broadcaster.
+
+Seen at `/schedules/network/{url_key}/on-now?partial=2013`, which is the
+lazyloaded panel the schedule pages fetch.
+
 ### Media uploads
 
 Admin calls `App\Media\MediaUploader` and never touches storage. Audio and
