@@ -172,7 +172,11 @@
                                     {% if row.pid is not valid_pid %}<span class="ad-tag">unroutable pid</span>{% endif %}
                                 </span>
                             </td>
-                            <td><span class="ad-tag">{{ types[row.type]|default(row.type) }}</span></td>
+                            {#- "Podcast brand", not "Brand", for a show somebody
+                                made with the podcast button: `is_podcastable` is
+                                the difference they can see on the site, and the
+                                list is where they look for it. -#}
+                            <td><span class="ad-tag">{{ type_label(row) }}</span></td>
                             <td class="ad-u-muted ad-u-nowrap">
                                 {% if searching %}
                                     {% if row.parent_id %}

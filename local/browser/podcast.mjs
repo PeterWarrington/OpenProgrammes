@@ -24,6 +24,11 @@ async function main() {
     const browser = await launch();
     const page = await openPage(browser, DESKTOP);
     let programmeId = null;
+    // The show, when this journey had to make one - which is what happens on
+    // an empty catalogue. Deleting only the episode would leave a podcast
+    // behind, and the next run would then be offered a choice of shows that
+    // the run before invented.
+    let madeShowId = null;
 
     try {
         if (!await signIn(page)) {
@@ -63,6 +68,7 @@ async function main() {
         });
         if (chose === null) {
             note('no show to choose from: this site has no podcast yet, so the form names a new one');
+            madeShowId = 'pending';
         } else {
             ok('chose the podcast to publish into: ' + chose);
         }
@@ -85,6 +91,14 @@ async function main() {
         }
         reportProblems(page, 'the confirmation screen');
         await shot(page, 'published');
+
+        // Which show it went into, so a show this journey invented can be
+        // taken away again. The confirmation screen links to it.
+        if (madeShowId === 'pending') {
+            const showHref = await page.$$eval('a[href*="/admin/programmes/"]',
+                (anchors) => (anchors[0] ? anchors[0].getAttribute('href') : null)).catch(() => null);
+            madeShowId = ((showHref || '').match(/\/admin\/programmes\/(\d+)/) || [])[1] || null;
+        }
 
         // ---- what the confirmation promises ---------------------------------
         //
@@ -184,6 +198,11 @@ async function main() {
     } finally {
         if (programmeId) {
             await removeProgramme(page, programmeId);
+        }
+        // After the episode, never before: a show with a child refuses to go,
+        // which is the catalogue protecting a tree and is correct.
+        if (madeShowId && madeShowId !== 'pending') {
+            await removeProgramme(page, madeShowId);
         }
         await browser.close();
     }

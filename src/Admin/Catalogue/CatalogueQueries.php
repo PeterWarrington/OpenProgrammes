@@ -38,6 +38,37 @@ class CatalogueQueries
         'franchise' => 'Franchise',
     ];
 
+    /**
+     * WHAT TO CALL A ROW'S TYPE, in the author's words.
+     *
+     * A podcast is not a type in the schema - it is a brand or a series with
+     * `is_podcastable` set, which is what turns on the downloads page and the
+     * feed - but it is absolutely a kind of thing to the person who made one.
+     * Calling the show that "Add a podcast episode" created a "Brand", in a
+     * list beside the television brands, tells them nothing about the
+     * difference they can see on the site.
+     *
+     * Only brand and series, because those are the only types that can be
+     * podcastable (`podcastableShows()`, and
+     * App\Controller\Podcast\PodcastController takes a brand, a series or a
+     * collection - a collection's feed is not something this admin offers to
+     * turn on).
+     *
+     * @param array<string, mixed> $row a core_entity row, or anything with
+     *                                  `type` and `is_podcastable`
+     */
+    public static function typeLabel(array $row): string
+    {
+        $type = (string) ($row['type'] ?? '');
+        $label = self::ENTITY_TYPES[$type] ?? $type;
+
+        if (!empty($row['is_podcastable']) && in_array($type, ['brand', 'series'], true)) {
+            return 'Podcast ' . lcfirst($label);
+        }
+
+        return $label;
+    }
+
     /** The types that can contain other programmes. */
     public const CONTAINER_TYPES = ['brand', 'series', 'collection', 'season', 'franchise'];
 
@@ -86,7 +117,7 @@ class CatalogueQueries
         $rows = $this->connection->fetchAll(
             'SELECT c.id, c.pid, c.type, c.title, c.ancestry, c.parent_id, c.position,'
             . ' c.aggregated_episodes_count, c.available_clips_count, c.aggregated_broadcasts_count,'
-            . ' c.streamable, c.is_embargoed, c.first_broadcast_date,'
+            . ' c.streamable, c.is_embargoed, c.is_podcastable, c.first_broadcast_date,'
             . ' p.title AS parent_title, p.pid AS parent_pid'
             . ' FROM core_entity c LEFT JOIN core_entity p ON p.id = c.parent_id'
             . $clause
@@ -396,7 +427,7 @@ class CatalogueQueries
         $rows = $this->connection->fetchAll(
             'SELECT c.id, c.pid, c.type, c.title, c.parent_id, c.position,'
             . ' c.aggregated_episodes_count, c.available_clips_count, c.aggregated_broadcasts_count,'
-            . ' c.streamable, c.is_embargoed,'
+            . ' c.streamable, c.is_embargoed, c.is_podcastable,'
             . ' (SELECT COUNT(*) FROM core_entity k WHERE k.parent_id = c.id) AS child_count,'
             . ' (SELECT COUNT(*) FROM membership m WHERE m.group_id = c.id) AS member_count'
             . ' FROM core_entity c WHERE ' . $where

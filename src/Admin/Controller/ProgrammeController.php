@@ -522,8 +522,15 @@ class ProgrammeController extends AdminController
                 ->section('Identity')
                 ->help('Generated when this was created. It is in every public URL for this programme, so it never changes.')
                 ->narrow();
-            $fields[] = Field::readOnly('type', 'Type', CatalogueQueries::ENTITY_TYPES[$type] ?? $type)
-                ->narrow();
+            // "Podcast brand" when the flag below is on, because that is the
+            // thing the author made and the difference they can see on the
+            // site. The row is passed rather than the bare type so there is
+            // one definition of the wording.
+            $fields[] = Field::readOnly(
+                'type',
+                'Type',
+                CatalogueQueries::typeLabel(['type' => $type] + $row)
+            )->narrow();
         }
 
         $fields[] = Field::text('title', 'Title')

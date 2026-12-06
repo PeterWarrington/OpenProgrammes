@@ -404,7 +404,12 @@ class CatalogueSeeder
         // is the mechanism Admin presents as a checkbox. All three channels
         // are listed by default; hiding one is the administrator's choice.
         $masterBrand->setPosition($position);
-        $masterBrand->setImage($this->image($name));
+        // NO PLACEHOLDER ARTWORK. An image row with no uploaded file renders
+        // as the "no picture" placeholder, so seeding one per channel gave a
+        // brand-new site three grey boxes on its front page and a dashboard
+        // claiming three images nobody can see. A channel with no picture has
+        // no picture; the front page leaves the space out, and Admin's
+        // channel screen is where one gets added.
         $this->entityManager->persist($masterBrand);
         $this->refs['masterbrand_' . $mid] = $masterBrand;
         $this->counts['master brands'] = ($this->counts['master brands'] ?? 0) + 1;

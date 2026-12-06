@@ -74,10 +74,16 @@
                 tr() picks one from the count, which is also the only way
                 this works in the ten other locales. It read
                 "1 programmes". -#}
-            <p class="home__count">
-                <span data-count="{{ programme_count }}">{{ programme_count|number_format }}</span>
-                {{ tr('programmes', programme_count)|lower }}
-            </p>
+            {#- NOT SHOWN AT ZERO. A site that has just been installed would
+                otherwise greet its first visitor with "0 programmes", which
+                is a statement about the person who installed it rather than
+                anything a reader wants. One programme in, it appears. -#}
+            {% if programme_count > 0 %}
+                <p class="home__count">
+                    <span data-count="{{ programme_count }}">{{ programme_count|number_format }}</span>
+                    {{ tr('programmes', programme_count)|lower }}
+                </p>
+            {% endif %}
         </div>
 
         {#- THE CHANNELS. `master_brands` is already filtered to the ones that
@@ -100,11 +106,20 @@
                         {% else %}
                             <div class="home__channel__link home__channel__link--inert">
                         {% endif %}
-                            <span class="home__channel__picture">
-                                {{ ds_shared('image', channel.image_pid|default(''), 240, {0: 1/2, 600: 1/3, 1008: '240px'}, {
-                                    'is_lazy_loaded': false,
-                                }) }}
-                            </span>
+                            {#- ONLY WHEN THERE IS ONE. The image helper draws a
+                                framed "no picture" placeholder for a channel with
+                                none, and on a new installation that is every
+                                channel - three grey boxes with a broken-picture
+                                icon in them, which reads as a fault rather than as
+                                an empty catalogue. A card with no artwork is a name
+                                and a line of detail, which looks deliberate. -#}
+                            {% if channel.image_pid|default('') %}
+                                <span class="home__channel__picture">
+                                    {{ ds_shared('image', channel.image_pid, 240, {0: 1/2, 600: 1/3, 1008: '240px'}, {
+                                        'is_lazy_loaded': false,
+                                    }) }}
+                                </span>
+                            {% endif %}
                             <span class="home__channel__name">{{ channel.name }}</span>
                             {% if channel.detail %}
                                 <span class="home__channel__detail">{{ tr(channel.detail) }}</span>

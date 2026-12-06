@@ -47,12 +47,15 @@ class DashboardController extends AdminController
                     'route' => 'admin_master_brand_new',
                     'why' => 'What a programme is attributed to, and where its branding comes from.',
                 ],
-                [
-                    'label' => 'a brand',
-                    'count' => $counts['brand'] ?? 0,
-                    'route' => 'admin_programme_new',
-                    'why' => 'The top of a programme tree: series and episodes hang off it.',
-                ],
+                // NOT "a brand". Every way in creates one: "Add a podcast
+                // episode" makes the show, "New episode" asks which
+                // programme and offers to make it, and "New brand" is a brand.
+                // Telling somebody they must make a brand before they can do
+                // anything is telling them to do the first half of the thing
+                // they were about to do anyway - and it was the only
+                // prerequisite a seeded installation ever showed, so the
+                // whole "before anything can be published" block appeared on
+                // a site that was ready to publish.
             ],
         ]);
     }

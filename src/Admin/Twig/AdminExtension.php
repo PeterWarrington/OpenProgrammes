@@ -3,8 +3,10 @@ declare(strict_types = 1);
 
 namespace App\Admin\Twig;
 
+use App\Admin\Catalogue\CatalogueQueries;
 use App\Admin\Pid\PidGenerator;
 use Twig\Extension\AbstractExtension;
+use Twig\TwigFunction;
 use Twig\TwigTest;
 
 /**
@@ -32,6 +34,28 @@ class AdminExtension extends AbstractExtension
         return [
             new TwigTest('valid_pid', [$this, 'isValidPid']),
         ];
+    }
+
+    /** @return TwigFunction[] */
+    public function getFunctions(): array
+    {
+        return [
+            new TwigFunction('type_label', [$this, 'typeLabel']),
+        ];
+    }
+
+    /**
+     * What to call a row's type, which is not always its type.
+     *
+     * See CatalogueQueries::typeLabel(): a podcast is a brand or a series
+     * with a flag, and "Brand" is not what the person who pressed "Add a
+     * podcast episode" made.
+     *
+     * @param array<string, mixed> $row
+     */
+    public function typeLabel(array $row): string
+    {
+        return CatalogueQueries::typeLabel($row);
     }
 
     /**

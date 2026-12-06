@@ -66,7 +66,11 @@
                 <tbody>
                     {% for item in setup %}
                         <tr>
-                            <td class="ad-table__title">There is no {{ item.label }} yet</td>
+                            {#- The label carries its own article ("a brand"), so the
+                                sentence is built around it rather than in front of
+                                it: "There is no a brand yet" is what prepending gave,
+                                and it was the first line a new installation showed. -#}
+                            <td class="ad-table__title">{{ item.label|capitalize }} has not been created yet</td>
                             <td class="ad-u-muted">{{ item.why }}</td>
                             <td class="ad-table__actions">
                                 <a class="ad-button ad-button--small" href="{{ path(item.route) }}">Create one</a>
@@ -161,7 +165,7 @@
                                 <a href="{{ path('admin_programme_edit', {id: row.id}) }}">{{ row.title }}</a>
                                 <span class="ad-table__sub ad-pid">{{ row.pid }}</span>
                             </td>
-                            <td><span class="ad-tag">{{ row.type }}</span></td>
+                            <td><span class="ad-tag">{{ type_label(row) }}</span></td>
                             <td class="ad-u-muted">{{ row.parent_title ?: '-' }}</td>
                             <td class="ad-table__numeric">{{ row.aggregated_episodes_count }}</td>
                             <td class="ad-table__numeric">{{ row.aggregated_broadcasts_count }}</td>
