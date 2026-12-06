@@ -264,9 +264,8 @@ php /var/www/programmes-frontend/bin/console --env=prod_test_fixture doctrine:sc
 License
 -------
 
-This repository is available under the terms of the Apache 2.0 license.
+This repository is available under the terms of the MIT license.
 View the [LICENSE file](LICENSE) file for more information.
 
-Copyright (c) 2017 BBC
-
-Copyright (c) 2026 Peter Warrington
+Copyright 2026 Peter Warrington
+Copyright 2024 BBC
