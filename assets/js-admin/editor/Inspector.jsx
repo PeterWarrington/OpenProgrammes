@@ -14,7 +14,7 @@
 // page, in the one editor. Putting it here as well would be the old
 // per-block editor again, in a smaller box.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 function Label({ children }) {
     return <span className="wy-field__label">{children}</span>;
@@ -22,12 +22,37 @@ function Label({ children }) {
 
 function TextControl({ field, value, onCommit }) {
     const [draft, setDraft] = useState(value || '');
-    useEffect(() => setDraft(value || ''), [value]);
+
+    // NOT WHILE SOMEBODY IS TYPING IN IT.
+    //
+    // The block's settings arrive from the server - inserting one asks for
+    // its rendered html, and every commit asks again - so `value` changes
+    // underneath this control at moments that have nothing to do with the
+    // author. The effect used to overwrite the draft whenever that happened,
+    // which meant a round trip landing mid-sentence SILENTLY DELETED what had
+    // been typed since it started. On a block just added, which is when a
+    // round trip is most likely to be in flight, that was most of the
+    // sentence. It showed up as a pull quote that was typed, accepted, and
+    // then was not there - intermittently, which is the worst way for a thing
+    // like this to show up.
+    //
+    // So the field accepts a new value from outside only when it is not
+    // focused. While it is focused the author owns it, and the blur commits.
+    const focused = useRef(false);
+    useEffect(() => {
+        if (!focused.current) {
+            setDraft(value || '');
+        }
+    }, [value]);
 
     const commit = () => {
+        focused.current = false;
         if (draft !== (value || '')) {
             onCommit(draft);
         }
+    };
+    const take = () => {
+        focused.current = true;
     };
 
     return (
@@ -37,6 +62,7 @@ function TextControl({ field, value, onCommit }) {
                 <textarea
                     className="wy-field__area"
                     value={draft}
+                    onFocus={take}
                     onChange={(event) => setDraft(event.target.value)}
                     onBlur={commit}
                 />
@@ -45,6 +71,7 @@ function TextControl({ field, value, onCommit }) {
                     type="text"
                     className="wy-field__input"
                     value={draft}
+                    onFocus={take}
                     onChange={(event) => setDraft(event.target.value)}
                     onBlur={commit}
                 />
