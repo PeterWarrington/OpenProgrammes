@@ -19,8 +19,7 @@
 // each step by what the next screen says, not by the status code.
 //
 import {
-    DESKTOP, assert, fail, go, launch, note, ok, openPage,
-    reportProblems, resetShots, shot, signIn, submitFormOf, summary, tokenOn,
+    DESKTOP, assert, fail, go, launch, note, ok, openPage, removeLeftovers, reportProblems, resetShots, shot, signIn, submitFormOf, summary, tokenOn,
 } from './harness.mjs';
 
 const LIMIT = Number(process.env.LIMIT || 60);
@@ -52,6 +51,7 @@ async function main() {
         if (!await signIn(page)) {
             return summary('Admin');
         }
+        await removeLeftovers(page);
 
         const visited = await sweep(page);
         console.log('');

@@ -15,8 +15,7 @@
 // without leaving anything behind.
 //
 import {
-    DESKTOP, assert, fail, go, launch, note, ok, openPage,
-    reportProblems, resetShots, shot, signIn, submitFormOf, summary, tokenOn,
+    DESKTOP, assert, fail, go, launch, note, ok, openPage, removeLeftovers, reportProblems, resetShots, shot, signIn, submitFormOf, summary, tokenOn,
 } from './harness.mjs';
 
 const TITLE = 'Browser check — authoring';
@@ -31,12 +30,20 @@ async function main() {
         if (!await signIn(page)) {
             return summary('Authoring a blank page');
         }
+        await removeLeftovers(page);
 
         // ---- make one ----------------------------------------------------
         await go(page, '/admin/pages/new?type=article');
         await page.type('input[name="title"]', TITLE);
         await submitFormOf(page, 'input[name="title"]');
-        const match = page.url().match(/\/admin\/pages\/(\d+)/);
+        // Creating a page lands on the PAGE now, not on the settings form,
+        // so the numeric id comes off the bar's "All settings" link.
+        let match = page.url().match(/\/admin\/pages\/(\d+)/);
+        if (!match) {
+            const settings = await page.$$eval('a[href^="/admin/pages/"]',
+                (anchors) => (anchors[0] ? anchors[0].getAttribute('href') : null)).catch(() => null);
+            match = (settings || '').match(/\/admin\/pages\/(\d+)/);
+        }
         pageId = match ? match[1] : null;
         if (!assert(pageId, 'made a blank article through the real admin form',
             'Landed on ' + page.url())) {

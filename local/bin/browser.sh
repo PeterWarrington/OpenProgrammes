@@ -15,6 +15,10 @@
 #   article   author a page that starts with nothing on it
 #   admin     crawl every Admin screen, then make, change and delete a brand
 #   podcast   publish an episode and follow it to the feed
+#   wysiwyg   a day's work in the editor: rows, blocks, order, columns,
+#             publishing, a programme's title and description in place, a
+#             featured item, a collection's contents
+#   flows     how many STEPS each flow costs, against a written budget
 #
 # Each journey leaves the catalogue as it found it. Screenshots go to
 # local/browser/screenshots, which is gitignored and emptied at the start of
@@ -34,7 +38,7 @@ fi
 
 JOURNEYS=("$@")
 if [ ${#JOURNEYS[@]} -eq 0 ]; then
-    JOURNEYS=(tour article admin podcast)
+    JOURNEYS=(tour article admin podcast wysiwyg flows)
 fi
 
 failed=0

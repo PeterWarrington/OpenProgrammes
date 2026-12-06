@@ -13,7 +13,7 @@
 //
 import {
     BASE, DESKTOP, assert, fail, go, launch, note, ok, openPage,
-    reportProblems, resetShots, shot, signIn, submitFormOf, summary, tokenOn,
+    removeLeftovers, reportProblems, resetShots, shot, signIn, submitFormOf, summary, tokenOn,
 } from './harness.mjs';
 
 const TITLE = 'Browser check — episode';
@@ -29,6 +29,7 @@ async function main() {
         if (!await signIn(page)) {
             return summary('Publishing a podcast episode');
         }
+        await removeLeftovers(page);
 
         // ---- the one button ------------------------------------------------
         await go(page, '/admin');
@@ -37,6 +38,35 @@ async function main() {
 
         // ---- the one form --------------------------------------------------
         await go(page, '/admin/podcast');
+
+        // WHICH SHOW, ALWAYS ASKED. It used to be assumed when there was only
+        // one, which is how an episode ended up in a demo brand nobody chose.
+        // One dropdown, one click; the form will not submit without it.
+        const chose = await page.evaluate(() => {
+            const select = [...document.querySelectorAll('select')]
+                .find((element) => [...element.options].some((option) => /podcast|episode/i.test(option.textContent)));
+            if (!select) {
+                return null;
+            }
+            const option = [...select.options].find((candidate) => candidate.value
+                && candidate.value !== 'new');
+            if (!option) {
+                return null;
+            }
+            select.value = option.value;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            const hidden = document.querySelector('input[name="show"]');
+            if (hidden) {
+                hidden.value = option.value;
+            }
+            return option.textContent.trim();
+        });
+        if (chose === null) {
+            note('no show to choose from: this site has no podcast yet, so the form names a new one');
+        } else {
+            ok('chose the podcast to publish into: ' + chose);
+        }
+
         await page.type('input[name="title"]', TITLE);
         await page.type('textarea[name="description"]', 'Uploaded by the browser harness.');
         const file = await page.$('input[name="file"]');

@@ -272,6 +272,72 @@ export async function submitFormOf(page, fieldSelector) {
     return true;
 }
 
+/**
+ * Tidy up after a run that did not finish.
+ *
+ * Each journey deletes what it made, in a `finally` - but a journey killed by
+ * a timeout never reaches it, and the next run then finds its own fixtures
+ * already there, pickers full of debris, and counts that do not add up. This
+ * removes anything left behind whose title starts with the journey's prefix,
+ * through the same admin delete a person would use, and says what it took.
+ *
+ * It only ever matches titles the journeys themselves write. Nothing else in
+ * a catalogue is called "Browser check — …".
+ */
+export async function removeLeftovers(page, prefix = 'Browser check') {
+    const found = [];
+
+    await go(page, '/admin/programmes?q=' + encodeURIComponent(prefix));
+    const programmes = await page.$$eval('a[href^="/admin/programmes/"]', (anchors, start) => anchors
+        .filter((anchor) => (anchor.textContent || '').trim().startsWith(start))
+        .map((anchor) => (anchor.getAttribute('href').match(/\/admin\/programmes\/(\d+)/) || [])[1])
+        .filter(Boolean), prefix).catch(() => []);
+
+    // Deepest first: a parent with children refuses to go, correctly.
+    for (const id of [...new Set(programmes)].reverse()) {
+        await go(page, '/admin/programmes/' + id + '/settings');
+        const token = await tokenOn(page);
+        if (!token) {
+            continue;
+        }
+        const status = await page.evaluate(async (programmeId, csrf) => {
+            const body = new URLSearchParams();
+            body.set('_token', csrf);
+            return (await fetch('/admin/programmes/' + programmeId + '/delete', { method: 'POST', body })).status;
+        }, id, token);
+        if (status < 400) {
+            found.push('programme ' + id);
+        }
+    }
+
+    await go(page, '/admin/pages');
+    const pages = await page.$$eval('a[href^="/admin/pages/"]', (anchors, start) => anchors
+        .filter((anchor) => (anchor.textContent || '').trim().startsWith(start))
+        .map((anchor) => (anchor.getAttribute('href').match(/\/admin\/pages\/(\d+)/) || [])[1])
+        .filter(Boolean), prefix).catch(() => []);
+
+    for (const id of [...new Set(pages)]) {
+        await go(page, '/admin/pages/' + id);
+        const token = await tokenOn(page);
+        if (!token) {
+            continue;
+        }
+        const status = await page.evaluate(async (pageId, csrf) => {
+            const body = new URLSearchParams();
+            body.set('_token', csrf);
+            return (await fetch('/admin/pages/' + pageId + '/delete', { method: 'POST', body })).status;
+        }, id, token);
+        if (status < 400) {
+            found.push('page ' + id);
+        }
+    }
+
+    if (found.length) {
+        note('tidied up after an earlier run: ' + found.join(', '));
+    }
+    return found.length;
+}
+
 export async function launch() {
     return puppeteer.launch({
         headless: true,
