@@ -1,0 +1,51 @@
+// =============================================================================
+// THE FLOATING "EDIT THIS PAGE" BUTTON
+// =============================================================================
+//
+// Injected into a public page by the script at the bottom of
+// templates/base_ds2013.html.twig, and only for somebody who is signed in to
+// Admin - see App\Admin\Controller\WysiwygController::editable for why that
+// decision is made in the browser rather than in the page.
+//
+// It lives in the BRANDING stylesheet rather than the admin one because the
+// page it appears on is a public page, which does not load admin.css. It is
+// nine rules; the alternative was a second stylesheet on every page for a
+// button almost nobody sees.
+//
+// Bottom right, above everything, and keyboard-reachable: it is the only
+// control on the page that is not part of the page, so it does not pretend to
+// be - it is a solid accent-coloured pill with the theme's own ink on it.
+//
+// Plain rem rather than `gel-unit()`: this stylesheet is compiled without a
+// breakpoint context, so the GEL spacing function has nothing to answer with
+// ("Undefined operation \"null >= 600px\"").
+
+.op-edit-this {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 9500;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--theme-keyline-strong);
+    border-radius: 0.3rem;
+    background-color: var(--theme-accent);
+    color: var(--theme-accent-fg);
+    font-family: var(--theme-font-stack);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    text-decoration: none;
+}
+
+.op-edit-this:hover,
+.op-edit-this:focus {
+    background-color: var(--theme-accent-hover);
+    color: var(--theme-accent-fg);
+    text-decoration: underline;
+}
+
+// Printing a page is not editing it.
+@media print {
+    .op-edit-this {
+        display: none;
+    }
+}

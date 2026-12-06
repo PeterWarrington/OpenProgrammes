@@ -492,6 +492,15 @@ admin_api_document_state:
 # `path` is greedy and may be empty, which is how the controller generates its
 # own base address for the shell to prefix in-site links with.
 
+# Asked by the floating "Edit this page" button on a PUBLIC page: is this path
+# an editing surface, and what is its editing address? See
+# WysiwygController::editable for why the question is asked from the browser
+# rather than answered in the page.
+admin_wysiwyg_editable:
+    path: /admin/api/editable
+    defaults: { _controller: App\Admin\Controller\WysiwygController::editable }
+    methods: [GET]
+
 admin_wysiwyg:
     path: /admin/edit/{path}
     defaults: { _controller: App\Admin\Controller\WysiwygController::edit, path: '' }

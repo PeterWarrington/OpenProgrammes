@@ -138,6 +138,49 @@
         </div>
     </div>
     {{ gelicons_source() }}
+    {#- THE FLOATING "EDIT THIS PAGE" BUTTON, for an administrator.
+
+        Everything here happens in the browser, after the page has been
+        served, and that is not a style preference:
+
+        * a public page is CACHEABLE and is cached, so anything the server
+          writes into it is written for every reader. "You are an
+          administrator" cannot be one of those things.
+        * the admin session cookie is scoped to /admin, so this page
+          cannot see it - but a request to /admin/api/editable can, which
+          is why the question is asked over the network rather than
+          answered here.
+        * nothing is added to the markup, so the editing render and the
+          published render stay byte-identical and
+          local/bin/wysiwyg-structural-identity.sh keeps passing.
+
+        The cookie this looks for is a HINT, set at sign-in and carrying
+        nothing secret (App\Admin\Controller\SecurityController::HINT_COOKIE).
+        Its only job is to keep a reader's browser from asking: without it
+        every visitor would make a request to /admin on every page. The
+        answer is what authorises, and a stranger gets the login page. -#}
+    <script>
+        (function () {
+            if (document.cookie.indexOf('op_admin_hint=1') === -1) { return; }
+            if (window.location.pathname.indexOf('/admin') === 0) { return; }
+
+            window.fetch('/admin/api/editable?path='
+                + encodeURIComponent(window.location.pathname), {
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' }
+            }).then(function (response) {
+                return response.ok ? response.json() : null;
+            }).then(function (answer) {
+                if (!answer || !answer.url) { return; }
+                var link = document.createElement('a');
+                link.className = 'op-edit-this';
+                link.href = answer.url;
+                link.textContent = 'Edit this page';
+                document.body.appendChild(link);
+            }).catch(function () {});
+        }());
+    </script>
+
     <script>
         require(['dsamen-bootstrap']);
     </script>

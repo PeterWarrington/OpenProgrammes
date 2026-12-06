@@ -7,6 +7,7 @@ use App\Admin\Editorial\BlockTypes;
 use App\Admin\Wysiwyg\PageRenderer;
 use App\Admin\Wysiwyg\SubjectResolver;
 use App\Admin\Wysiwyg\SurfaceRegistry;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -253,6 +254,37 @@ class WysiwygController extends AdminController
         }
 
         return $config;
+    }
+
+    /**
+     * CAN THIS PAGE BE EDITED, asked by the page itself.
+     *
+     * The floating "Edit this page" button on a public page is injected by a
+     * few lines of script in the base templates, and this is what it asks.
+     * It answers `{"url": "/admin/edit/<path>"}` for a path that is an
+     * editing surface and `{"url": null}` for one that is not - a search
+     * results page, a styleguide page, anything with nothing marked up on it.
+     *
+     * WHY AN ENDPOINT RATHER THAN A FLAG IN THE PAGE: a public page is
+     * cacheable and is cached, so anything the server writes into it is
+     * written for every reader, including "you are an administrator". The
+     * page is therefore the same for everybody and the question is asked
+     * afterwards, by the browser, over a URL under /admin - which carries the
+     * admin session cookie, which is scoped to /admin, and which is refused
+     * to anybody else by the same deny-by-default rule as every other admin
+     * path. The button cannot appear for a reader because the answer never
+     * reaches one.
+     */
+    public function editable(Request $request): Response
+    {
+        $path = $this->editablePathOf((string) $request->query->get('path', ''));
+
+        return new JsonResponse(
+            ['url' => $path === null ? null : '/admin/edit' . $path],
+            200,
+            // Never store this: it is per-person by definition.
+            ['Cache-Control' => 'no-store, private']
+        );
     }
 
     /**

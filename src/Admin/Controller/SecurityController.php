@@ -5,6 +5,7 @@ namespace App\Admin\Controller;
 
 use App\Admin\Security\AdminAuthenticator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,6 +23,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SecurityController extends AbstractController
 {
+    /**
+     * The name the public pages look for. Changing it means changing the
+     * script in templates/base_ds2013.html.twig and base_ds_amen.html.twig.
+     */
+    public const HINT_COOKIE = 'op_admin_hint';
+
     /** @var AdminAuthenticator */
     private $authenticator;
 
@@ -49,7 +56,10 @@ class SecurityController extends AbstractController
             } elseif ($this->authenticator->login($username, (string) $request->request->get('password', ''))) {
                 $this->addFlash('admin_notice', 'Signed in.');
 
-                return new RedirectResponse($next ?? $this->generateUrl('admin_dashboard'));
+                $response = new RedirectResponse($next ?? $this->generateUrl('admin_dashboard'));
+                $response->headers->setCookie($this->hintCookie($request, true));
+
+                return $response;
             } else {
                 // One message for both halves. Saying which was wrong tells an
                 // attacker whether the name exists.
@@ -76,7 +86,46 @@ class SecurityController extends AbstractController
 
         $this->authenticator->logout();
 
-        return $this->redirectToRoute('admin_login');
+        $response = $this->redirectToRoute('admin_login');
+        $response->headers->setCookie($this->hintCookie($request, false));
+
+        return $response;
+    }
+
+    /**
+     * A HINT, NOT A CREDENTIAL.
+     *
+     * The session cookie is scoped to /admin, which is right: a public page
+     * must not carry it. But that leaves a public page with no way to know
+     * that the person reading it could edit it, and the floating "Edit this
+     * page" button needs to know.
+     *
+     * So sign-in leaves this behind at `/`: a readable flag that says only
+     * "a browser here signed in at some point". It carries no name, no token
+     * and nothing secret, and forging it buys nothing - the script it enables
+     * then asks /admin/api/editable, which is behind the same deny-by-default
+     * rule as everything else under /admin and answers a stranger with the
+     * login page.
+     *
+     * What it buys is QUIET: without it, every page this site serves would
+     * make a request to /admin for every visitor, signed in or not. With it,
+     * a reader's browser does nothing at all.
+     */
+    private function hintCookie(Request $request, bool $on): Cookie
+    {
+        return new Cookie(
+            self::HINT_COOKIE,
+            $on ? '1' : '',
+            $on ? 0 : 1,
+            '/',
+            null,
+            $request->isSecure(),
+            // Readable by the script in the public page, which is the whole
+            // point of it.
+            false,
+            false,
+            Cookie::SAMESITE_LAX
+        );
     }
 
     /**
