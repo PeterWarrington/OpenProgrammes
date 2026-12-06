@@ -52,15 +52,24 @@ export default function Members({
     // mid-sentence.
     const groupNoun = (programme.typeLabel || 'collection').toLowerCase();
 
-    const add = () => {
-        if (!chosen) {
+    /**
+     * CHOOSING IS PUTTING IT IN. There used to be a "Put it in" button after
+     * the picker, and it asked nothing: the panel's only question is which
+     * one, and the answer to "are you sure" is on the row that appears -
+     * every member has a "take it out" beside it, and taking something out of
+     * a group moves and deletes nothing. So the confirmation was a step that
+     * bought an author nothing and cost them one on every single member.
+     */
+    const add = (result) => {
+        const target = result || chosen;
+        if (!target) {
             onStatus('Choose a ' + noun + ' first.', true);
 
             return;
         }
 
         setBusy(true);
-        api.member({ action: 'create', group: programme.id, member: chosen.id })
+        api.member({ action: 'create', group: programme.id, member: target.id })
             .then((answer) => {
                 setBusy(false);
                 setChosen(null);
@@ -135,21 +144,13 @@ export default function Members({
                 help="Searched by title or by reference."
                 value={chosen}
                 extra={takesPictures ? {} : { exclude: programme.id }}
-                onChoose={setChosen}
+                onChoose={(result) => {
+                    setChosen(result);
+                    add(result);
+                }}
                 onClear={() => setChosen(null)}
                 thumbnails={takesPictures}
             />
-
-            <div className="wy-inspector__foot">
-                <button
-                    type="button"
-                    className="wy-button wy-button--primary wy-button--small"
-                    disabled={busy}
-                    onClick={add}
-                >
-                    {'Put it in'}
-                </button>
-            </div>
 
             {items.length ? (
                 <div className="wy-list">

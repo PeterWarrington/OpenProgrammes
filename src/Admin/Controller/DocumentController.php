@@ -146,7 +146,14 @@ class DocumentController extends AdminController
                     $form->getString('title')
                 ));
 
-                return $this->redirectToRoute('admin_document_edit', ['id' => $id]);
+                // ONTO THE PAGE, NOT BACK TO THE FORM. Making a page is the
+                // step before writing it, and this used to land on the
+                // settings screen - so every new page cost its author an
+                // extra click to reach the one place the words go. Creating a
+                // PROGRAMME has always landed on its own page
+                // (ProgrammeController::create), and a document is the same
+                // idea: the editor is the page.
+                return $this->redirectToRoute('admin_document_editor', ['id' => $id]);
             }
         }
 
