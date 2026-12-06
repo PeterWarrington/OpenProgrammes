@@ -397,8 +397,17 @@ Next
       page stays cacheable, because the cookie is never read on the server
       for a public page. The fetch is what actually authorises, so a forged
       cookie buys nothing but a 401.
-- [ ] Live channel URLs; featured items linking to external URLs. NOT
-      REACHED.
+- [x] **Live channel URLs point anywhere.** `service.live_stream_url` is a
+      column Admin already edited and `LiveBroadcastHelper` ignored, deciding
+      "watch live" from a map of one broadcaster's channels to that
+      broadcaster's player routes - so no live link had ever been rendered
+      here. A service that carries an address is watchable live and the link
+      goes there, whether it is YouTube, an HLS manifest or a page somewhere
+      else.
+- [x] **A featured item can point anywhere**, and is asked for the address
+      when it is placed rather than only on the card afterwards. The schema
+      and the form screen always allowed it (`promotion.uri`); the panel's own
+      help promised it.
 - [ ] Rename the internal `iplayer_*` message keys, the `iplayer-text` class,
       the `map_iplayer_*` link-track values and the `audio-visual/iplayer`
       gel icon. None is readable text; the icon rename is a hard 500 if the
@@ -483,6 +492,12 @@ real screens, and none of it was visible from the server side.
 - [x] **Two steps removed**: making a page opens the page (it landed on the
       settings form), and choosing something in the contents panel puts it in
       (there was a confirming button that asked nothing).
+- [x] **A server answer no longer deletes what is being typed.** An inspector
+      field reset its draft whenever the value changed underneath it, and that
+      value comes back from the server after every commit - so a round trip
+      landing mid-sentence wiped what had been typed since it started. It
+      showed up as a pull quote that was typed, accepted, and then was not
+      there, in about one run in three.
 - [ ] **A member card carries no item handle**, so a collection's contents are
       arranged in the panel rather than dragged on the page, unlike featured
       items. `local/browser/wysiwyg.mjs` says so where it checks it.
