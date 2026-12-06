@@ -220,8 +220,11 @@ async function startAShow(page) {
 async function writeAPage(page) {
     await go(page, '/admin/pages');
     start();
-    await click(page, 'New article');
-    if (!page.url().includes('/pages/new')) {
+    if (!await click(page, 'New article')) {
+        // However the author gets there, getting there is a step. Counted
+        // whichever way it happens, or the number moves when a button's
+        // wording does and the budget becomes a measure of the harness.
+        step();
         await go(page, '/admin/pages/new?type=article');
     }
     await fill(page, 'input[name="title"]', 'Browser check — flow page');
@@ -245,9 +248,9 @@ async function writeAPage(page) {
     await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 }).catch(() => {});
     await click(page, 'Publish');
     await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 }).catch(() => {});
-    report('write a page and publish it', 8,
-        'New article, a title, create - which opens the page - then a row, a block, the '
-        + 'words, save, publish.');
+    report('write a page and publish it', 9,
+        'New article, a title, create - which opens the page, rather than the settings '
+        + 'form it used to - then a row, a block, the words, save, publish.');
     reportProblems(page, 'writing a page');
     await shot(page, 'flow-page');
 }

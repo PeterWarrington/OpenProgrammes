@@ -289,8 +289,13 @@ export class Regions {
         const bar = document.createElement('div');
         bar.className = 'wy-region__bar';
 
+        // NOT THE SAME WORDS TWICE. The availability panel's region is
+        // labelled "Description and picture" and its offer is to open the
+        // description and picture, so the bar read "Description and picture
+        // [Description and picture]". Where they agree, the button says it
+        // and the name stays quiet.
         const label = element.getAttribute('data-edit-label') || '';
-        if (label) {
+        if (label && label.toLowerCase() !== (offer.add || '').toLowerCase()) {
             const name = document.createElement('span');
             name.className = 'wy-region__name';
             name.textContent = label;
