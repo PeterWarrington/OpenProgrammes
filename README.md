@@ -1,6 +1,8 @@
 OpenProgrammes
 ==============
 
+### Publish a Podcast. Or manage a whole TV station. - A TV, Radio, Podcast programme manager, scheduler and hoster.
+
 OpenProgrammes is a platform for organising and displaying video, audio, podcasts, broadcast schedules, and more.
 
 Based on a BBC Open Source release of their /programmes/ site circa 2024.
