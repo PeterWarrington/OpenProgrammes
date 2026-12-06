@@ -286,12 +286,16 @@ export async function submitFormOf(page, fieldSelector) {
  */
 export async function removeLeftovers(page, prefix = 'Browser check') {
     const found = [];
+    // The shell checks make fixtures too - local/bin/wysiwyg-blank-page.sh
+    // calls its pages "Blank page check (article)" - and they are left behind
+    // by exactly the same kind of interruption. One sweep, both names.
+    const prefixes = [prefix, 'Blank page check'];
 
     await go(page, '/admin/programmes?q=' + encodeURIComponent(prefix));
-    const programmes = await page.$$eval('a[href^="/admin/programmes/"]', (anchors, start) => anchors
-        .filter((anchor) => (anchor.textContent || '').trim().startsWith(start))
+    const programmes = await page.$$eval('a[href^="/admin/programmes/"]', (anchors, starts) => anchors
+        .filter((anchor) => starts.some((start) => (anchor.textContent || '').trim().startsWith(start)))
         .map((anchor) => (anchor.getAttribute('href').match(/\/admin\/programmes\/(\d+)/) || [])[1])
-        .filter(Boolean), prefix).catch(() => []);
+        .filter(Boolean), prefixes).catch(() => []);
 
     // Deepest first: a parent with children refuses to go, correctly.
     for (const id of [...new Set(programmes)].reverse()) {
@@ -311,10 +315,10 @@ export async function removeLeftovers(page, prefix = 'Browser check') {
     }
 
     await go(page, '/admin/pages');
-    const pages = await page.$$eval('a[href^="/admin/pages/"]', (anchors, start) => anchors
-        .filter((anchor) => (anchor.textContent || '').trim().startsWith(start))
+    const pages = await page.$$eval('a[href^="/admin/pages/"]', (anchors, starts) => anchors
+        .filter((anchor) => starts.some((start) => (anchor.textContent || '').trim().startsWith(start)))
         .map((anchor) => (anchor.getAttribute('href').match(/\/admin\/pages\/(\d+)/) || [])[1])
-        .filter(Boolean), prefix).catch(() => []);
+        .filter(Boolean), prefixes).catch(() => []);
 
     for (const id of [...new Set(pages)]) {
         await go(page, '/admin/pages/' + id);
