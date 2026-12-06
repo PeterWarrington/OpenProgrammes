@@ -98,7 +98,19 @@ make_blank() {
         "$@" \
         "$BASE/admin/pages/new?type=$kind")
 
-    id=$(printf '%s' "$location" | grep -o '/admin/pages/[0-9]*$' | grep -o '[0-9]*$')
+    # CREATING A PAGE LANDS ON THE PAGE, not on the settings form - see
+    # App\Admin\Controller\DocumentController::create - so the redirect is
+    # /admin/pages/<id>/editor, which then redirects on to the editing
+    # surface. The id is taken from wherever in the location it appears, and
+    # if a future redirect carries it nowhere, off the landing page itself,
+    # where the bar carries it as the "All settings" link.
+    id=$(printf '%s' "$location" | grep -o '/admin/pages/[0-9]*' | head -1 | grep -o '[0-9]*$')
+
+    if [ -z "$id" ] && [ -n "$location" ]; then
+        id=$(curl -s -b "$JAR" -c "$JAR" "$location" \
+            | grep -o '/admin/pages/[0-9]*' | head -1 | grep -o '[0-9]*$')
+    fi
+
     printf '%s' "$id"
 }
 
