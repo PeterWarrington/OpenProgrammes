@@ -7,6 +7,18 @@ OpenProgrammes is a platform for organising and displaying video, audio, podcast
 
 Based on a BBC Open Source release of their /programmes/ site circa 2024.
 
+<table>
+<tr>
+<td colspan="2"><img src="docs/screenshots/podcast-1.png" width="500px"/></td>
+<td><img src="docs/screenshots/clip-1.png" width="250px"/></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/schedule-1.png" width="250px"/> </td>
+<td><img src="docs/screenshots/article-1.png" width="250px"/></td>
+<td><img src="docs/screenshots/episode-1.png" width="250px"/></td>
+</tr>
+</table>
+
 A self-hosted catalogue, schedules and publishing system for programmes: brands, series and episodes, broadcast schedules, editorial articles and profiles, and the media that goes with them.
 
 The broadcaster's name, the palette and the chrome are configuration, not code
