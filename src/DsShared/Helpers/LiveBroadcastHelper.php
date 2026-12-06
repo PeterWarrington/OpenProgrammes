@@ -163,6 +163,31 @@ class LiveBroadcastHelper
         if (!$liveServiceSid) {
             return '';
         }
+
+        // THE SERVICE'S OWN ADDRESS WINS, and on this installation it is
+        // usually the only one there is.
+        //
+        // `LIVE_SERVICE_URLS` below is a map of one broadcaster's channels to
+        // that broadcaster's own player routes. It is useless to anybody else:
+        // a site with a channel called "TV" has no entry in it, so
+        // `isWatchableLive()` was false for every broadcast and no "Watch
+        // live" link has ever been rendered here.
+        //
+        // `service.live_stream_url` is a column in this schema, Admin already
+        // edits it on the service screen, and it can hold ANY address - a
+        // YouTube stream, an HLS manifest, a page on another site. So a
+        // service that has one is watchable live, and the link goes there.
+        // The routed URLs stay for a deployment that really is that
+        // broadcaster.
+        $configured = $this->configuredLiveUrl($collapsedBroadcast, $liveServiceSid);
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        if (!isset(self::LIVE_SERVICE_URLS[$liveServiceSid])) {
+            return '';
+        }
+
         $parameters = self::LIVE_SERVICE_URLS[$liveServiceSid];
         $params = array_merge($parameters[1], $additionalUrlParameters);
         return $this->router->generate(
@@ -220,10 +245,23 @@ class LiveBroadcastHelper
         $servicesBySid = $this->getServicesBySid($collapsedBroadcast);
         if ($preferredService) {
             $preferredServiceId = (string) $preferredService->getSid();
-            if (isset($servicesBySid[$preferredServiceId]) && isset(self::LIVE_SERVICE_URLS[$preferredServiceId])) {
+            if (isset($servicesBySid[$preferredServiceId])
+                && ($this->hasLiveStreamUrl($servicesBySid[$preferredServiceId])
+                    || isset(self::LIVE_SERVICE_URLS[$preferredServiceId]))
+            ) {
                 return $preferredServiceId;
             }
         }
+
+        // A SERVICE THAT SAYS WHERE ITS LIVE STREAM IS, first, and in the
+        // broadcast's own order - which is the order the schedule put them
+        // in, and the only order this installation has an opinion about.
+        foreach ($servicesBySid as $sid => $service) {
+            if ($this->hasLiveStreamUrl($service)) {
+                return $sid;
+            }
+        }
+
         // Go through our list in order. We prefer default service (e.g. bbc_one_london) over regional ones etc.
         foreach (self::LIVE_SERVICE_URLS as $sid => $parameters) {
             if (isset($servicesBySid[$sid])) {
@@ -232,5 +270,21 @@ class LiveBroadcastHelper
         }
 
         return null;
+    }
+
+    private function hasLiveStreamUrl(Service $service): bool
+    {
+        return trim((string) $service->getLiveStreamUrl()) !== '';
+    }
+
+    /** The address the service itself carries, or '' when it carries none. */
+    private function configuredLiveUrl(CollapsedBroadcast $collapsedBroadcast, string $sid): string
+    {
+        $servicesBySid = $this->getServicesBySid($collapsedBroadcast);
+        if (!isset($servicesBySid[$sid])) {
+            return '';
+        }
+
+        return trim((string) $servicesBySid[$sid]->getLiveStreamUrl());
     }
 }

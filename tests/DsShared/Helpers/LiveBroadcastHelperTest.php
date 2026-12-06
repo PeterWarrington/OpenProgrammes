@@ -170,11 +170,69 @@ class LiveBroadcastHelperTest extends TestCase
         );
     }
 
+    /**
+     * A SERVICE THAT CARRIES ITS OWN ADDRESS IS WATCHABLE LIVE.
+     *
+     * `LIVE_SERVICE_URLS` is one broadcaster's channels mapped to that
+     * broadcaster's player routes, and a site whose channel is called "TV" has
+     * no entry in it - so before this, every broadcast on every service here
+     * was not watchable live and no link was ever rendered.
+     * `service.live_stream_url` is a column Admin already edits, and it can
+     * hold any address at all.
+     */
+    public function testServiceWithItsOwnLiveStreamUrlIsWatchableAndLinksThere()
+    {
+        $collapsedBroadcast = $this->createCollapsedBroadcast(
+            ['tv'],
+            new DateTimeImmutable('2017-05-31 23:00:00'),
+            new DateTimeImmutable('2017-06-01 01:00:00'),
+            false,
+            ['tv' => 'https://www.youtube.com/watch?v=live']
+        );
+
+        $this->assertTrue($this->helper->isWatchableLive($collapsedBroadcast));
+        $this->assertSame(
+            'https://www.youtube.com/watch?v=live',
+            $this->helper->simulcastUrl($collapsedBroadcast)
+        );
+    }
+
+    /** With none of either, there is still nothing to link to. */
+    public function testServiceWithNoLiveStreamUrlAndNoRouteIsNotWatchable()
+    {
+        $collapsedBroadcast = $this->createCollapsedBroadcast(
+            ['tv'],
+            new DateTimeImmutable('2017-05-31 23:00:00'),
+            new DateTimeImmutable('2017-06-01 01:00:00')
+        );
+
+        $this->assertFalse($this->helper->isWatchableLive($collapsedBroadcast));
+        $this->assertSame('', $this->helper->simulcastUrl($collapsedBroadcast));
+    }
+
+    /** The service's own address wins over the routed one. */
+    public function testOwnLiveStreamUrlBeatsTheRoutedOne()
+    {
+        $collapsedBroadcast = $this->createCollapsedBroadcast(
+            ['bbc_one_london'],
+            new DateTimeImmutable('2017-05-31 23:00:00'),
+            new DateTimeImmutable('2017-06-01 01:00:00'),
+            false,
+            ['bbc_one_london' => 'https://example.com/live']
+        );
+
+        $this->assertSame(
+            'https://example.com/live',
+            $this->helper->simulcastUrl($collapsedBroadcast)
+        );
+    }
+
     private function createCollapsedBroadcast(
         array $sids,
         DateTimeImmutable $start,
         DateTimeImmutable $end,
-        bool $isBlanked = false
+        bool $isBlanked = false,
+        array $liveStreamUrls = []
     ): CollapsedBroadcast {
         $programmeItem = $this->createMock(ProgrammeItem::class);
         $services = [];
@@ -182,6 +240,7 @@ class LiveBroadcastHelperTest extends TestCase
             $service = $this->createMock(Service::class);
             $sidObject = new Sid($sid);
             $service->method('getSid')->willReturn($sidObject);
+            $service->method('getLiveStreamUrl')->willReturn($liveStreamUrls[$sid] ?? null);
             $services[] = $service;
         }
         return new CollapsedBroadcast(

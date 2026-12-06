@@ -255,6 +255,7 @@ export function AddPromotion({ api, programme, onStatus, onCreated, onClose }) {
     const [target, setTarget] = useState(null);
     const [picture, setPicture] = useState(null);
     const [title, setTitle] = useState('');
+    const [uri, setUri] = useState('');
     const [busy, setBusy] = useState(false);
 
     const create = () => {
@@ -270,6 +271,7 @@ export function AddPromotion({ api, programme, onStatus, onCreated, onClose }) {
             target: target ? target.id : null,
             picture: picture ? picture.id : null,
             title,
+            uri: target ? '' : uri,
         })
             .then((answer) => {
                 setBusy(false);
@@ -346,6 +348,29 @@ export function AddPromotion({ api, programme, onStatus, onCreated, onClose }) {
                         : 'A picture has no title of its own, so a card showing one needs a headline.'}
                 </span>
             </label>
+
+            {/* ASKED HERE, because the panel's own help says it will be - and
+                a card made from a picture goes nowhere until somebody sets
+                it. It used to be a field on the card afterwards only, so
+                placing one that links somewhere was three actions in two
+                places. A programme target brings its own address, which is
+                why this appears only for a picture. */}
+            {!target ? (
+                <label className="wy-field">
+                    <span className="wy-field__label">Where it goes</span>
+                    <input
+                        type="text"
+                        className="wy-field__input"
+                        value={uri}
+                        placeholder="https://"
+                        onChange={(event) => setUri(event.target.value)}
+                    />
+                    <span className="wy-field__note">
+                        Anywhere: a page on this site, or an address somewhere else. It can be
+                        changed on the card afterwards.
+                    </span>
+                </label>
+            ) : null}
 
             <div className="wy-inspector__foot">
                 <button

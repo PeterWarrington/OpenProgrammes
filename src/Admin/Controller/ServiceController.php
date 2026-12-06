@@ -466,7 +466,10 @@ class ServiceController extends AdminController
                 ->maxLength(255)
                 ->withValue($row['live_stream_url'] ?? '')
                 ->section('Streaming')
-                ->help('Where "listen live" points. Blank hides the live link.'),
+                ->help('Where "watch live" and "listen live" point, and it can be ANYWHERE - a '
+                    . 'YouTube or Twitch stream, an audio manifest, a page on another site. A '
+                    . 'service with one shows a live link on a programme that is on air now; '
+                    . 'blank, there is no live link at all.'),
             Field::checkbox('is_sustaining_service', 'Sustaining service')
                 ->withValue((bool) ($row['is_sustaining_service'] ?? false))
                 ->help('A service that carries another\'s output when it has none of its own.'),
