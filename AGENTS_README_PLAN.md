@@ -440,8 +440,52 @@ Backlog
       wave is `18810a5d`..`087ee13b`, one commit per story, with the
       entangled files split by hunk so each commit is one thing. Earlier
       waves are history-free: they arrived as one working tree.
-- [ ] **No browser has ever rendered any of this.** Every visual fault so far
-      was caught by the user, by eye.
+- [x] **A browser renders all of it now.** `local/bin/browser.sh`, six
+      journeys, ~175 checks, screenshots in a gitignored directory. See
+      "Landed in the thirteenth wave" above for what it found in its first
+      hour.
+
+
+Landed in the thirteenth wave (`d81147aa`..), not all of it seen by the user
+---------------------------------------------------------------------------
+
+The wave a browser was present for. Everything here was found by driving the
+real screens, and none of it was visible from the server side.
+
+- [x] **The editor put your first keystroke in the wrong column.**
+      `.ProseMirror-trailingBreak` was `display: none` in
+      `src/Admin/Css/_wysiwyg.scss`. That `<br>` is what gives an EMPTY
+      textblock a line box; hidden, a new paragraph computes to 752x0, has no
+      caret position, and the character typed after "Add a block" went to the
+      end of the editable instead - which on an article is the side column.
+      The block just added stayed empty. The model, the markup and the save
+      were all correct throughout, which is why 2750 tests and 25 JS tests
+      passed over it.
+- [x] **Every public page's JavaScript was dead.** jQuery registers itself as
+      `define("jquery", ...)`, so pointing the id `jquery-1.9` at the file
+      left that id undefined and every r.js bundle got `undefined` as its
+      first dependency. `istats-1` and `bump-3` had the same fault. No
+      lazy-loading, no link tracking, no episode guide, anywhere.
+- [x] **No `<meta name="viewport">` on the public site.** Phones laid every
+      page out in an imaginary 980px window and zoomed out. It used to arrive
+      inside the external page-furniture bundle; Admin always had its own.
+- [x] **Deleting an episode was a 500.** `version.programme_item_id` is the
+      only `ON DELETE RESTRICT` foreign key into `core_entity`, and every
+      podcast episode has a version - so the one entity a podcaster makes was
+      the one they could not remove.
+- [x] **The inspector panel covered the Save button** whenever the bar wrapped
+      to two rows. The bar's height is measured and published as
+      `--wy-bar-height` now.
+- [x] **An episode inherits its parent's master brand**, on the form and on
+      the ways in that have no form (the "Add an episode" panel).
+- [x] **"Add a podcast episode" always asks which podcast.** It used to assume
+      the only one, which on a seeded site was a demo brand nobody chose.
+- [x] **Two steps removed**: making a page opens the page (it landed on the
+      settings form), and choosing something in the contents panel puts it in
+      (there was a confirming button that asked nothing).
+- [ ] **A member card carries no item handle**, so a collection's contents are
+      arranged in the panel rather than dragged on the page, unlike featured
+      items. `local/browser/wysiwyg.mjs` says so where it checks it.
 
 
 Constraints and traps
@@ -449,6 +493,14 @@ Constraints and traps
 
 Learned expensively. Ignore at your own cost.
 
+* **Hidden ProseMirror furniture breaks typing.** `ProseMirror-trailingBreak`
+  and `img.ProseMirror-separator` must stay visible; prosemirror-view's own
+  stylesheet says so in a comment, and this project rediscovered why. An empty
+  block with no line box has no caret position, and the browser then puts the
+  text somewhere else entirely.
+* **The first submit button on an Admin screen is Sign out** - the masthead
+  carries a sign-out form. Anything driving a form must submit the form the
+  FIELD belongs to.
 * **Assets are revved-only.** `yarn run gulp-ci`, never `yarn run gulp` — the
   dev build does not delete the manifest, so prod resolves names whose files
   are gone and every stylesheet 404s while pages still return 200. Eight

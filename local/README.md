@@ -3567,6 +3567,17 @@ headless Chrome:
     local/bin/browser.sh podcast         one of them
     BASE=http://localhost:8000 USER_NAME=admin PASS=... local/bin/browser.sh
 
+    wysiwyg   the editor, put through a day's work: a row, blocks from the
+              palette, a heading typed in the inspector, a block moved up, a
+              pull quote, a block sent to the side column, one taken out,
+              saved, reloaded, published, read by a reader in the order it was
+              left in, taken down; then a programme's title edited where it is
+              printed, its description in the panel, a featured item, the
+              navigation strip; then a collection's contents. Fifty checks.
+    flows     what each flow COSTS, in steps, against a written budget. A step
+              is one thing a person does: a click, a field, a choice. Over
+              budget is a failure, and the budgets are in the file so they can
+              be argued with.
     tour      the public site: the front page, a schedule, an A-Z, a programme
               and everything its navigation offers, at 1280px and again at
               390px. It DISCOVERS where to go - the default seed has no
@@ -3604,12 +3615,25 @@ What is a failure, and what is not:
   no picture, and `/images/ic/...` answers a placeholder for one. That is a
   legitimate state of the catalogue.
 
-Both journeys that create things delete them again in a `finally`, through the
-admin, so the catalogue is as it was. If one is interrupted, look for a row
-whose title begins "Browser check".
+Every journey that creates things deletes them again in a `finally`, through
+the admin - and each one calls `removeLeftovers()` on the way in, which
+deletes anything a PREVIOUS run left behind whose title begins "Browser
+check". A journey killed by a timeout never reaches its own cleanup, and the
+debris then turns up in pickers, in counts, and in the public tour, which
+walks whatever the catalogue actually offers rather than a fixed list.
+
+Fixtures are titled "Browser check — …" for that reason. One that ends up with
+some other title - a journey that types into the wrong field, say - is not
+swept up, and has to be deleted by hand or the catalogue reseeded.
 
 Two traps, both of which cost time here:
 
+* **Hidden ProseMirror furniture breaks typing.** `.ProseMirror-trailingBreak`
+  is the `<br>` that gives an empty textblock a line box. It was
+  `display: none` in `src/Admin/Css/_wysiwyg.scss`, so a new block had no
+  height and no caret position, and the first character typed into it went to
+  the end of the editable - which on an article is the side column. Keep it,
+  and `img.ProseMirror-separator`, visible.
 * **The first submit button on an Admin screen is Sign out.** The masthead
   carries a sign-out form, so `page.click('button[type="submit"]')` ends the
   session and the journey then reports that the page it wanted has become the

@@ -1,8 +1,9 @@
 Browser testing
 ===============
 
-**Built.** `local/bin/browser.sh`, four journeys, 120 checks, and it found five
-faults in its first hour - including one that had broken the JavaScript on
+**Built.** `local/bin/browser.sh`, six journeys, ~175 checks, and it found six
+faults in its first day - including one that had broken every author's first
+keystroke - including one that had broken the JavaScript on
 every public page and one that made the site render desktop-width on a phone.
 What the journeys are and how to run them is in `local/README.md`; this file is
 why they exist and what they are for.
@@ -40,11 +41,11 @@ The questions that keep ending up in the "inferred" column:
 
 Still inferred, and worth a journey next:
 
-* Do the **pickers** search from real typing, and does **drag-and-drop**
-  reorder with the drop indicator where it should be? Both are asserted at the
-  model level in `tests/js/` and neither has been dragged.
-* The **inspector panels** are opened by the journeys only incidentally; none
-  of them edits a programme's description, picture or featured item in place.
+* **Drag-and-drop**: the arrows are driven, the drag is not. `dragorder.js` is
+  asserted at the model level in `tests/js/` and nothing has ever dragged.
+* **A picture**: no journey uploads one into a block or sets a programme's
+  image, so the picture library is exercised only by the podcast upload.
+* **Two people at once**: nothing here opens the same page twice.
 
 Shape, as built
 ---------------
@@ -108,6 +109,11 @@ In the first hour, which is the argument for having done it:
   wrapped to two rows, because the panel's `bottom` was the one-row constant.
 * **The first submit button on an Admin screen is Sign out**, which is a trap
   for anything driving the page by selector rather than by field.
+* **The editor put your first keystroke in the side column.** The `<br>` that
+  gives an empty ProseMirror block a line box was hidden by this project's own
+  CSS, so a new block had no height and no caret position and the browser put
+  the character at the end of the editable. The document model was right the
+  whole time, which is why nothing else could see it.
 
 Caveats designed around
 -----------------------
