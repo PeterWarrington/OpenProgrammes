@@ -28,9 +28,9 @@ default value.
 Provenance and licence
 ----------------------
 
-OpenProgrammes is derived from the BBC's `programmes-frontend`
+This repo is released under the MIT License. OpenProgrammes is derived from the BBC's `programmes-frontend`
 (<https://github.com/bbc/programmes-frontend> no longer available), used under the Apache License
-2.0 - see LICENSE, which is retained unchanged. It has since been made
+2.0. It has since been made
 self-contained: it talks to no BBC service, carries no BBC branding, and the
 clients for BBC-internal APIs are inert local no-ops.
 
