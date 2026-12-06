@@ -280,6 +280,33 @@ services:
         arguments:
             $projectDir: '%kernel.project_dir%'
 
+    # ------------------------------------------------------------------------
+    # The static export
+    #
+    # `app:export:static` writes the public site as files. It renders each
+    # page by handing a Request to the KERNEL - the same way the editing
+    # surface does - so it needs the kernel itself, the project directory to
+    # copy built assets out of, and the media storage path, because audio is
+    # served with X-Accel-Redirect and therefore has to be copied from disk
+    # rather than fetched.
+    # ------------------------------------------------------------------------
+    App\Export\:
+        resource: '../src/Export/*'
+
+    App\Export\Command\:
+        resource: '../src/Export/Command'
+
+    App\Export\StaticExporter:
+        arguments:
+            $kernel: '@kernel'
+            $connection: '@doctrine.dbal.default_connection'
+            $projectDir: '%kernel.project_dir%'
+            $mediaStoragePath: '%app.media.storage_path%'
+
+    App\Export\Command\ExportStaticCommand:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+
     # Network logos are optional files: the extension checks whether one is
     # actually present before emitting an <img> for it, so it needs to know
     # where the document root is. Which logos exist is a function of which

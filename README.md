@@ -85,6 +85,28 @@ styleguide and the verification scripts in `local/bin` need. Run the command
 again without `--demo` to get back to an empty catalogue - it purges first
 either way.
 
+Publishing it as files
+----------------------
+
+The whole public site can be written out as static HTML - no PHP, no
+database, no admin - for GitHub Pages or anything else that serves files:
+
+    docker-compose exec -u www-data php bin/console app:export:static --out=var/export
+
+Pages, stylesheets, pictures, audio and the podcast feed all come with it, and
+every address keeps working because each page is written as a directory with
+an `index.html` in it. A GitHub **project** site lives under a subpath, so add
+`--base=/your-repo`; a user site at `you.github.io` does not need one.
+`--no-media` leaves the audio and video behind.
+
+Try it before you push it:
+
+    cd var/export && python3 -m http.server 8001
+
+An export is a snapshot: run it again after publishing. The admin stays at
+home - a static copy has no editor, and nothing in it can be changed by a
+visitor.
+
 **[local/README.md](local/README.md) is the reference** for the stack: how to
 run console commands, composer and the tests against it, how the service
 wiring differs per environment, what is cached where, how the schema and the

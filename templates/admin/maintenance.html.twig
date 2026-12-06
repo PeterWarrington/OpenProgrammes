@@ -56,4 +56,24 @@
         writing and exits non-zero if anything is out of date:
     </p>
     <p><code>bin/console admin:rebuild-denormalised --check</code></p>
+
+    {#- THE STATIC EXPORT. Documented here rather than offered as a button:
+        exporting walks every public page, which on a real catalogue is
+        thousands of renders and minutes of work, and a web request that takes
+        minutes is a web request that times out halfway and leaves half a
+        site. The command is the honest shape for it. -#}
+    <h2>Publish it as files</h2>
+    <p>
+        The whole public site can be written out as plain HTML - no PHP, no database, no
+        admin - for GitHub Pages, S3, or anything else that serves files. The pages, the
+        stylesheets, the pictures, the audio and the podcast feed all come with it.
+    </p>
+    <p><code>bin/console app:export:static --out=var/export</code></p>
+    <p class="ad-u-muted">
+        A GitHub <em>project</em> site lives under a subpath, so it needs
+        <code>--base=/your-repo</code>; a user site at <code>you.github.io</code> does not.
+        <code>--no-media</code> leaves the audio and video behind, which is what you want if
+        they are large and hosted somewhere else. Export again whenever you publish: the
+        files are a snapshot, and this admin stays at home.
+    </p>
 {% endblock %}
