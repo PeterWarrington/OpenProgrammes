@@ -286,7 +286,10 @@ export function columnNodeView(layout) {
                     wide = row.child(1).childCount > 0;
                 }
             }
-            dom.className = wide ? layout.rowClassWide : layout.rowClass;
+            const wanted = wide ? layout.rowClassWide : layout.rowClass;
+            if (dom.className !== wanted) {
+                dom.className = wanted;
+            }
         };
 
         const paintEmpty = (current) => {

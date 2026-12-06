@@ -136,7 +136,29 @@ const nodes = {
         // row into one and silently destroy the layout.
         isolating: true,
         toDOM: (node) => ['div', { class: 'wy-column', 'data-wy-slot': node.attrs.slot }, 0],
-        parseDOM: [{ tag: 'div.wy-column' }],
+        // BOTH SHAPES, AND `data-wy-slot` FIRST, because `toDOM` is NOT what
+        // a column looks like in this editor. `columnNodeView()` renders the
+        // template's own grid classes instead - `<div data-wy-slot="primary"
+        // class="grid">` - so there is no `wy-column` class on the page at
+        // all, and a rule that only matched one would match nothing.
+        //
+        // That mattered far more than a parse rule usually does. ProseMirror
+        // re-reads the DOM whenever the browser mutates the editable in a way
+        // it cannot map, and typing the FIRST character into an empty
+        // paragraph is exactly that: the browser replaces the trailing <br>
+        // with a text node. The re-parse found no columns, so the schema's
+        // `doc: (row_group | block)*` took the blocks on their own - and the
+        // character the author had just typed appeared in a NEW BLOCK IN THE
+        // SIDE COLUMN. Every first keystroke in a new text block, on every
+        // article. It took a browser to see it; the model tests pass either
+        // way, because the model was never wrong.
+        parseDOM: [
+            {
+                tag: 'div[data-wy-slot]',
+                getAttrs: (dom) => ({ slot: dom.getAttribute('data-wy-slot') || 'primary' }),
+            },
+            { tag: 'div.wy-column' },
+        ],
     },
 
     // ---- the text-bearing block ----------------------------------------
