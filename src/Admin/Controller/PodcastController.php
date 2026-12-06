@@ -55,6 +55,12 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 class PodcastController extends AdminController
 {
+    /** The "not one of these" option on the show select. */
+    private const NEW_SHOW = 'new';
+
+    /** Above this many shows, the select becomes a search. */
+    private const SEARCH_FROM = 8;
+
     public static function getSubscribedServices(): array
     {
         return array_merge(parent::getSubscribedServices(), [
@@ -91,12 +97,23 @@ class PodcastController extends AdminController
             }
 
             try {
+                // "A new podcast…" is an id of nothing, which is exactly
+                // what `publish()` takes to mean "make one" - but only when
+                // the author said so, which is the difference between this
+                // and the old silent default.
+                $chosen = $form->has('show') ? $form->getString('show') : '';
+                $showId = ($chosen === '' || $chosen === self::NEW_SHOW) ? null : (int) $chosen;
+                $newName = $form->has('show_name') ? $form->getString('show_name') : '';
+                if ($chosen === self::NEW_SHOW && trim($newName) === '') {
+                    $newName = $quickAdd->suggestedShowName();
+                }
+
                 $result = $quickAdd->publish(
                     $form->getString('title'),
                     $file,
                     $form->getString('description'),
-                    $form->has('show') ? ($form->getInt('show') ?: null) : null,
-                    $form->has('show_name') ? $form->getString('show_name') : ''
+                    $showId,
+                    $newName
                 );
             } catch (InvalidArgumentException $e) {
                 $this->problem($e->getMessage());
@@ -230,7 +247,7 @@ class PodcastController extends AdminController
                 ->maxLength(255)
                 ->help('The name of the show, not of this episode. You can change it later by '
                     . 'editing its page.');
-        } elseif (count($shows) > 1) {
+        } else {
             $choices = [];
             foreach ($shows as $show) {
                 $choices[(string) $show['id']] = sprintf(
@@ -239,18 +256,44 @@ class PodcastController extends AdminController
                     (int) $show['episodes'] === 1 ? '1 episode' : ((int) $show['episodes']) . ' episodes'
                 );
             }
+            $choices[self::NEW_SHOW] = 'A new podcast…';
 
-            // DELIBERATELY NOT PRE-SELECTED. A required select with no
-            // value renders "- choose -" first, so the author has to answer;
-            // defaulting to whichever show sorts first would let somebody
-            // publish into the wrong feed by not reading the field, and
-            // undoing that means moving an episode between shows.
-            $fields[] = Field::select('show', 'Which podcast?', $choices)
+            // ASKED EVEN WHEN THERE IS ONLY ONE, and never pre-selected.
+            //
+            // It used to be asked only when there was more than one show,
+            // and the single-show case was ASSUMED: an episode published
+            // itself into whatever podcast happened to exist, which on a
+            // seeded site was a demo brand nobody had chosen. The author
+            // found out afterwards, from the confirmation screen, and moving
+            // an episode between shows is not something this admin offers.
+            //
+            // So the question is always on the screen, and the field starts
+            // empty, which a required select renders as "- choose -". It is
+            // one click on the one-show install; publishing into the wrong
+            // feed is worse than one click.
+            // A PLAIN SELECT UNTIL THE LIST IS LONG. The searchable picker
+            // is three interactions - open, type, choose - and a site with
+            // one podcast would pay all three to answer a question with one
+            // real answer. A dropdown is one. Past a screenful, searching is
+            // the faster of the two and it takes over.
+            $show = Field::select('show', 'Which podcast?', $choices)
                 ->section('Your podcast')
                 ->required()
-                ->searchable('podcast-show')
-                ->help('There is more than one podcast on this site, so say which one this '
-                    . 'episode belongs to.');
+                ->help(count($shows) === 1
+                    ? 'Which show this episode belongs to, or a new one.'
+                    : 'There is more than one podcast on this site, so say which one this '
+                        . 'episode belongs to.');
+            if (count($shows) > self::SEARCH_FROM) {
+                $show->searchable('podcast-show');
+            }
+            $fields[] = $show;
+
+            $fields[] = Field::text('show_name', 'What is the new podcast called?')
+                ->section('Your podcast')
+                ->maxLength(255)
+                ->placeholder($suggestedName)
+                ->help('Only used when "A new podcast…" is chosen above. Leave it blank and it '
+                    . 'takes the name of the site.');
         }
 
         // -- The episode ----------------------------------------------------

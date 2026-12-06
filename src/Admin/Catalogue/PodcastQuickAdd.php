@@ -312,28 +312,22 @@ class PodcastQuickAdd
             return [$show, false];
         }
 
+        // NO SHOW ID AND NO NAME, WITH SHOWS ON THE SITE, IS NOT A DEFAULT.
+        //
+        // This used to assume the only show when there was exactly one. That
+        // is how an episode ended up in a seeded demo brand that nobody had
+        // chosen: the screen asked nothing, the episode went somewhere, and
+        // the author read about it afterwards. Admin asks now (see
+        // App\Admin\Controller\PodcastController::buildForm), so arriving
+        // here without an answer means the form was bypassed, and the honest
+        // reply is the question rather than a guess.
         $shows = $this->shows();
-        if (count($shows) === 1) {
-            $show = $this->entityManager->find(CoreEntity::class, (int) $shows[0]['id']);
-            if ($show instanceof ProgrammeContainer) {
-                // Podcastable by definition - that is what put it in the
-                // list - but not necessarily carrying a `podcast` row: the
-                // flag and the row are set in different places and an
-                // imported or seeded brand can have one without the other.
-                // The row is where the feed's frequency and episode count
-                // come from, so it is made good here rather than publishing
-                // into a feed with half its channel metadata missing.
-                $this->makePodcastable($show);
-                $this->entityManager->flush();
-
-                return [$show, false];
-            }
-        }
-
-        if (count($shows) > 1) {
+        if ($shows !== [] && trim($newShowName) === '') {
             throw new InvalidArgumentException(
-                'There is more than one podcast on this site, so say which one this episode '
-                . 'belongs to.'
+                count($shows) === 1
+                    ? 'Say which podcast this episode belongs to - the one on the site, or a new one.'
+                    : 'There is more than one podcast on this site, so say which one this episode '
+                        . 'belongs to.'
             );
         }
 
