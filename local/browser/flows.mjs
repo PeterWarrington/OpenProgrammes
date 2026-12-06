@@ -239,7 +239,10 @@ async function writeAPage(page) {
     if (id) {
         made.pages.push(id);
     }
-    await click(page, 'Add a row');
+    // NO "Add a row" STEP. An article with no rows yet gets one made for it
+    // by `insertBlock()` - `target.needsRow` - so asking for a block on an
+    // empty page is enough. The button is there for a SECOND row, which is a
+    // layout decision rather than the first thing anybody does.
     await click(page, 'Add a block');
     await click(page, 'Text');
     await page.keyboard.type('Words on a page.');
@@ -248,9 +251,10 @@ async function writeAPage(page) {
     await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 }).catch(() => {});
     await click(page, 'Publish');
     await page.waitForNetworkIdle({ idleTime: 300, timeout: 8000 }).catch(() => {});
-    report('write a page and publish it', 9,
+    report('write a page and publish it', 8,
         'New article, a title, create - which opens the page, rather than the settings '
-        + 'form it used to - then a row, a block, the words, save, publish.');
+        + 'form it used to - then a block, the words, save, publish. The row the block '
+        + 'needs is made for it.');
     reportProblems(page, 'writing a page');
     await shot(page, 'flow-page');
 }
