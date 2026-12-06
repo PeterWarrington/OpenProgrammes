@@ -418,12 +418,36 @@ $wy-panel-width: 22rem;
     white-space: break-spaces;
 }
 
-.wy-doc .ProseMirror-separator {
-    display: none !important;
+// ===================== THESE TWO MUST BE VISIBLE =============================
+//
+// They were both `display: none` here, and that was the most expensive line of
+// CSS in the project.
+//
+// `ProseMirror-trailingBreak` is the `<br>` ProseMirror puts in an EMPTY
+// textblock, and it is not decoration: it is what gives that block a line box.
+// Hidden, an empty paragraph computes to 752x0 - no height, no caret position,
+// nothing to click. So the first thing an author does after "Add a block" -
+// type - had nowhere to go, and Chrome put the character at the end of the
+// editable instead. On an article that is THE SIDE COLUMN: the words went into
+// a new block in the wrong column, every time, and the block that had just
+// been added stayed empty. The document model was never wrong, which is why
+// every test passed; it took a browser to see it.
+//
+// prosemirror-view's own stylesheet (node_modules/prosemirror-view/style/
+// prosemirror.css) does the opposite on purpose - `img.ProseMirror-separator
+// { display: inline !important }`, commented "Protect against generic img
+// rules". That stylesheet is deliberately not imported here, because it also
+// puts padding and a border on the editor and this editor IS the page; so the
+// handful of rules from it that matter are written out instead, and these are
+// two of them.
+.wy-doc img.ProseMirror-separator {
+    display: inline !important;
+    margin: 0 !important;
+    border: none !important;
 }
 
 .wy-doc .ProseMirror-trailingBreak {
-    display: none;
+    display: inline;
 }
 
 // An atom's wrapper must not add a box of its own: the block's own markup is
