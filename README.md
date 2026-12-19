@@ -53,10 +53,10 @@ Then <http://localhost:8000/programmes>.
 **To publish anything you also need an administrator**, and there is
 deliberately no default password:
 
-    docker-compose exec -u www-data php bin/console admin:password
+    docker compose exec -u www-data php bin/console admin:password
 
 Paste the line it prints into `config/parameters.yaml` under `parameters:`,
-then `docker-compose exec -u www-data php bin/console cache:clear --env=prod`.
+then `docker compose exec -u www-data php bin/console cache:clear --env=prod`.
 Until you do, every `/admin` request is refused with a page that says exactly
 this. Then sign in at <http://localhost:8000/admin>.
 
@@ -75,7 +75,7 @@ The site's name is the `brand_name` parameter, not anything in the data.
 
 If you want something to look at before you make your own, add `--demo`:
 
-    docker-compose exec -u www-data php bin/console app:seed:catalogue --demo --force
+    docker compose exec -u www-data php bin/console app:seed:catalogue --demo --force
 
 which adds one TV programme with a series, three episodes and a clip, one
 radio programme with an episode and a clip, a gallery, a collection, a season,
@@ -91,7 +91,7 @@ Publishing it as files
 The whole public site can be written out as static HTML - no PHP, no
 database, no admin - for GitHub Pages or anything else that serves files:
 
-    docker-compose exec -u www-data php bin/console app:export:static --out=var/export
+    docker compose exec -u www-data php bin/console app:export:static --out=var/export
 
 Pages, stylesheets, pictures, audio and the podcast feed all come with it, and
 every address keeps working because each page is written as a directory with
@@ -138,7 +138,7 @@ Composer
 
 Always run composer as:
 
-    docker-compose exec php composer <cmd> --no-plugins --no-scripts --no-interaction
+    docker compose exec php composer <cmd> --no-plugins --no-scripts --no-interaction
 
 `--no-plugins` because `symfony/flex` v1.1.1 is a Composer-1-only plugin, and
 `--no-scripts` because the `post-install-cmd` scripts run `cache:clear` and

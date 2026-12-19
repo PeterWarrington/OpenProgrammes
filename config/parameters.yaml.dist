@@ -61,7 +61,7 @@ parameters:
     #
     # Generate the hash with:
     #
-    #     docker-compose exec -u www-data php bin/console admin:password
+    #     docker compose exec -u www-data php bin/console admin:password
     #
     # which asks for the password without echo and prints the line to paste
     # below. `admin_username` is the name that goes with it.

@@ -13,7 +13,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Generate the `admin_password_hash` parameter.
  *
- *     docker-compose exec -u www-data php bin/console admin:password
+ *     docker compose exec -u www-data php bin/console admin:password
  *
  * Admin has no default password - an open-source repository with one would be
  * shipping a back door - so /admin is closed until this hash is in

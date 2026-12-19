@@ -15,7 +15,7 @@ use Throwable;
 /**
  * Recompute every denormalised column in the catalogue.
  *
- *     docker-compose exec -u www-data php bin/console admin:rebuild-denormalised
+ *     docker compose exec -u www-data php bin/console admin:rebuild-denormalised
  *
  * Three jobs:
  *

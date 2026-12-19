@@ -1,5 +1,5 @@
 # Logs go to stderr, not to a file under var/log. The app runs in a container,
-# so its stderr is the log: `docker-compose logs php` (or whatever collects the
+# so its stderr is the log: `docker compose logs php` (or whatever collects the
 # container's output) is the single place to look, nothing has to be rotated,
 # and a read-only or ephemeral var/ cannot swallow the records.
 #

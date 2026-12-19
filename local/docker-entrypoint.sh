@@ -3,7 +3,7 @@
 #
 # Two jobs, both of which only make sense for the long-running php-fpm process:
 # make var/ writable by the pool user, and make sure a warm cache exists before
-# the first request arrives. One-off commands (`docker-compose run php ...`)
+# the first request arrives. One-off commands (`docker compose run php ...`)
 # skip both, so they start instantly.
 set -e
 
@@ -22,7 +22,7 @@ if [ "$1" = "php-fpm" ]; then
     # template it touches, which is slow enough to look like a hang and can time
     # out behind nginx. Warm it here instead. Deliberately not a rebuild: if the
     # cache is already there it is left alone, so a restart is instant. Run
-    # `docker-compose exec php bin/console cache:clear --env=prod` after changing
+    # `docker compose exec php bin/console cache:clear --env=prod` after changing
     # config or templates.
     if [ ! -d "var/cache/$APP_ENV" ]; then
         echo "[entrypoint] warming $APP_ENV cache" >&2

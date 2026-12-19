@@ -9,7 +9,7 @@
  * a pid with a vowel in it, a hyphen in a nid, or a flush ordered the wrong
  * way round.
  *
- *   docker-compose exec -u www-data php php local/debug-fixture-sql.php
+ *   docker compose exec -u www-data php php local/debug-fixture-sql.php
  *
  * It PURGES first, exactly as the command does. See "Seed data" in
  * local/README.md.

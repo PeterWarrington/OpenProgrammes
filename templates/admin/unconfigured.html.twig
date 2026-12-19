@@ -34,7 +34,7 @@
             </div>
 
             <p>Generate a password hash:</p>
-            <p><code>docker-compose exec -u www-data php bin/console admin:password</code></p>
+            <p><code>docker compose exec -u www-data php bin/console admin:password</code></p>
             <p>
                 then put the line it prints into <code>config/parameters.yaml</code> under
                 <code>parameters:</code>, alongside <code>admin_username</code>, and clear the

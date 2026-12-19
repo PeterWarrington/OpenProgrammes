@@ -59,21 +59,21 @@ One-time setup
     # `gulp-ci`, not `gulp`. Needs Node + yarn on the host.
     yarn install && yarn run gulp-ci
 
-    docker-compose up -d --build
+    docker compose up -d --build
 
     # Dependencies, schema, data
-    docker-compose exec php composer install --no-plugins --no-scripts --no-interaction
-    docker-compose exec -u www-data php bin/console doctrine:migrations:migrate
+    docker compose exec php composer install --no-plugins --no-scripts --no-interaction
+    docker compose exec -u www-data php bin/console doctrine:migrations:migrate
 
     # The example catalogue: channels, programmes, schedules, a podcast, a
     # feature, four profiles and playable sample media. PURGES FIRST, and
     # rebuilds the denormalised columns itself - there is no second step. See
     # "Seed data" below.
-    docker-compose exec -u www-data php bin/console app:seed:catalogue --force
+    docker compose exec -u www-data php bin/console app:seed:catalogue --force
 
     # The admin account. There is deliberately no default password, so /admin
     # answers 503 until this is set. See "Admin" below.
-    docker-compose exec -u www-data php bin/console admin:password
+    docker compose exec -u www-data php bin/console admin:password
     #   ...then paste the line it prints into config/parameters.yaml
 
 Then http://localhost:8000/programmes, and http://localhost:8000/admin to
@@ -82,21 +82,21 @@ publish.
 Running the stack
 -----------------
 
-    docker-compose up -d              # start (add --build after a Dockerfile change)
-    docker-compose ps                 # state
-    docker-compose logs -f php        # the application log (see "Logging")
-    docker-compose down               # stop; keeps the database volume
+    docker compose up -d              # start (add --build after a Dockerfile change)
+    docker compose ps                 # state
+    docker compose logs -f php        # the application log (see "Logging")
+    docker compose down               # stop; keeps the database volume
 
-`docker-compose down` leaves `progs-dbdata` alone, so the data survives. Only
-`docker-compose down -v` destroys it.
+`docker compose down` leaves `progs-dbdata` alone, so the data survives. Only
+`docker compose down -v` destroys it.
 
 To run with the profiler and recompilation on every request:
 
-    APP_ENV=dev docker-compose up -d
+    APP_ENV=dev docker compose up -d
 
 Nothing else changes: the same containers, the same database. `APP_ENV` is
 passed to php-fpm and substituted into the nginx config at container start, so
-it has to be set when the containers are *created* - `docker-compose up -d`
+it has to be set when the containers are *created* - `docker compose up -d`
 after changing it, not `restart`. The static assets have to be rebuilt for the
 environment you are switching to; see "Assets".
 
@@ -108,15 +108,15 @@ stack:
     # Console: as www-data, which is the user php-fpm runs as. Running console
     # commands as root leaves root-owned files in var/cache that php-fpm then
     # cannot write, which surfaces as 500s on every request. (If that happens,
-    # `docker-compose restart php` - the entrypoint fixes the ownership.)
-    docker-compose exec -u www-data php bin/console cache:clear --env=prod
+    # `docker compose restart php` - the entrypoint fixes the ownership.)
+    docker compose exec -u www-data php bin/console cache:clear --env=prod
 
     # Composer: as root, because it writes to vendor/ and composer.lock.
     # Always --no-plugins --no-scripts; see "Composer, always" below.
-    docker-compose exec php composer <cmd> --no-plugins --no-scripts --no-interaction
+    docker compose exec php composer <cmd> --no-plugins --no-scripts --no-interaction
 
     # Tests: as root. They run against SQLite and need no database.
-    docker-compose exec php vendor/bin/phpunit --no-coverage
+    docker compose exec php vendor/bin/phpunit --no-coverage
 
 Configuration per environment
 -----------------------------
@@ -171,8 +171,8 @@ cleanup does not remove `rev-manifest.json`, so going dev -> prod without
 rebuilding leaves prod resolving names whose files are gone - every stylesheet
 404s while the pages themselves still return 200. So:
 
-    yarn run gulp     && APP_ENV=dev docker-compose up -d    # dev
-    yarn run gulp-ci  && docker-compose up -d                # back to prod
+    yarn run gulp     && APP_ENV=dev docker compose up -d    # dev
+    yarn run gulp-ci  && docker compose up -d                # back to prod
 
 nginx serves `/assets/` directly with `Cache-Control: public,
 max-age=31536000, immutable`, which is safe precisely because the filename
@@ -387,11 +387,11 @@ the same call that stores the file. That is why `PodcastsService`,
 already, from the synthesised files in `seeds/media` - see "Seed data" below.
 To attach something of your own, use the same service the admin UI calls:
 
-    docker-compose exec -u www-data php bin/console app:media:add \
+    docker compose exec -u www-data php bin/console app:media:add \
         /tmp/video.mp4 --for-version=p4000010 --duration=12
-    docker-compose exec -u www-data php bin/console app:media:add \
+    docker compose exec -u www-data php bin/console app:media:add \
         /tmp/audio.mp3 --for-version=p4000020 --duration=30
-    docker-compose exec -u www-data php bin/console app:media:add \
+    docker compose exec -u www-data php bin/console app:media:add \
         /tmp/holding.jpg --for-image=p9000001
 
 The seed names every version `p4` + the last six characters of its programme's
@@ -517,7 +517,7 @@ returns 404), so Admin is routes in the same app. See `config/routes/0-admin.yam
 There is **one administrator**, and the password is a hash in
 `config/parameters.yaml`:
 
-    docker-compose exec -u www-data php bin/console admin:password
+    docker compose exec -u www-data php bin/console admin:password
 
 asks for a password without echo and prints the line to paste under
 `parameters:`, next to `admin_username`.
@@ -638,8 +638,8 @@ recomputed those would silently un-publish programmes or overwrite a human.
 
 ### bin/console admin:rebuild-denormalised
 
-    docker-compose exec -u www-data php bin/console admin:rebuild-denormalised
-    docker-compose exec -u www-data php bin/console admin:rebuild-denormalised --check
+    docker compose exec -u www-data php bin/console admin:rebuild-denormalised
+    docker compose exec -u www-data php bin/console admin:rebuild-denormalised --check
 
 Recomputes the lot. Three jobs: fix a catalogue something else wrote (the
 development fixture ships with **every counter at 0**, which is why it looks
@@ -743,7 +743,7 @@ exists at a revved filename.
 
 ### Tests
 
-    docker-compose exec php vendor/bin/phpunit --no-coverage tests/Admin
+    docker compose exec php vendor/bin/phpunit --no-coverage tests/Admin
 
 `tests/Admin/Denormalisation/DenormaliserTest` is the important one. It runs
 against a real database with a purpose-built fixture whose tree is drawn in its
@@ -1829,7 +1829,7 @@ Observed, on the running application:
   * every admin screen still 200s, including the three taken off the
     navigation; `/admin/pages/{id}/editor` 302s to the new surface
   * `admin:rebuild-denormalised --check`: nothing to do, after all of it
-  * `docker-compose logs php`: zero exception lines across the session
+  * `docker compose logs php`: zero exception lines across the session
   * `phpstan --level 2 src/Admin`: no errors
   * `phpunit`: `Tests: 2741, Assertions: 8383, Errors: 1, Failures: 1` -
     the baseline exactly, the same two known private-package consequences
@@ -2161,7 +2161,7 @@ Observed, on the running application:
   * `admin:rebuild-denormalised --check`: clean, and the catalogue back in its
     documented state - 56 core entities, 12 brands, 34 episodes, 414
     broadcasts, 2 promotions, 14 contributions, 15 memberships.
-  * `docker-compose logs php`: zero exception lines across the session.
+  * `docker compose logs php`: zero exception lines across the session.
   * every public page and admin screen touched answering 200, and the revved
     `admin-forms.js` served as `application/javascript`.
 
@@ -3004,7 +3004,7 @@ Logging
 Prod logs to **stderr**, not to `var/log`. The application runs in a container,
 so its output is the log:
 
-    docker-compose logs -f php
+    docker compose logs -f php
 
 `local/php-fpm/zz-app.conf` sets `catch_workers_output = yes`, without which
 monolog's `php://stderr` handler would write into a void, and sends the fpm
@@ -3048,8 +3048,8 @@ Three distinct caches, none of which needs a server:
   container entrypoint on first start so the first request does not have to
   compile everything. After changing config or templates in prod:
 
-      docker-compose exec -u www-data php bin/console cache:clear --env=prod
-      docker-compose exec -u www-data php bin/console cache:warmup --env=prod
+      docker compose exec -u www-data php bin/console cache:clear --env=prod
+      docker compose exec -u www-data php bin/console cache:warmup --env=prod
 
 All three live under `var/`, which the entrypoint makes writable by `www-data`
 on every start.
@@ -3069,10 +3069,10 @@ with `--env=prod` as well.
 
 To rebuild from nothing:
 
-    docker-compose exec -u www-data php bin/console doctrine:database:drop --force
-    docker-compose exec -u www-data php bin/console doctrine:database:create
-    docker-compose exec -u www-data php bin/console doctrine:migrations:migrate
-    docker-compose exec -u www-data php bin/console app:seed:catalogue --force
+    docker compose exec -u www-data php bin/console doctrine:database:drop --force
+    docker compose exec -u www-data php bin/console doctrine:database:create
+    docker compose exec -u www-data php bin/console doctrine:migrations:migrate
+    docker compose exec -u www-data php bin/console app:seed:catalogue --force
 
 ### The migrations
 
@@ -3088,12 +3088,12 @@ not expect to edit the entities, which are vendor code.
 
 For schema that mirrors mapped entities, let doctrine generate the diff:
 
-    docker-compose exec -u www-data php bin/console doctrine:migrations:diff
+    docker compose exec -u www-data php bin/console doctrine:migrations:diff
 
 For schema that has no entity behind it (anything the vendor package does not
 map), write the migration by hand:
 
-    docker-compose exec -u www-data php bin/console doctrine:migrations:generate
+    docker compose exec -u www-data php bin/console doctrine:migrations:generate
 
 Then fill in `up()` and `down()` and run `doctrine:migrations:migrate`.
 
@@ -3123,11 +3123,11 @@ things it can produce. **The default is three channels and no programmes.**
 
     # What a fresh installation comes up with: TV, Radio and Podcast,
     # and nothing else at all.
-    docker-compose exec -u www-data php bin/console app:seed:catalogue --force
+    docker compose exec -u www-data php bin/console app:seed:catalogue --force
 
     # The same, PLUS a small example programme - for the component styleguide
     # and the verification scripts, which need a page with something on it.
-    docker-compose exec -u www-data php bin/console app:seed:catalogue --demo --force
+    docker compose exec -u www-data php bin/console app:seed:catalogue --demo --force
 
 ### Why the default is empty
 
@@ -3233,7 +3233,7 @@ remember and nothing to run afterwards.
 
 By hand, if you have changed the database some other way:
 
-    docker-compose exec -u www-data php bin/console cache:pool:clear cache.programmes --env=prod
+    docker compose exec -u www-data php bin/console cache:pool:clear cache.programmes --env=prod
 
 ### No pictures are attached, in either mode
 
@@ -3264,7 +3264,7 @@ The test fixtures under `tests/DataFixtures/ORM` are unchanged and are still
 isolated per-test scenarios that cannot be combined (four of them define the
 pid `p3000001`). `local/load-fixtures.php` still loads one for a look:
 
-    docker-compose exec -u www-data php php local/load-fixtures.php HomeFixture
+    docker compose exec -u www-data php php local/load-fixtures.php HomeFixture
 
 ### Nothing denormalised is written by the seed
 
@@ -3273,7 +3273,7 @@ a single `collapsed_broadcast` row. Step 5 computes the lot from the primary
 data, which makes a fresh seed a **test of the write side** - it is exactly the
 "something other than Admin wrote this" case the Denormaliser exists for. So:
 
-    docker-compose exec -u www-data php bin/console admin:rebuild-denormalised --check
+    docker compose exec -u www-data php bin/console admin:rebuild-denormalised --check
     #  56 core entities in scope, 0 rows changed
     #  [OK] Nothing to do: every denormalised value already matched the primary data.
 
@@ -3416,7 +3416,7 @@ What works
 ----------
 
 Verified in `APP_ENV=prod` on this stack, against the example catalogue, with
-`docker-compose logs php` free of exceptions and the rendered HTML of every one
+`docker compose logs php` free of exceptions and the rendered HTML of every one
 of them checked for the string "bbc" (case-insensitively) - zero hits:
 
     /programmes                              /schedules
@@ -3547,7 +3547,7 @@ Test suite status
 
 Tests run against SQLite and need no database container:
 
-    docker-compose exec php vendor/bin/phpunit --no-coverage
+    docker compose exec php vendor/bin/phpunit --no-coverage
 
     Tests: 2750, Assertions: 8400, Errors: 1, Failures: 1.
 
@@ -3665,7 +3665,7 @@ Two traps, both of which cost time here:
 Composer, always
 ----------------
 
-    docker-compose exec php composer <cmd> --no-plugins --no-scripts --no-interaction
+    docker compose exec php composer <cmd> --no-plugins --no-scripts --no-interaction
 
 `--no-plugins` because `symfony/flex` v1.1.1 is a Composer-1-only plugin, and
 `--no-scripts` because the composer scripts reference a package that was

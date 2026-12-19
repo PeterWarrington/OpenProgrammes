@@ -1,15 +1,15 @@
 # The local stack, shaped like the deployed one: nginx in front of php-fpm,
 # MariaDB behind it, APP_ENV=prod by default.
 #
-# Driven with the standalone binary - `docker-compose <cmd>`, not
+# Driven with the standalone binary - `docker compose <cmd>`, not
 # `docker compose <cmd>`; see "Running the stack" in local/README.md.
 #
-#   docker-compose up -d --build        bring it up
-#   docker-compose exec php bin/console ...
-#   docker-compose logs -f php          the application log
+#   docker compose up -d --build        bring it up
+#   docker compose exec php bin/console ...
+#   docker compose logs -f php          the application log
 #
 # APP_ENV can be overridden for a debugging session:
-#   APP_ENV=dev docker-compose up -d
+#   APP_ENV=dev docker compose up -d
 
 services:
     db:
