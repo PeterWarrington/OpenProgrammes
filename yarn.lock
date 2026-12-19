@@ -2996,7 +2996,7 @@ puppeteer-core@26.0.0:
     webdriver-bidi-protocol "1.0.2"
     ws "^8.23.0"
 
-puppeteer@^26.0.0:
+puppeteer@26.0.0:
   version "26.0.0"
   resolved "https://registry.yarnpkg.com/puppeteer/-/puppeteer-26.0.0.tgz#5ee5e1b61619a70f600b5a015f44eede92904d87"
   integrity sha512-68uLqSYpk1DZ2sSjmlrmnPIACEbyRYSyuKOhl0pCFXcR49wZ5YzaAHBdBnUMwOGj4JBQZcuzWg0+Xz9MLy5F0w==

@@ -43,10 +43,10 @@ and MariaDB under compose, with `APP_ENV=prod`:
     cp config/parameters.yaml.dist config/parameters.yaml
     python3 local/make-gelicons.py
     yarn install && yarn run gulp-ci
-    docker-compose up -d --build
-    docker-compose exec php composer install --no-plugins --no-scripts --no-interaction
-    docker-compose exec -u www-data php bin/console doctrine:migrations:migrate
-    docker-compose exec -u www-data php bin/console app:seed:catalogue --force
+    docker compose up -d --build
+    docker compose exec php composer install --no-plugins --no-scripts --no-interaction
+    docker compose exec -u www-data php bin/console doctrine:migrations:migrate
+    docker compose exec -u www-data php bin/console app:seed:catalogue --force
 
 Then <http://localhost:8000/programmes>.
 
