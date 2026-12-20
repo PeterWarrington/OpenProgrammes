@@ -1,0 +1,24 @@
+{#
+    EVERY TOP-LEVEL PROGRAMME, A TO Z. App\Controller\AtozAllController.
+
+    The per-channel A-Z (atoz/show.html.twig) without the channel: the same
+    letters partial and the same styling (_atoz.scss).
+#}
+{% extends 'base_ds2013.html.twig' %}
+
+{% block page_classes %}programmes-page text-base programmes-page--flush br-box-page{% endblock %}
+{% block title %}{{ tr('atoz_site_title') }}{% endblock %}
+
+{% block body %}
+    <div class="b-g-p atoz">
+        <div class="atoz__head">
+            <h1 class="atoz__title">{{ tr('atoz_site_title') }}</h1>
+        </div>
+
+        {% if letters %}
+            {% include 'atoz/_letters.html.twig' with {'letters': letters} only %}
+        {% else %}
+            <p class="atoz__nothing">{{ tr('atoz_site_nothing') }}</p>
+        {% endif %}
+    </div>
+{% endblock %}

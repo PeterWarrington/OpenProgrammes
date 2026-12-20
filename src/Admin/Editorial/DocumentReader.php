@@ -74,6 +74,25 @@ class DocumentReader
         return new IsiteResult(1, 1, 1, [$this->factory->full($row, $includeDrafts)]);
     }
 
+    /**
+     * One PUBLISHED document as the summary model a list or card uses, or
+     * null when it is not there or not published - the front page's chosen
+     * featured article, which falls back to automatic rather than failing
+     * when the article has since been unpublished or deleted.
+     *
+     * @return mixed|null
+     */
+    public function publishedSummary(string $type, string $contentId)
+    {
+        try {
+            $row = $this->store->findByContentId($type, $contentId, false);
+        } catch (DBALException $e) {
+            return null;
+        }
+
+        return $row === null ? null : $this->factory->summary($row);
+    }
+
     /** The documents of one type attached to one programme. */
     public function forProgramme(
         string $type,
@@ -86,6 +105,27 @@ class DocumentReader
             $result = $this->store->listForProgramme($type, $parentPid, $includeDrafts, $page, $limit);
         } catch (DBALException $e) {
             return $this->withoutTables('forProgramme', $e);
+        }
+
+        $models = [];
+        foreach ($result['rows'] as $row) {
+            $models[] = $this->factory->summary($row);
+        }
+
+        return new IsiteResult($page, $limit, $result['total'], $models);
+    }
+
+    /**
+     * Published documents of one type across the whole site, newest first,
+     * as the same summary models forProgramme() gives - so the site-wide
+     * features index renders them with the ordinary article card.
+     */
+    public function latestPublished(string $type, int $page, int $limit): IsiteResult
+    {
+        try {
+            $result = $this->store->listPublished($type, $page, $limit);
+        } catch (DBALException $e) {
+            return $this->withoutTables('latestPublished', $e);
         }
 
         $models = [];

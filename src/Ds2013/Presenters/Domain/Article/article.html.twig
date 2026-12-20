@@ -1,10 +1,17 @@
 <div
     class="br-box-subtle programme block-link highlight-box--grid programme--grid br-keyline br-blocklink-page br-page-linkhover-onbg015--hover">
-    <div class="programme__img 1/1 programme__img--hasimage">
-        <div class="programme__img-box">
-            {{ ds_shared('image', article.getArticle().getImage(), 256, '') }}
+    {#- An article with no picture has an EMPTY image pid, and the image
+        helper would build `/images/ic/256x144/.jpg` from it - a 404 per
+        srcset entry. A flat block of the same shape keeps a grid even. -#}
+    {% if article.getArticle().getImage() %}
+        <div class="programme__img 1/1 programme__img--hasimage">
+            <div class="programme__img-box">
+                {{ ds_shared('image', article.getArticle().getImage(), 256, '') }}
+            </div>
         </div>
-    </div>
+    {% else %}
+        <div class="programme__img 1/1 programme__img--noimage" aria-hidden="true"></div>
+    {% endif %}
     <div class="programme__body">
         <{{ article.getOption('heading_level') }} class="programme__titles delta">
             <span class="programme__title">

@@ -53,28 +53,7 @@
         {% endif %}
 
         {% if clips|length %}
-            <ol class="highlight-box-wrapper grid-wrapper clips-grid-wrapper">
-                {% for clip in clips %}
-                    <li class="grid 1/2@bpb1 1/3@bpw 1/4@bpe">
-                        {{ ds2013('programme', clip, {
-                            'context_programme': programme,
-                            'highlight_box_classes':'highlight-box--list programme--grid@bpb1 highlight-box--grid@bpb1 programme--grid@bpw highlight-box--grid@bpw',
-                            'image_options': {
-                                'classes': '1/1@bpb1 1/1@bpw',
-                                'default_width': 240,
-                                'sizes': { 0: 1/2, 1008: '224px', 600: 1/3},
-                            },
-                            'title_options': {
-                                'title_format': 'item::ancestry'
-                            },
-                            'body_options': {
-                                'show_synopsis': false
-                            },
-                            'branding_context': 'page'
-                        }) }}
-                    </li>
-                {% endfor %}
-            </ol>
+            {% include 'clips/_grid.html.twig' with {'clips': clips, 'context_programme': programme} only %}
         {% else %}
             <p class="no_clips_page">
                 {{ tr('clips_count', {'%1': 0}) }}.

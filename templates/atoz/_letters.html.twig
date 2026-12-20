@@ -1,0 +1,30 @@
+{#-
+    The letters of an A-Z: a jump list, then one section per letter. Shared by
+    the per-channel A-Z (atoz/show.html.twig) and the site-wide one
+    (atoz/all.html.twig). `letters` is letter => rows with pid, title and
+    short_synopsis, already grouped and ordered.
+-#}
+{#- JUMP LINKS. Only the letters that have something under them:
+    a row of twenty-six letters of which three work is a row of
+    twenty-three dead links. -#}
+<ul class="atoz__jump list-unstyled">
+    {% for letter, programmes in letters %}
+        <li class="atoz__jump__item"><a href="#atoz-{{ letter|lower }}">{{ letter }}</a></li>
+    {% endfor %}
+</ul>
+
+{% for letter, programmes in letters %}
+    <section class="atoz__group" id="atoz-{{ letter|lower }}">
+        <h2 class="atoz__letter">{{ letter }}</h2>
+        <ul class="atoz__list list-unstyled">
+            {% for programme in programmes %}
+                <li class="atoz__item">
+                    <a class="atoz__item__link" href="{{ path('find_by_pid', {'pid': programme.pid}) }}">{{ programme.title }}</a>
+                    {% if programme.short_synopsis %}
+                        <span class="atoz__item__synopsis">{{ programme.short_synopsis }}</span>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endfor %}

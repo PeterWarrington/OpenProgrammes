@@ -1,0 +1,31 @@
+{#
+    EVERY PUBLISHED FEATURE, NEWEST FIRST. App\Controller\Articles\AllController.
+
+    The grid is the per-programme list's grid and card (`ds2013('article')`);
+    it is not the per-programme partial itself only because that partial's
+    empty state names a programme.
+#}
+{% extends 'base_ds2013.html.twig' %}
+
+{% block title %}{{ tr('features') }}{% endblock %}
+{% block page_classes %}text-base programmes-page--smallpush prog-layout{% endblock %}
+
+{% block body %}
+    <div class="programmes-page prog-layout__primary br-box-page features-index">
+        <h1>{{ tr('features') }}</h1>
+        {% if articles %}
+            <ul class="grid-wrapper highlight-box-wrapper highlight-box-wrapper--grid features-index__grid">
+                {% for article in articles %}
+                    <li class="grid 1/2@bpb1 1/3@bpb2 1/3@bpw 1/4@bpw2 1/4@bpe">
+                        {{ ds2013('article', article) }}
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if paginatorPresenter %}
+                {{ ds2013_presenter(paginatorPresenter) }}
+            {% endif %}
+        {% else %}
+            <p class="note features-index__nothing">{{ tr('features_nothing') }}</p>
+        {% endif %}
+    </div>
+{% endblock %}

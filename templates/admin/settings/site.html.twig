@@ -1,0 +1,29 @@
+{#
+    SITE CONFIG: what every page carries - navigation, name, footer links.
+    See App\Admin\Controller\SettingsController::site().
+#}
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set actions %}
+        <a class="ad-button ad-button--quiet" href="{{ path('home') }}" target="_blank" rel="noopener">View the site</a>
+    {% endset %}
+
+    {{ ui.header(
+        'Site config',
+        'What every page of the site carries: the links along the top, the footer, and the
+         site\'s name. Drag a row by its handle, or use the arrows, to change the order.',
+        null,
+        actions
+    ) }}
+
+    {% embed 'admin/_form.html.twig' with {form: form, action: path('admin_site')} %}
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save
+            </button>
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_dashboard') }}">Cancel</a>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

@@ -104,6 +104,18 @@ export default function FormPicker({ api, field, onFullList }) {
                 // required.
                 onClear={field.required ? null : clear}
                 thumbnails={field.job === 'picture'}
+                // The select's own blank option, when it says what blank
+                // MEANS (the homepage's "Automatic: ..."), rather than a dash.
+                // An uploaded picture is new, so it is not yet one of the
+                // select's options - which are what the server accepts. It is
+                // added as one before it is chosen.
+                onUploaded={(picture) => field.addOption(
+                    picture.id,
+                    picture.title + (picture.pid ? ' (' + picture.pid + ')' : ''),
+                )}
+                // Never a placeholder like "- none -": the field's own
+                // label and the Choose button already say that.
+                emptyLabel={/^[\s\-\u2013\u2014(]/.test(field.labelOf('') || '-') ? '' : field.labelOf('')}
             />
 
             {problem ? <p className="wy-field__problem">{problem}</p> : null}

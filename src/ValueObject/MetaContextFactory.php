@@ -3,6 +3,8 @@ declare(strict_types = 1);
 
 namespace App\ValueObject;
 
+use App\Site\SiteSettings;
+
 /**
  * The one place the broadcaster's name reaches a MetaContext.
  *
@@ -18,17 +20,18 @@ namespace App\ValueObject;
  * BaseController asks the container for this (see getSubscribedServices()),
  * which is how it already gets the branding client and the translations.
  *
- * $brandName arrives through the `_defaults: bind:` block in
- * config/services.yaml, the same way every other service gets it.
+ * The brand name is App\Site\SiteSettings', read when a page asks for its
+ * context rather than at construction, so a name set at /admin/site is the
+ * page-title prefix too.
  */
 class MetaContextFactory
 {
-    /** @var string */
-    private $brandName;
+    /** @var SiteSettings */
+    private $settings;
 
-    public function __construct(string $brandName)
+    public function __construct(SiteSettings $settings)
     {
-        $this->brandName = $brandName;
+        $this->settings = $settings;
     }
 
     /**
@@ -46,7 +49,7 @@ class MetaContextFactory
             $canonicalUrl,
             $metaNoIndex,
             $overriddenDescription,
-            $this->brandName
+            $this->settings->brandName()
         );
     }
 }

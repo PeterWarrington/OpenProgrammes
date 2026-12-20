@@ -637,6 +637,34 @@ class CatalogueQueries
     }
 
     /**
+     * Published articles by title, newest first: what the front page can
+     * feature (/admin/homepage). `id` is the CONTENT id, because that is what
+     * the featured setting stores and what the field's options are keyed by.
+     *
+     * @return array{rows: array[], total: int, limit: int, capped: bool}
+     */
+    public function searchPublishedArticles(string $search, int $limit = self::PICKER_LIMIT): array
+    {
+        $from = ' FROM admin_document d LEFT JOIN core_entity p ON p.pid = d.parent_pid';
+        $where = " WHERE d.type = 'article' AND d.state = 'published'";
+        $params = [];
+        $search = trim($search);
+        if ($search !== '') {
+            $where .= ' AND d.title LIKE :q';
+            $params['q'] = '%' . addcslashes($search, '%_\\') . '%';
+        }
+
+        $total = (int) $this->connection->fetchColumn('SELECT COUNT(*)' . $from . $where, $params);
+        $rows = $this->connection->fetchAll(
+            'SELECT d.id AS document_id, d.content_id, d.title, p.title AS programme_title' . $from . $where
+            . ' ORDER BY COALESCE(d.published_at, d.updated_at) DESC, d.id DESC LIMIT ' . max(1, $limit),
+            $params
+        );
+
+        return ['rows' => $rows, 'total' => $total, 'limit' => $limit, 'capped' => $total > count($rows)];
+    }
+
+    /**
      * People matching `$search`, for a credit.
      *
      * @return array{rows: array[], total: int, limit: int, capped: bool}

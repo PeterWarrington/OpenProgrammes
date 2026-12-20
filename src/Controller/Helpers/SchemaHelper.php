@@ -3,6 +3,8 @@ declare(strict_types = 1);
 
 namespace App\Controller\Helpers;
 
+use App\Site\SiteSettings;
+
 use App\Branding\ImageUrlBuilder;
 use App\DsShared\Helpers\StreamableHelper;
 use BBC\ProgrammesPagesService\Domain\Entity\BroadcastInfoInterface;
@@ -40,12 +42,16 @@ class SchemaHelper
         UrlGeneratorInterface $router,
         StreamableHelper $streamableHelper,
         string $brandName = '',
-        string $brandUrl = ''
+        string $brandUrl = '',
+        ?SiteSettings $settings = null
     ) {
         $this->router = $router;
         $this->streamableHelper = $streamableHelper;
-        $this->brandName = $brandName;
-        $this->brandUrl = $brandUrl;
+        // A name and URL set at /admin/site win over the parameters, as they
+        // do in the chrome; the strings remain for the unit tests that build
+        // this without a container.
+        $this->brandName = $settings !== null ? $settings->brandName() : $brandName;
+        $this->brandUrl = $settings !== null ? $settings->brandUrl() : $brandUrl;
     }
 
     public function buildSchemaForActor(Contribution $contribution): array

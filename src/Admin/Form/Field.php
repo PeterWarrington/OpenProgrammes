@@ -40,6 +40,15 @@ class Field
      */
     public const RICHTEXT = 'richtext';
 
+    /**
+     * An ordered, editable list, held as JSON in one hidden input and edited
+     * by assets/js-admin/forms/ListField.jsx: the homepage's shelves, the site
+     * navigation, the footer links. `$listConfig` is what the widget is told
+     * (its kind and the things it can offer); the server validates the JSON
+     * it posts back, so the widget is a convenience and never the rule.
+     */
+    public const LIST = 'list';
+
     /** @var string */
     public $name;
 
@@ -121,6 +130,9 @@ class Field
     /** @var int|null The entity whose own subtree the picker must exclude. */
     public $searchExclude;
 
+    /** @var array<string, mixed> for a LIST: what the widget is given */
+    public $listConfig = [];
+
     /**
      * The picker jobs the server will answer, which is the switch in
      * CatalogueApiController::search(). Named here so that a typo in a
@@ -141,6 +153,7 @@ class Field
         'service',
         'version',
         'programme',
+        'article',
     ];
 
     private function __construct(string $name, string $label, string $type)
@@ -205,6 +218,19 @@ class Field
     public static function file(string $name, string $label): self
     {
         return new self($name, $label, self::FILE);
+    }
+
+    /**
+     * @param mixed $value the list, JSON-encoded into the hidden input
+     * @param array<string, mixed> $config `kind` plus whatever that kind offers
+     */
+    public static function orderedList(string $name, string $label, $value, array $config): self
+    {
+        $field = new self($name, $label, self::LIST);
+        $field->value = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $field->listConfig = $config;
+
+        return $field;
     }
 
     public static function hidden(string $name): self

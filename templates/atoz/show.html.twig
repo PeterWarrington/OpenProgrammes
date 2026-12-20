@@ -27,30 +27,7 @@
         </div>
 
         {% if letters %}
-            {#- JUMP LINKS. Only the letters that have something under them:
-                a row of twenty-six letters of which three work is a row of
-                twenty-three dead links. -#}
-            <ul class="atoz__jump list-unstyled">
-                {% for letter, programmes in letters %}
-                    <li class="atoz__jump__item"><a href="#atoz-{{ letter|lower }}">{{ letter }}</a></li>
-                {% endfor %}
-            </ul>
-
-            {% for letter, programmes in letters %}
-                <section class="atoz__group" id="atoz-{{ letter|lower }}">
-                    <h2 class="atoz__letter">{{ letter }}</h2>
-                    <ul class="atoz__list list-unstyled">
-                        {% for programme in programmes %}
-                            <li class="atoz__item">
-                                <a class="atoz__item__link" href="{{ path('find_by_pid', {'pid': programme.pid}) }}">{{ programme.title }}</a>
-                                {% if programme.short_synopsis %}
-                                    <span class="atoz__item__synopsis">{{ programme.short_synopsis }}</span>
-                                {% endif %}
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </section>
-            {% endfor %}
+            {% include 'atoz/_letters.html.twig' with {'letters': letters} only %}
         {% else %}
             {#- An empty channel is a normal state on a new installation, so
                 it reads as an invitation rather than as a fault. -#}

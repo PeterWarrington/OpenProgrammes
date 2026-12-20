@@ -1,0 +1,72 @@
+{#
+    THE FRONT PAGE: the featured article and the collection shelves.
+    See App\Admin\Controller\SettingsController::homepage().
+#}
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_header.html.twig' as ui %}
+
+{% block body %}
+    {% set actions %}
+        <a class="ad-button ad-button--quiet" href="{{ path('home') }}" target="_blank" rel="noopener">View the homepage</a>
+    {% endset %}
+
+    {{ ui.header(
+        'Homepage',
+        'The front of the site: its welcome banner, what is featured at the top, and which
+         collections appear as shelves, in what order. The latest clips, the other programmes
+         and the channels are always there.',
+        null,
+        actions
+    ) }}
+
+    {% embed 'admin/_form.html.twig' with {form: form, action: path('admin_homepage')} %}
+        {% block actions %}
+            <button type="submit" class="ad-button ad-button--primary">
+                {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save
+            </button>
+            <a class="ad-button ad-button--quiet" href="{{ path('admin_dashboard') }}">Cancel</a>
+        {% endblock %}
+    {% endembed %}
+
+    {#- Only the fields the chosen kind of featured item uses are shown. All of
+        them are always in the form, so nothing typed is lost by switching. -#}
+    <script>
+        (function () {
+            var mode = document.getElementById('f-featured_mode');
+            if (!mode) { return; }
+            var uses = {
+                chosen: ['featured'],
+                programme: ['featured_programme'],
+                url: ['featured_url', 'featured_title', 'featured_synopsis', 'featured_image']
+            };
+            var all = ['featured', 'featured_programme', 'featured_url', 'featured_title', 'featured_synopsis', 'featured_image'];
+            function fieldOf(name) {
+                var el = document.getElementById('f-' + name)
+                    || document.querySelector('[name="' + name + '"]');
+                return el ? el.closest('.ad-field') : null;
+            }
+            function sync() {
+                var shown = uses[mode.value] || [];
+                all.forEach(function (name) {
+                    var field = fieldOf(name);
+                    if (field) { field.hidden = shown.indexOf(name) === -1; }
+                });
+            }
+            mode.addEventListener('change', sync);
+            sync();
+
+            var banner = document.getElementById('f-banner_visible');
+            if (banner) {
+                var bannerFields = ['banner_heading', 'banner_text', 'banner_count'];
+                var syncBanner = function () {
+                    bannerFields.forEach(function (name) {
+                        var field = fieldOf(name);
+                        if (field) { field.hidden = !banner.checked; }
+                    });
+                };
+                banner.addEventListener('change', syncBanner);
+                syncBanner();
+            }
+        }());
+    </script>
+{% endblock %}

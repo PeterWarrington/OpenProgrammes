@@ -168,7 +168,8 @@ class Form
     public function hasPickers(): bool
     {
         foreach ($this->fields as $field) {
-            if ($field->searchFor !== '') {
+            // A list field is mounted by the same bundle.
+            if ($field->searchFor !== '' || $field->type === Field::LIST) {
                 return true;
             }
         }

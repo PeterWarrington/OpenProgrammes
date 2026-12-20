@@ -7,6 +7,31 @@ status:
     path: /status
     defaults: { _controller: App\Controller\StatusController }
 
+# SITE-WIDE INDEXES - every clip, every feature, every programme A to Z.
+#
+# Listed ABOVE find_by_pid and the other /programmes/{pid}... routes. None of
+# these paths could match a pid anyway (pids have no vowels and are at least
+# eight characters), but being first means nobody has to work that out.
+# Linked from the site nav (App\Branding\SiteChrome::navItems()).
+clips_index:
+    path: /programmes/clips
+    defaults: { _controller: App\Controller\Clips\IndexController }
+
+articles_index:
+    path: /programmes/articles
+    defaults: { _controller: App\Controller\Articles\AllController }
+
+# Was a 404 placeholder in config/routes/3rd_party.yaml; the name is kept so
+# anything that already generates it now points at a real page.
+atoz_list_all:
+    path: /programmes/a-z/all
+    defaults: { _controller: App\Controller\AtozAllController }
+
+atoz_index:
+    path: /programmes/a-z
+    controller: App\Controller\RedirectAndCacheController::redirectAction
+    defaults: { route: atoz_list_all, permanent: false }
+
 find_by_pid:
     path: /programmes/{pid}
     # !find_by_pid is a special value, that shall be converted into an proper

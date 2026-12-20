@@ -63,4 +63,57 @@ class HomeControllerTest extends BaseWebTestCase
 
         $this->assertHasRequiredResponseHeaders($client);
     }
+
+    /**
+     * The content sections: latest clips, one shelf per non-empty top-level
+     * collection, and the brands on no shelf. Features are covered by
+     * ArticlesAllControllerTest; the test database has no editorial tables,
+     * so Featured and Latest features are absent here - which is itself the
+     * "omit an empty section" behaviour.
+     */
+    public function testContentSections()
+    {
+        $this->loadFixtures(['ProgrammeItemsFixture', 'Clips\ClipsListFixture', 'Home\HomeShelvesFixture']);
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/programmes');
+
+        $this->assertResponseStatusCode($client, 200);
+
+        // Latest clips: the shared clip cards, and the way to all of them.
+        $this->assertCount(7, $crawler->filter('.home__clips .clips-grid-wrapper > li'));
+        $this->assertCount(1, $crawler->filter('.home__clips a.home__more[href="/programmes/clips"]'));
+
+        // One shelf - "Drama" - linking to the collection; the empty
+        // collection is not a shelf at all.
+        $this->assertCount(1, $crawler->filter('.home__shelf'));
+        $this->assertEquals('Drama', trim($crawler->filter('.home__shelf .home__heading')->text()));
+        $this->assertCount(1, $crawler->filter('.home__shelf .home__heading a[href="/programmes/p5000001"]'));
+        $this->assertCount(1, $crawler->filter('.home__shelf a.home__tile__link[href="/programmes/b006q2x0"]'));
+        $this->assertNotContains('Empty Shelf', $client->getResponse()->getContent());
+
+        // B1 is shelved, so only B2 is under "More programmes", which links
+        // to the A-Z.
+        $more = $crawler->filter('.home__programmes a.home__tile__link')->each(function ($a) {
+            return $a->attr('href');
+        });
+        $this->assertEquals(['/programmes/b006pnjk'], $more);
+        $this->assertCount(1, $crawler->filter('.home__programmes a.home__more[href="/programmes/a-z/all"]'));
+
+        $this->assertCount(0, $crawler->filter('.home__featured'));
+        $this->assertCount(0, $crawler->filter('.home__features'));
+    }
+
+    public function testEmptySectionsAreOmitted()
+    {
+        $this->loadFixtures(['HomeFixture']);
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/programmes');
+
+        $this->assertResponseStatusCode($client, 200);
+        foreach (['.home__featured', '.home__clips', '.home__shelf', '.home__programmes', '.home__features'] as $section) {
+            $this->assertCount(0, $crawler->filter($section), $section);
+        }
+        // The channel line is always there, with its empty-state sentence.
+        $this->assertCount(1, $crawler->filter('.home__channels .home__nothing'));
+    }
 }

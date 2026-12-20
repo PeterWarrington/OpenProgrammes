@@ -93,9 +93,14 @@
 // Navigation (both the global nav and the per-programme nav built by
 // Branding::buildNavItem(), which emits .br-nav__item / .br-nav__link).
 // -----------------------------------------------------------------------------
+// GAP, not a left margin on every item after the first: with five items the
+// global nav wraps on a phone, and a margin would indent the first item of
+// the second line.
 .br-nav {
     display: flex;
     flex-wrap: wrap;
+    column-gap: $gel-unit-large;
+    row-gap: $gel-unit-small;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -108,10 +113,6 @@
 .br-nav__item {
     margin: 0;
     list-style: none;
-
-    + .br-nav__item {
-        margin-left: $gel-unit-large;
-    }
 }
 
 .br-nav__link {
@@ -128,6 +129,22 @@
         color: var(--theme-accent);
         text-decoration: none;
         border-bottom-color: var(--theme-accent);
+    }
+}
+
+// The section the page is in (SiteChrome::isCurrent()): accent, with the
+// same 1px underline as hover - a keyline, not a pill.
+.br-nav__link--current {
+    color: var(--theme-accent);
+    border-bottom-color: var(--theme-accent);
+}
+
+// Narrow screens: the brand takes its own line and the nav sits under it,
+// left-aligned with it, rather than squeezing beside it.
+.br-masthead__inner > .br-nav {
+    @include mq($until: gel3) {
+        flex: 1 1 100%;
+        margin-top: $gel-unit-small;
     }
 }
 

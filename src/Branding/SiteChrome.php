@@ -4,6 +4,8 @@ declare(strict_types = 1);
 namespace App\Branding;
 
 use App\Catalogue\ServiceProgrammes;
+use App\Site\SiteNavigation;
+use App\Site\SiteSettings;
 use Throwable;
 use App\Branding\Theme\PaletteReader;
 use App\Translate\TranslateProvider;
@@ -69,8 +71,8 @@ class SiteChrome
     /** @var TranslateProvider */
     private $translateProvider;
 
-    /** @var array<string, string> */
-    private $brand;
+    /** @var SiteSettings */
+    private $settings;
 
     /** @var string */
     private $locale;
@@ -84,10 +86,7 @@ class SiteChrome
         PaletteReader $palette,
         RequestStack $requestStack,
         TranslateProvider $translateProvider,
-        string $brandName,
-        string $brandShortName,
-        string $brandTagline,
-        string $brandUrl,
+        SiteSettings $settings,
         string $locale,
         ServiceProgrammes $serviceProgrammes
     ) {
@@ -97,12 +96,9 @@ class SiteChrome
         $this->palette = $palette;
         $this->requestStack = $requestStack;
         $this->translateProvider = $translateProvider;
-        $this->brand = [
-            'name' => $brandName,
-            'shortName' => $brandShortName,
-            'tagline' => $brandTagline,
-            'url' => $brandUrl,
-        ];
+        // Brand identity comes from SiteSettings, not the parameters
+        // directly: an editor can override it at /admin/site.
+        $this->settings = $settings;
         $this->locale = $locale;
     }
 
@@ -145,11 +141,13 @@ class SiteChrome
     private function bodyFirst(): string
     {
         $nav = '';
-        foreach ($this->navItems() as $label => $href) {
+        foreach ($this->navItems() as $item) {
             $nav .= sprintf(
-                '<li class="br-nav__item"><a class="br-nav__link" href="%s">%s</a></li>',
-                $this->escape($href),
-                $this->escape($label)
+                '<li class="br-nav__item"><a class="br-nav__link%s" href="%s"%s>%s</a></li>',
+                $item['current'] ? ' br-nav__link--current' : '',
+                $this->escape($item['href']),
+                $item['current'] ? ' aria-current="page"' : '',
+                $this->escape($item['label'])
             );
         }
 
@@ -179,7 +177,7 @@ class SiteChrome
         return <<<HTML
 <header class="br-masthead" role="banner">
     <div class="br-masthead__inner br-container">
-        <a class="br-masthead__brand" href="{$this->escape($this->url('home'))}">{$this->escape($this->brand['shortName'])}</a>
+        <a class="br-masthead__brand" href="{$this->escape($this->url('home'))}">{$this->escape($this->settings->brandShortName())}</a>
         <ul class="br-nav">{$nav}</ul>
     </div>
     <div class="br-masthead__context">
@@ -206,7 +204,8 @@ HTML;
         // say something the masthead does not. The row is not rendered at
         // all rather than rendered empty, so there is no element with its
         // spacing left behind.
-        $name = $this->escape($this->brand['name']);
+        $brand = $this->settings->brand();
+        $name = $this->escape($brand['name']);
         $year = date('Y');
 
         // A DEFAULT THAT RENDERS ON A PUBLIC PAGE IS WRONG.
@@ -222,23 +221,39 @@ HTML;
         // `brand_url` gets the same treatment: it defaulted to "#", which is a
         // link that goes nowhere. With no URL set the brand name in the footer
         // is TEXT rather than a dead link.
-        $tagline = trim($this->brand['tagline']) === ''
+        $tagline = trim($brand['tagline']) === ''
             ? ''
             : sprintf(
                 '<p class="br-site-footer__tagline">%s</p>',
-                $this->escape($this->brand['tagline'])
+                $this->escape($brand['tagline'])
             );
 
-        $url = trim($this->brand['url']);
+        $url = trim($brand['url']);
         $brandLine = ($url === '' || $url === '#')
             ? $name
             : sprintf('<a href="%s">%s</a>', $this->escape($url), $name);
+
+        // FOOTER LINKS: an editor's own list (/admin/site), validated in
+        // and out by App\Site\LinkValidator and escaped here. No list, no
+        // element.
+        $footerLinks = '';
+        foreach ($this->settings->footerLinks() as $link) {
+            $footerLinks .= sprintf(
+                '<li class="br-site-footer__link"><a href="%s">%s</a></li>',
+                $this->escape($link['url']),
+                $this->escape($link['label'])
+            );
+        }
+        if ($footerLinks !== '') {
+            $footerLinks = '<ul class="br-site-footer__links">' . $footerLinks . '</ul>';
+        }
 
         return <<<HTML
 <footer class="br-site-footer" role="contentinfo">
     <div class="br-site-footer__inner br-container">
         <p class="br-site-footer__brand">{$brandLine}</p>
         {$tagline}
+        {$footerLinks}
         <p class="br-site-footer__legal">&copy; {$year} {$name}</p>
         <p class="br-site-footer__legal">This site uses <a href="https://lilpete.me/programmes">OpenProgrammes</a>, by <a href="https://lilpete.me/">Peter Warrington</a></p>
     </div>
@@ -247,17 +262,18 @@ HTML;
     }
 
     /**
-     * The global navigation.
+     * The global navigation, as items ready to print.
      *
-     * Only routes this application actually serves. `atoz_list_all` and the
-     * rest of config/routes/3rd_party.yaml exist for URL *generation* against
-     * pages that were never migrated here - linking to one from the chrome
-     * puts a 404 in the masthead of every page.
+     * EVERYTHING PUBLIC IS REACHABLE FROM HERE. Programmes (the front page),
+     * Clips (every clip, including those with no parent programme - which
+     * otherwise had no public page leading to them), Features (every
+     * published article) and the A-Z (every top-level programme). Before
+     * these, finding a clip or an article meant going through the admin.
      *
-     * @return array<string, string> label => href
-     */
-    /**
-     * The site's own two nav items - and sometimes only one of them.
+     * Only routes this application actually serves. The rest of
+     * config/routes/3rd_party.yaml exists for URL *generation* against pages
+     * that were never migrated here - linking to one from the chrome puts a
+     * 404 in the masthead of every page.
      *
      * "SCHEDULES" IS NOT OFFERED WHEN THERE ARE NO SCHEDULES. An installation
      * that publishes a podcast has never broadcast anything, so the schedule
@@ -272,22 +288,55 @@ HTML;
      * database the tests build with schema:create, a half-migrated
      * deployment. Offering the link is the safe answer there, not a 500 on
      * every page. Same reasoning as NavConfiguration::forProgramme().
+     *
+     * EDITABLE at /admin/site: order, labels, hiding, and custom links.
+     * What is stored, how it merges with the built-ins and how "current" is
+     * decided for each kind of item is App\Site\SiteNavigation's; this
+     * supplies the built-ins and the request. A programme's own pages
+     * (find_by_pid, programme_clips, ...) mark no built-in: they have their
+     * own programme nav in the strip below.
+     *
+     * @return array<int, array{label: string, href: string, current: bool}>
      */
     private function navItems(): array
     {
-        $items = [$this->tr('programmes') => $this->url('home')];
-
         try {
             $hasSchedules = $this->serviceProgrammes->anyServiceHasSchedule();
         } catch (Throwable $e) {
             $hasSchedules = true;
         }
 
-        if ($hasSchedules) {
-            $items[$this->tr('schedules')] = $this->url('schedules_home');
-        }
+        $request = $this->requestStack->getCurrentRequest();
 
-        return $items;
+        return SiteNavigation::items(
+            $this->settings->navigation(),
+            $this->builtinNavItems($hasSchedules),
+            $request === null ? '' : (string) $request->attributes->get('_route'),
+            $request === null ? '' : $request->getPathInfo()
+        );
+    }
+
+    /**
+     * The built-in pages, in default order, as SiteNavigation takes them.
+     * Public so the admin editor lists the same pages with the same default
+     * labels.
+     *
+     * @return array<string, array{label: string, href: string, routes: string[], available: bool}>
+     */
+    public function builtinNavItems(bool $hasSchedules = true): array
+    {
+        return [
+            'home' => ['label' => $this->tr('programmes'), 'href' => $this->url('home'),
+                'routes' => ['home'], 'available' => true],
+            'clips' => ['label' => $this->tr('clips'), 'href' => $this->url('clips_index'),
+                'routes' => ['clips_index'], 'available' => true],
+            'features' => ['label' => $this->tr('features'), 'href' => $this->url('articles_index'),
+                'routes' => ['articles_index', 'programme_article'], 'available' => true],
+            'atoz' => ['label' => $this->tr('nav_atoz'), 'href' => $this->url('atoz_list_all'),
+                'routes' => ['atoz_list_all', 'service_atoz'], 'available' => true],
+            'schedules' => ['label' => $this->tr('schedules'), 'href' => $this->url('schedules_home'),
+                'routes' => ['schedules'], 'available' => $hasSchedules],
+        ];
     }
 
     /**

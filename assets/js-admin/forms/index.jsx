@@ -26,6 +26,7 @@
 import { createRoot } from 'react-dom/client';
 import { createApi } from '../editor/api.js';
 import FormPicker from './FormPicker.jsx';
+import ListField from './ListField.jsx';
 import { takeOver } from './takeover.js';
 
 const BOOTED = '__adminFormPickersBooted';
@@ -84,6 +85,23 @@ function boot() {
         return;
     }
     window[BOOTED] = true;
+
+    // Ordered list fields need no API, so they mount whatever the picker
+    // configuration says. A list that fails to mount stays as its
+    // "Loading" note and its hidden input, which posts the list unchanged.
+    Array.prototype.forEach.call(document.querySelectorAll('[data-admin-list]'), (wrap) => {
+        try {
+            const input = document.getElementById('f-' + wrap.getAttribute('data-admin-list'));
+            const configElement = wrap.querySelector('.ad-list__config');
+            const listConfig = configElement ? JSON.parse(configElement.textContent) : {};
+            const host = document.createElement('div');
+            wrap.innerHTML = '';
+            wrap.appendChild(host);
+            createRoot(host).render(<ListField input={input} config={listConfig} />);
+        } catch (error) {
+            // Left as rendered.
+        }
+    });
 
     const config = configuration();
     if (!config) {

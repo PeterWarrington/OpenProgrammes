@@ -277,7 +277,20 @@ class WysiwygController extends AdminController
      */
     public function editable(Request $request): Response
     {
-        $path = $this->editablePathOf((string) $request->query->get('path', ''));
+        $asked = (string) $request->query->get('path', '');
+
+        // THE FRONT PAGE IS EDITED ON ITS SETTINGS PAGE. What is on it - the
+        // featured article, the shelves - is chosen at /admin/homepage, not
+        // marked up in place, so that is where its button goes.
+        if (rtrim($asked, '/') === rtrim($this->generateUrl('home'), '/')) {
+            return new JsonResponse(
+                ['url' => $this->generateUrl('admin_homepage')],
+                200,
+                ['Cache-Control' => 'no-store, private']
+            );
+        }
+
+        $path = $this->editablePathOf($asked);
 
         return new JsonResponse(
             ['url' => $path === null ? null : '/admin/edit' . $path],

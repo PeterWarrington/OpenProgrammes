@@ -65,9 +65,7 @@ my_tracks:
 
 ### /programmes v2
 
-atoz_list_all:
-    path: /programmes/a-z/all
-    defaults: { _controller: FrameworkBundle:Redirect:redirect, route: '' }
+# atoz_list_all (/programmes/a-z/all) is served now: see config/routes.yaml.
 
 categories_show:
     path: /programmes/{categoryType}/{urlKeyHierarchy}

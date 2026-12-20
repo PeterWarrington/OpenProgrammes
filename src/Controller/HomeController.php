@@ -3,66 +3,108 @@ declare(strict_types = 1);
 namespace App\Controller;
 
 use App\Admin\Catalogue\CatalogueQueries;
+use App\Admin\Editorial\DocumentReader;
+use App\Admin\Editorial\DocumentStore;
 use App\Catalogue\ServiceProgrammes;
+use App\Catalogue\SiteCatalogue;
+use App\Site\SiteSettings;
 use BBC\ProgrammesCachingLibrary\CacheInterface;
+use BBC\ProgrammesPagesService\Domain\Entity\Programme;
+use BBC\ProgrammesPagesService\Domain\ValueObject\Pid;
+use BBC\ProgrammesPagesService\Service\CoreEntitiesService;
+use BBC\ProgrammesPagesService\Service\ProgrammesService;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query\ResultSetMapping;
+use InvalidArgumentException;
 
 /**
- * THE FRONT OF THE SITE: the channels, and how much is in the catalogue.
+ * THE FRONT OF THE SITE, organised around CONTENT and editorial COLLECTIONS.
  *
- * ===================== IT USED TO BE AN INDEX OF SCHEDULES ================
+ * In order, each section left out entirely when it has nothing in it:
  *
- * This page was the NETWORKS, grouped into four columns by `network.type` -
- * television, national radio, regional radio, local radio - each entry
- * linking to that network's schedule. Two of those four columns were always
- * empty here, because national/regional/local is a distinction a broadcaster
- * with forty stations needs and this application does not, and the whole page
- * was about transmission rather than about programmes.
+ *   1. FEATURED - the newest published article, as one large card.
+ *   2. LATEST CLIPS - the newest streamable clips, as the ordinary clip
+ *      cards, with a link to every clip (/programmes/clips).
+ *   3. SHELVES - one row per top-level COLLECTION, in the admin's order,
+ *      showing its member programmes in the Members panel's order. This is
+ *      how an editor arranges the front page: make a collection called
+ *      "Drama", add programmes to it.
+ *   4. MORE PROGRAMMES - top-level brands on NO shelf, most recently active
+ *      first, so nothing is reachable only through the A-Z; with a link to
+ *      the A-Z.
+ *   5. LATEST FEATURES - the articles after the featured one, with a link to
+ *      every feature (/programmes/articles).
+ *   6. BROWSE BY CHANNEL - one line of links.
  *
- * It is now a list of MASTER BRANDS, which is the thing a programme belongs
- * to: it is what commissions a programme, it is where the page chrome takes
- * its colour from, and it is what somebody adding a programme is asked to
- * choose. "TV", "Radio" and "Podcasts" are master brands, and so is whatever
- * an installation adds.
+ * ===================== WHY NOT GENRES, AND WHY NOT CHANNELS ===============
  *
- * ===================== WHAT AN ENTRY LINKS TO =============================
+ * The obvious ways to organise a programmes site are by genre and by
+ * channel, and neither works here. There ARE no genres: the category table
+ * is empty and there is no admin for it. And this page used to be big
+ * master-brand cards - "TV", "Radio", "Podcasts" - which says how a programme
+ * reaches people rather than what it is, and on an installation that only
+ * publishes a podcast is one card leading to one A-Z. COLLECTIONS are
+ * already editorial groupings an editor controls from the admin, so they
+ * become the page's structure, and the channels are DEMOTED to a compact
+ * list at the bottom: still there for the reader who thinks in channels, no
+ * longer the first thing anybody sees.
  *
- * A master brand has no page of its own in this application, so an entry
- * links to the page about its CHANNEL:
+ * ===================== WHERE A CHANNEL LINK GOES ==========================
  *
- *   * the SCHEDULE of its network's default service, when anything has ever
- *     been broadcast on that service;
- *   * otherwise the A-Z of the programmes on it
- *     (App\Controller\AtozController), because a channel with no schedule
- *     linked to a schedule page is a link to an empty grid - and that is
- *     every channel on a new installation, and a podcast channel for ever.
+ * A master brand has no page of its own, so its link goes to its CHANNEL:
+ * the SCHEDULE of its network's default service when anything has ever been
+ * broadcast on it, otherwise that channel's A-Z (App\Controller\AtozController)
+ * - a schedule with nothing on it is an empty grid, which is every channel on
+ * a new installation and a podcast channel for ever. Whether a service has a
+ * schedule is decided in ONE place, ServiceProgrammes::hasSchedule(), which
+ * the schedule page also consults. A master brand with nowhere to go is
+ * plain text rather than a dead link.
  *
- * Whether a service has a schedule is decided in ONE place,
- * App\Catalogue\ServiceProgrammes::hasSchedule(), which the schedule page
- * also consults. Two pages answering that question differently would be
- * worse than either answer on its own.
+ * `master_brand.position IS NULL` means "not listed"; see
+ * CatalogueQueries::homepageMasterBrands(). The two empty-state sentences
+ * ("nothing is set up" and "everything is hidden") are kept, under the
+ * channel heading where they belong.
  *
- * A master brand with no network, or a network with no default service, has
- * nowhere to go at all and renders as a plain card rather than a dead link.
- *
- * ===================== WHICH ONES APPEAR ==================================
- *
- * `master_brand.position IS NULL` means "not listed". See
- * App\Admin\Catalogue\CatalogueQueries::homepageMasterBrands(); Admin
- * presents it as "Show on the front of the site". An installation that only
- * publishes a podcast turns TV and Radio off and this page lists one thing,
- * which is a supported configuration rather than a degraded one.
+ * The queries are App\Catalogue\SiteCatalogue's, cached on the pool admin
+ * writes clear.
  */
 class HomeController extends BaseController
 {
+    private const LATEST_CLIPS = 8;
+    private const PER_SHELF = 8;
+    private const MORE_PROGRAMMES = 12;
+    /** The featured one plus the "Latest features" row. */
+    private const ARTICLES = 7;
+
     public function __invoke(
         EntityManagerInterface $em,
         CacheInterface $cache,
         CatalogueQueries $catalogue,
-        ServiceProgrammes $serviceProgrammes
+        ServiceProgrammes $serviceProgrammes,
+        SiteCatalogue $site,
+        ProgrammesService $programmesService,
+        DocumentReader $documents,
+        SiteSettings $settings,
+        CoreEntitiesService $entities
     ) {
         $this->setIstatsProgsPageType('home_index');
+
+        $articles = $documents->latestPublished(DocumentStore::TYPE_ARTICLE, 1, self::ARTICLES)->getDomainModels();
+        [$featured, $latestFeatures] = $this->featured($settings, $documents, $entities, $articles);
+
+        // Chosen in the admin (/admin/homepage), or every top-level collection.
+        $shelfSetting = $settings->homepageShelves();
+        $chosenShelves = $shelfSetting['mode'] === SiteSettings::MODE_CHOSEN ? $shelfSetting['pids'] : null;
+        // Hidden sections are not queried. Hidden shelves count as none, so
+        // "Programmes" then lists every programme rather than leaving out the
+        // ones on shelves nobody can see; hidden programmes give the first
+        // shelf the A-Z link the programmes list would have carried.
+        $sections = $settings->homepageSections();
+        $shows = array_flip($sections);
+        if (!isset($shows['shelves'])) {
+            $chosenShelves = [];
+        }
+        $shelves = $chosenShelves === [] ? [] : $site->shelves(self::PER_SHELF, $chosenShelves);
 
         return $this->renderWithChrome('home/show.html.twig', [
             // CAST, and not incidentally: `getSingleScalarResult()` on a
@@ -70,15 +112,123 @@ class HomeController extends BaseController
             // value - `tr('programmes', count)` takes the plural branch only
             // for an int, and passes a string through as substitutions, which
             // is a type error out of the vendor translator and a 500 on the
-            // front page. It read "1 programmes" before it was pluralised at
-            // all, which is how the string got this far unnoticed.
+            // front page.
             'programme_count' => (int) $this->countProgrammesAndGroups($em, $cache),
-            'master_brands' => $this->withLinks($catalogue->homepageMasterBrands(), $serviceProgrammes),
-            // The difference between "no channels have been set up" and
-            // "every channel has been hidden" is two different sentences, and
-            // the page says the right one.
-            'master_brands_total' => $catalogue->masterBrandCount(),
+            'banner' => $settings->homepageBanner(),
+            'sections' => $sections,
+            'featured' => $featured,
+            'latest_features' => isset($shows['features']) ? $latestFeatures : [],
+            'latest_clips' => isset($shows['clips']) ? $this->latestClips($site, $programmesService) : [],
+            'shelves' => $shelves,
+            'more_programmes' => isset($shows['programmes'])
+                ? $site->unshelvedProgrammes(self::MORE_PROGRAMMES, $chosenShelves)
+                : [],
+            'master_brands' => isset($shows['channels'])
+                ? $this->withLinks($catalogue->homepageMasterBrands(), $serviceProgrammes)
+                : [],
+            'master_brands_total' => isset($shows['channels']) ? $catalogue->masterBrandCount() : 0,
         ]);
+    }
+
+    /**
+     * The featured item and the "Latest features" row.
+     *
+     * Chosen at /admin/homepage (App\Site\SiteSettings::homepageFeatured()):
+     * NOTHING (the default - every article is in "Latest features"), the
+     * NEWEST article, ONE article, a PROGRAMME, or any ADDRESS. Whatever it
+     * is arrives at the template in one shape. Something chosen that has
+     * since gone - an unpublished article, a deleted programme - is nothing,
+     * never a broken slot.
+     *
+     * @param mixed[] $articles newest first
+     * @return array{0: ?array, 1: mixed[]}
+     */
+    private function featured(
+        SiteSettings $settings,
+        DocumentReader $documents,
+        CoreEntitiesService $entities,
+        array $articles
+    ): array {
+        $setting = $settings->homepageFeatured();
+        $rest = array_slice($articles, 0, self::ARTICLES - 1);
+
+        switch ($setting['mode']) {
+            case SiteSettings::MODE_AUTOMATIC:
+                return isset($articles[0])
+                    ? [$this->articleCard($articles[0]), array_slice($articles, 1)]
+                    : [null, []];
+
+            case SiteSettings::MODE_CHOSEN:
+                $chosen = $documents->publishedSummary(DocumentStore::TYPE_ARTICLE, (string) $setting['content_id']);
+                if ($chosen === null) {
+                    return [null, $rest];
+                }
+                $others = array_values(array_filter($articles, function ($article) use ($chosen): bool {
+                    return $article->getKey() !== $chosen->getKey();
+                }));
+
+                return [$this->articleCard($chosen), array_slice($others, 0, self::ARTICLES - 1)];
+
+            case SiteSettings::MODE_PROGRAMME:
+                try {
+                    $entity = $entities->findByPidFull(new Pid((string) $setting['pid']));
+                } catch (InvalidArgumentException $e) {
+                    $entity = null;
+                }
+                if ($entity === null) {
+                    return [null, $rest];
+                }
+
+                return [[
+                    'title' => $entity->getTitle(),
+                    'href' => $this->generateUrl('find_by_pid', ['pid' => (string) $entity->getPid()]),
+                    // The image helper takes a picture's PID; an article's
+                    // getImage() already is one, a programme's is an object.
+                    'image' => $entity->getImage() ? (string) $entity->getImage()->getPid() : null,
+                    'synopsis' => $entity->getShortSynopsis(),
+                ], $rest];
+
+            case SiteSettings::MODE_URL:
+                return [[
+                    'title' => $setting['title'],
+                    'href' => $setting['url'],
+                    'image' => $setting['image_pid'],
+                    'synopsis' => $setting['synopsis'],
+                ], $rest];
+
+            default:
+                return [null, $rest];
+        }
+    }
+
+    /** @param mixed $article a document summary model */
+    private function articleCard($article): array
+    {
+        return [
+            'title' => $article->getTitle(),
+            'href' => $this->generateUrl('programme_article', ['key' => $article->getKey(), 'slug' => $article->getSlug()]),
+            'image' => $article->getImage(),
+            'synopsis' => $article->getShortSynopsis(),
+        ];
+    }
+
+    /**
+     * The newest clips as domain objects, for the shared clip-card partial.
+     *
+     * @return Programme[]
+     */
+    private function latestClips(SiteCatalogue $site, ProgrammesService $programmesService): array
+    {
+        $pids = [];
+        foreach ($site->latestClipPids(self::LATEST_CLIPS) as $pid) {
+            try {
+                $pids[] = new Pid($pid);
+            } catch (InvalidArgumentException $e) {
+                // Not renderable; see Clips\IndexController.
+            }
+        }
+
+        return $pids ? array_values($programmesService->findByPids($pids, 'Clip')) : [];
     }
 
     /**

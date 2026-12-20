@@ -187,6 +187,14 @@ services:
     App\Catalogue\:
         resource: '../src/Catalogue/*'
 
+    # Site-wide settings an editor changes in the admin (src/Site): the
+    # front page's featured item and shelves, the public navigation, the
+    # branding and the footer links. SiteSettings takes the brand_*
+    # parameters through the `bind:` block above as the defaults a stored
+    # value overrides. See App\Site\SiteSettings.
+    App\Site\:
+        resource: '../src/Site/*'
+
     # controllers are imported separately to make sure services can be injected
     # as action arguments even if you don't extend any base controller class
     App\Controller\:

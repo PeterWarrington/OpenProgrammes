@@ -1,0 +1,47 @@
+{#
+    EVERY CLIP ON THE SITE, NEWEST FIRST. App\Controller\Clips\IndexController.
+
+    The cards are clips/_grid.html.twig, the same partial the per-programme
+    clips page uses. "Browse by programme" lists the top-level programmes that
+    have clips, each linking to that programme's own clips page; clips with
+    no parent are only in the grid, which is why this page exists.
+
+    Styling: src/Ds2013/Css/PageSpecfic/_clips-index.scss, per
+    docs/design-tokens.md.
+#}
+{% extends 'base_ds2013.html.twig' %}
+
+{% block page_classes %}text-base programmes-page--smallpush prog-layout{% endblock %}
+{% block title %}{{ tr('Clips') }}{% endblock %}
+
+{% block body %}
+    <div class="programmes-page prog-layout__primary br-box-page clips-index">
+        <h1 class="clips-index__title">{{ tr('Clips') }}</h1>
+
+        {% if clips|length %}
+            {% include 'clips/_grid.html.twig' with {'clips': clips, 'context_programme': null} only %}
+        {% else %}
+            <p class="no_clips_page">{{ tr('clips_count', {'%1': 0}) }}.</p>
+        {% endif %}
+
+        {% if paginatorPresenter %}
+            <div class="component">
+                {{ ds2013_presenter(paginatorPresenter) }}
+            </div>
+        {% endif %}
+
+        {% if programmes %}
+            <section class="clips-index__programmes">
+                <h2 class="clips-index__heading">{{ tr('clips_browse_by_programme') }}</h2>
+                <ul class="clips-index__programme-list list-unstyled">
+                    {% for programme in programmes %}
+                        <li class="clips-index__programme">
+                            <a href="{{ path('programme_clips', {'pid': programme.pid}) }}">{{ programme.title }}</a>
+                            <span class="clips-index__programme-count" data-clip-count="{{ programme.clip_count }}">{{ programme.clip_count }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

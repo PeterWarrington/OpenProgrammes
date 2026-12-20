@@ -71,8 +71,15 @@ function rememberRecent(forWhat, id) {
  *   api: Object, for: string, label: string, help: string,
  *   value: Object|null, extra: Object,
  *   onChoose: Function, onClear: Function|null,
- *   thumbnails: boolean
+ *   thumbnails: boolean, emptyLabel: string, onUploaded: Function
  * }} props
+ *   A PICTURE picker can also upload one: a file chosen here goes into the
+ *   picture library (titled from its filename, by the server) and is chosen,
+ *   in one step. `onUploaded(picture)` runs first, for a caller that has to
+ *   learn about a new choice before it can accept it (an admin form's
+ *   select, whose options are the server's allow-list).
+ *   `emptyLabel` says what NO choice means, where it means something
+ *   ("Automatic: the newest published article") rather than nothing.
  */
 export default function Picker({
     api,
@@ -84,6 +91,8 @@ export default function Picker({
     onChoose,
     onClear,
     thumbnails,
+    emptyLabel,
+    onUploaded,
 }) {
     const [query, setQuery] = useState('');
     const [results, setResults] = useState([]);
@@ -142,6 +151,41 @@ export default function Picker({
         };
     }, [query, open, forWhat]);
 
+    const canUpload = forWhat === 'picture' && api && typeof api.addPicture === 'function';
+    const [uploading, setUploading] = useState(false);
+    const upload = (event) => {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = '';
+        if (!file) {
+            return;
+        }
+        setUploading(true);
+        setProblem('');
+        // No title: the server names the picture after its file.
+        api.addPicture(file, '')
+            .then((answer) => {
+                setUploading(false);
+                const picture = answer && answer.picture;
+                if (!picture) {
+                    return;
+                }
+                if (onUploaded) {
+                    onUploaded(picture);
+                }
+                choose(picture);
+            })
+            .catch((error) => {
+                setUploading(false);
+                setProblem(error.message);
+            });
+    };
+    const uploadButton = canUpload ? (
+        <label className={'wy-button wy-button--small wy-button--quiet' + (uploading ? ' wy-is-busy' : '')}>
+            {uploading ? 'Uploading\u2026' : 'Upload\u2026'}
+            <input type="file" accept="image/*" hidden disabled={uploading} onChange={upload} />
+        </label>
+    ) : null;
+
     const choose = (result) => {
         rememberRecent(forWhat, result.id);
         setOpen(false);
@@ -199,6 +243,7 @@ export default function Picker({
                     >
                         Change
                     </button>
+                    {uploadButton}
                     {onClear ? (
                         <button
                             type="button"
@@ -210,16 +255,22 @@ export default function Picker({
                     ) : null}
                 </div>
             ) : (
-                <button
-                    type="button"
-                    className="wy-button wy-button--small"
-                    onClick={() => {
-                        setOpen(true);
-                        window.setTimeout(() => inputRef.current && inputRef.current.focus(), 0);
-                    }}
-                >
-                    Choose&hellip;
-                </button>
+                <div className="wy-picker__chosen">
+                    {emptyLabel ? (
+                        <span className="wy-picker__chosen-text wy-picker__empty">{emptyLabel}</span>
+                    ) : null}
+                    <button
+                        type="button"
+                        className="wy-button wy-button--small"
+                        onClick={() => {
+                            setOpen(true);
+                            window.setTimeout(() => inputRef.current && inputRef.current.focus(), 0);
+                        }}
+                    >
+                        Choose&hellip;
+                    </button>
+                    {uploadButton}
+                </div>
             )}
 
             {open ? (

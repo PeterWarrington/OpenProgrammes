@@ -120,6 +120,17 @@ export function takeOver(wrap, doc) {
             return option ? String(option.textContent || '').trim() : '';
         },
 
+        /** Add an option the server will now accept (a just-uploaded picture). */
+        addOption(id, label) {
+            if (this.labelOf(id)) {
+                return;
+            }
+            const option = doc.createElement('option');
+            option.value = String(id);
+            option.textContent = label;
+            select.appendChild(option);
+        },
+
         /** Put the chosen id where the form will post it. */
         set(id) {
             store.value = id === null || id === undefined ? '' : String(id);

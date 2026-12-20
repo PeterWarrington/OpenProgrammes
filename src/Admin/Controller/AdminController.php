@@ -185,6 +185,8 @@ abstract class AdminController extends AbstractController
             ['key' => 'broadcasts', 'label' => 'Schedule', 'route' => 'admin_broadcasts'],
             ['key' => 'documents', 'label' => 'Pages', 'route' => 'admin_documents'],
             ['key' => 'services', 'label' => 'Channels', 'route' => 'admin_services'],
+            ['key' => 'homepage', 'label' => 'Homepage', 'route' => 'admin_homepage'],
+            ['key' => 'site', 'label' => 'Site config', 'route' => 'admin_site'],
         ];
     }
 

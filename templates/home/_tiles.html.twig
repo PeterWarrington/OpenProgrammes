@@ -1,0 +1,24 @@
+{#-
+    A row of programme tiles for the front page: picture and title, linking to
+    the programme. `tiles` are SiteCatalogue::programmeTile() rows (pid,
+    title, type, image_pid).
+
+    NO PLACEHOLDER PICTURE. The image helper draws a framed "no picture" box
+    for a missing image, and a row of those reads as a fault. A tile with no
+    picture gets a flat surface block of the same shape instead, so the row
+    stays even.
+-#}
+<ul class="home__tiles list-unstyled">
+    {% for tile in tiles %}
+        <li class="home__tile">
+            <a class="home__tile__link" href="{{ path('find_by_pid', {'pid': tile.pid}) }}">
+                <span class="home__tile__picture{{ tile.image_pid ? '' : ' home__tile__picture--none' }}">
+                    {% if tile.image_pid %}
+                        {{ ds_shared('image', tile.image_pid, 320, {0: 1/2, 600: 1/3, 1008: '240px'}) }}
+                    {% endif %}
+                </span>
+                <span class="home__tile__title">{{ tile.title }}</span>
+            </a>
+        </li>
+    {% endfor %}
+</ul>

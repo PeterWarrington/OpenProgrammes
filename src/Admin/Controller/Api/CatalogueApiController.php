@@ -170,6 +170,25 @@ class CatalogueApiController extends AdminJsonController
                     $recent
                 )));
 
+            // What the front page can feature (/admin/homepage).
+            case 'article':
+                $answer = $catalogue->searchPublishedArticles($query);
+                $results = [];
+                foreach ($answer['rows'] as $row) {
+                    $results[] = [
+                        'id' => (string) $row['content_id'],
+                        'pid' => '',
+                        'type' => 'article',
+                        'typeLabel' => 'Article',
+                        'title' => (string) $row['title'],
+                        'path' => (string) ($row['programme_title'] ?? ''),
+                        'embargoed' => false,
+                        'editUrl' => $this->generateUrl('admin_document_edit', ['id' => (int) $row['document_id']]),
+                    ];
+                }
+
+                return $this->json($this->capped($answer, $results));
+
             case 'picture':
                 return $this->json($this->pictureAnswer($catalogue->searchImages($query)));
 

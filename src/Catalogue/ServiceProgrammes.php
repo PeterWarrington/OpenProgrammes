@@ -204,7 +204,7 @@ class ServiceProgrammes
         $rows = $this->connection->fetchAll($sql, ['network' => $networkId]);
 
         foreach ($rows as $index => $row) {
-            $rows[$index]['letter'] = $this->letterOf((string) $row['title']);
+            $rows[$index]['letter'] = self::letterOf((string) $row['title']);
         }
 
         return $rows;
@@ -240,7 +240,7 @@ class ServiceProgrammes
      * which is the conventional bucket for a title beginning with a digit or
      * a symbol.
      */
-    private function letterOf(string $title): string
+    public static function letterOf(string $title): string
     {
         $first = strtoupper(substr(trim($title), 0, 1));
 

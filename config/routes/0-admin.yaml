@@ -334,6 +334,17 @@ admin_services:
 # only a podcast should be able to turn the other two off in one place without
 # learning that "hidden" means `master_brand.position IS NULL`. It stays
 # reachable afterwards - it is a setting, not a wizard step that vanishes.
+# -- Site-wide settings (App\Site\SiteSettings) -------------------------------
+admin_homepage:
+    path: /admin/homepage
+    defaults: { _controller: App\Admin\Controller\SettingsController::homepage }
+    methods: [GET, POST]
+
+admin_site:
+    path: /admin/site
+    defaults: { _controller: App\Admin\Controller\SettingsController::site }
+    methods: [GET, POST]
+
 admin_site_services:
     path: /admin/services/site
     defaults: { _controller: App\Admin\Controller\ServiceController::site }

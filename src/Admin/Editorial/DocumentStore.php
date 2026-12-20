@@ -133,6 +133,39 @@ class DocumentStore
     }
 
     /**
+     * Every PUBLISHED document of one type, across the whole site, newest
+     * first: the features index at /programmes/articles and the front page.
+     *
+     * Newest is `published_at`, the moment an editor pressed publish, falling
+     * back to `updated_at` for rows imported without one; `id` breaks ties so
+     * a page boundary is stable. Drafts are never listed - unlike
+     * listForProgramme() there is no preview audience for a site-wide index.
+     *
+     * @return array ['rows' => array[], 'total' => int]
+     */
+    public function listPublished(string $type, int $page = 1, int $limit = 48): array
+    {
+        $params = ['type' => $type, 'state' => self::STATE_PUBLISHED];
+        $where = 'type = :type AND state = :state';
+
+        $total = (int) $this->connection->fetchColumn(
+            'SELECT COUNT(*) FROM admin_document WHERE ' . $where,
+            $params
+        );
+
+        $limit = max(1, $limit);
+        $offset = max(0, $page - 1) * $limit;
+        $rows = $this->connection->fetchAll(
+            'SELECT ' . self::DOCUMENT_COLUMNS . ' FROM admin_document WHERE ' . $where
+            . ' ORDER BY COALESCE(published_at, updated_at) DESC, id DESC'
+            . ' LIMIT ' . $limit . ' OFFSET ' . $offset,
+            $params
+        );
+
+        return ['rows' => $rows, 'total' => $total];
+    }
+
+    /**
      * How many published documents of each type a programme has.
      *
      * One query over an index, for the programme navigation: the chrome

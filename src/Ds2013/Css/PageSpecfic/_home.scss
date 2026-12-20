@@ -1,10 +1,12 @@
 // =============================================================================
-// THE FRONT PAGE: the channels, as a list.
+// THE FRONT PAGE: featured, latest clips, collection shelves, more
+// programmes, latest features, and a line of channel links.
 // =============================================================================
 //
-// This page used to be four columns of network names linking to schedules.
-// It is now the master brands - the thing a programme belongs to - as a grid
-// of name-plus-picture cards.
+// See templates/home/show.html.twig for why it is organised that way. Clip
+// and feature cards are the shared Ds2013 cards and are not styled here;
+// this file styles the sections around them, the featured card, the
+// programme tiles and the channel line.
 //
 // Per docs/design-tokens.md: flat surfaces, 1px keylines doing all the
 // separating, accent-coloured NORMAL-WEIGHT headings, system font stack, no
@@ -79,8 +81,10 @@ a.image-block-link {
     margin: $gel-unit-large auto 0;
     color: var(--theme-accent-fg);
 
+    // `text--prose` caps paragraphs at 752px and leaves them at the left of
+    // this 768px box, which put them 8px off the heading's centre line.
     p {
-        margin: 0 0 0.75em;
+        margin: 0 auto 0.75em;
 
         &:last-child {
             margin-bottom: 0;
@@ -94,43 +98,152 @@ a.image-block-link {
     font-size: 0.875rem;
 }
 
-// -- The channels -------------------------------------------------------------
+// -- Sections -----------------------------------------------------------------
 //
-// A grid that is one column on a phone and gets wider in steps. `grid-gap`
-// is the only separation between cards; the keyline is on the card itself, so
-// a single card still reads as a card.
-.home__channels {
+// Separated by a keyline over each heading, never by a panel: one rule and
+// space, which is how this design language separates things.
+.home__section {
+    margin-bottom: $gel-unit-large * 2;
+}
+
+.home__section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: $gel-unit-large;
+    margin-bottom: $gel-unit-large;
+    padding-top: $gel-unit-small;
+    border-top: 1px solid var(--theme-keyline);
+}
+
+.home__heading {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: normal;
+    line-height: 1.3;
+    color: var(--theme-accent);
+
+    a {
+        color: var(--theme-accent);
+        text-decoration: none;
+
+        &:hover,
+        &:focus {
+            color: var(--theme-accent-hover);
+            text-decoration: underline;
+        }
+    }
+}
+
+// A heading outside a .home__section-head carries its own keyline.
+.home__featured > .home__heading,
+.home__channels > .home__heading {
+    margin-bottom: $gel-unit-large;
+    padding-top: $gel-unit-small;
+    border-top: 1px solid var(--theme-keyline);
+}
+
+.home__heading--small {
+    font-size: 1.125rem;
+}
+
+.home__more {
+    color: var(--theme-accent);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+
+    &:hover,
+    &:focus {
+        color: var(--theme-accent);
+        text-decoration: none;
+        border-bottom-color: var(--theme-accent);
+    }
+}
+
+// -- Featured ----------------------------------------------------------------
+//
+// One large card: picture beside the words from gel3b, above them below it.
+.home__featured__link {
     display: grid;
     grid-template-columns: 1fr;
+    border: 1px solid var(--theme-keyline);
+    color: var(--theme-fg);
+    text-decoration: none;
+
+    @include mq($from: gel3b) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    &:hover,
+    &:focus {
+        border-color: var(--theme-accent);
+        color: var(--theme-fg);
+        text-decoration: none;
+    }
+
+    &:focus {
+        outline: 1px solid var(--theme-accent);
+        outline-offset: 0;
+    }
+}
+
+.home__featured__picture img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.home__featured__body {
+    display: block;
+    padding: $gel-unit-large;
+}
+
+.home__featured__title {
+    display: block;
+    font-size: 1.75rem;
+    font-weight: normal;
+    line-height: 1.2;
+    color: var(--theme-accent);
+}
+
+.home__featured__synopsis {
+    display: block;
+    margin-top: $gel-unit-small;
+    color: var(--theme-fg);
+}
+
+// -- Programme tiles (shelves, more programmes) ------------------------------
+//
+// Two across on a phone, more in steps. Hover moves the KEYLINE, not an
+// elevation: nothing in this design language looks raised.
+.home__tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-gap: $gel-unit-large;
     margin: 0;
     padding: 0;
 
     @include mq($from: gel3) {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    @include mq($from: gel3b) {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     @include mq($from: gel4) {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
-.home__channel {
+.home__tile {
     margin: 0;
 }
 
-.home__channel__link {
+.home__tile__link {
     display: block;
+    height: 100%;
     border: 1px solid var(--theme-keyline);
     color: var(--theme-fg);
     text-decoration: none;
 
-    // Hover moves the KEYLINE, not an elevation. There is no shadow in this
-    // design language and nothing is allowed to look raised.
     &:hover,
     &:focus {
         border-color: var(--theme-accent);
@@ -143,13 +256,7 @@ a.image-block-link {
     }
 }
 
-// A channel with nowhere to go. It keeps the card and loses the affordance:
-// a link that goes nowhere is worse than no link.
-.home__channel__link--inert {
-    cursor: default;
-}
-
-.home__channel__picture {
+.home__tile__picture {
     display: block;
 
     img {
@@ -159,20 +266,57 @@ a.image-block-link {
     }
 }
 
-.home__channel__name {
+// No picture: a flat block the shape of one, so a row stays even.
+.home__tile__picture--none {
+    aspect-ratio: 16 / 9;
+    background-color: var(--theme-surface);
+}
+
+.home__tile__title {
     display: block;
-    padding: $gel-unit-large $gel-unit-large 0;
-    font-size: 1.125rem;
-    font-weight: normal;
-    line-height: 1.2;
+    padding: $gel-unit-small $gel-unit-large $gel-unit-large;
+    font-size: 1rem;
+    line-height: 1.3;
     color: var(--theme-accent);
 }
 
-.home__channel__detail {
-    display: block;
-    padding: 0 $gel-unit-large $gel-unit-large;
-    font-size: 0.8125rem;
+// -- Browse by channel -------------------------------------------------------
+//
+// One line of links that wraps, not cards: channels are demoted on this page
+// (see App\Controller\HomeController).
+.home__channel-list {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: $gel-unit-large;
+    row-gap: $gel-unit-small;
+    margin: 0;
+    padding: 0;
+}
+
+.home__channel {
+    margin: 0;
+}
+
+.home__channel__link {
+    color: var(--theme-accent);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+
+    &:hover,
+    &:focus {
+        color: var(--theme-accent);
+        text-decoration: none;
+        border-bottom-color: var(--theme-accent);
+    }
+}
+
+// A channel with nowhere to go is text, not a link that goes nowhere.
+.home__channel__link--inert {
     color: var(--theme-fg-muted);
+
+    &:hover {
+        border-bottom-color: transparent;
+    }
 }
 
 // -- Nothing to list ----------------------------------------------------------
@@ -182,4 +326,11 @@ a.image-block-link {
 .home__nothing {
     padding: $gel-unit-large 0;
     color: var(--theme-fg-muted);
+}
+
+// An article card with no picture (Ds2013 article.html.twig): a flat block
+// the shape of the 16:9 picture it lacks, so a grid of cards stays even.
+.programme__img--noimage {
+    aspect-ratio: 16 / 9;
+    background-color: var(--theme-surface);
 }

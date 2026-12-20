@@ -12,8 +12,19 @@
     {% if f.type == 'hidden' %}
         <input type="hidden" name="{{ f.name }}" value="{{ f.value|default('') }}">
     {% else %}
-        <div class="ad-field{% if f.isNarrow %} ad-field--narrow{% endif %}{% if f.error %} ad-field--invalid{% endif %}">
-            {% if f.type == 'checkbox' %}
+        <div class="ad-field{% if f.isNarrow %} ad-field--narrow{% endif %}{% if f.type == 'list' %} ad-field--wide{% endif %}{% if f.error %} ad-field--invalid{% endif %}">
+            {% if f.type == 'list' %}
+                {#- An ordered list, edited by assets/js-admin/forms/ListField.jsx.
+                    The hidden input is what is posted; the widget rewrites it on
+                    every change. Without the script the list is shown, not
+                    editable, rather than silently lost on save. -#}
+                <span class="ad-field__label" id="l-{{ f.name }}">{{ f.label }}</span>
+                <input type="hidden" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ f.value|default('[]') }}">
+                <div class="ad-list" data-admin-list="{{ f.name }}" aria-labelledby="l-{{ f.name }}">
+                    <script type="application/json" class="ad-list__config">{{ f.listConfig|json_encode|raw }}</script>
+                    <p class="ad-list__empty">Loading&hellip;</p>
+                </div>
+            {% elseif f.type == 'checkbox' %}
                 <label class="ad-check" for="f-{{ f.name }}">
                     <input type="checkbox" id="f-{{ f.name }}" name="{{ f.name }}" value="1"
                            {% if f.value %}checked{% endif %}

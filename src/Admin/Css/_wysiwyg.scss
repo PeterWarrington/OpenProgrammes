@@ -26,6 +26,7 @@ $wy-bar-height: 3rem;
 // it. Every selector in it is a `.wy-` class, so it keeps this stylesheet's
 // own rule - see src/Admin/Css/_picker.scss.
 @import 'picker';
+@import 'ordered';
 
 // -- The bar -----------------------------------------------------------------
 //
@@ -595,48 +596,8 @@ $wy-panel-width: 22rem;
     margin-top: 1rem;
 }
 
-.wy-list__items {
-    margin: 0.35rem 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.wy-list__item {
-    display: flex;
-    align-items: baseline;
-    padding: 0.3rem 0;
-    border-top: 1px solid var(--theme-keyline);
-    gap: 0.4rem;
-}
-
-// -- Dragging ----------------------------------------------------------------
-//
-// Native HTML5 drag-and-drop (assets/js-admin/editor/dragorder.js), so the
-// only thing to style is where the thing will land and what is in flight. A
-// 0.3rem bar, which is the one the design language already uses for a
-// blockquote, rather than a shadow or an insertion animation - this palette
-// has no elevation in it.
-
-.wy-grip {
-    flex: 0 0 auto;
-    padding: 0 0.15rem;
-    color: var(--theme-fg-muted);
-    font-size: 0.75rem;
-    letter-spacing: -0.15em;
-    cursor: grab;
-}
-
-.wy-dragging {
-    opacity: 0.5;
-}
-
-.wy-drop-before {
-    border-top: 0.3rem solid var(--theme-accent);
-}
-
-.wy-drop-after {
-    border-bottom: 0.3rem solid var(--theme-accent);
-}
+// The list rows and their dragging: src/Admin/Css/_ordered.scss, shared
+// with the admin forms' list fields.
 
 .wy-item__hint {
     color: var(--theme-fg-muted);

@@ -2365,3 +2365,73 @@ msgstr "No audio has been added to this show's episodes yet. Add an audio file t
 #. The podcast downloads page with nothing under the show at all.
 msgid "podcast_no_episodes_yet"
 msgstr "This show has no episodes yet."
+
+#. English: "A-Z".
+#. The site navigation's link to every programme, A to Z.
+msgid "nav_atoz"
+msgstr "A-Z"
+
+#. English: "Programmes A-Z".
+#. The heading of /programmes/a-z/all, every top-level programme on the site.
+msgid "atoz_site_title"
+msgstr "Programmes A-Z"
+
+#. English: "No programmes have been published yet.".
+#. /programmes/a-z/all on a site with nothing in it.
+msgid "atoz_site_nothing"
+msgstr "No programmes have been published yet."
+
+#. English: "Featured".
+#. The front page: the newest feature, as one large card.
+msgid "home_featured"
+msgstr "Featured"
+
+#. English: "Latest clips".
+#. The front page: the newest clips.
+msgid "home_latest_clips"
+msgstr "Latest clips"
+
+#. English: "All clips".
+#. The link from the front page to /programmes/clips.
+msgid "home_all_clips"
+msgstr "All clips"
+
+#. English: "More programmes".
+#. The front page: programmes on no shelf, below the shelves.
+msgid "home_more_programmes"
+msgstr "More programmes"
+
+#. English: "Programmes".
+#. The front page: the programmes grid when there are no shelves at all.
+msgid "home_programmes"
+msgstr "Programmes"
+
+#. English: "All programmes A-Z".
+#. The link from the front page to /programmes/a-z/all.
+msgid "home_programmes_atoz"
+msgstr "All programmes A-Z"
+
+#. English: "Latest features".
+#. The front page: published features after the featured one.
+msgid "home_latest_features"
+msgstr "Latest features"
+
+#. English: "All features".
+#. The link from the front page to /programmes/articles.
+msgid "home_all_features"
+msgstr "All features"
+
+#. English: "Browse by channel".
+#. The front page: the channel links at the bottom.
+msgid "home_browse_by_channel"
+msgstr "Browse by channel"
+
+#. English: "Browse by programme".
+#. /programmes/clips: programmes that have clips.
+msgid "clips_browse_by_programme"
+msgstr "Browse by programme"
+
+#. English: "Nothing has been published yet.".
+#. /programmes/articles with no published feature.
+msgid "features_nothing"
+msgstr "Nothing has been published yet."
