@@ -128,13 +128,31 @@ class EditorApiController extends AdminJsonController
             return $refusal;
         }
 
+        // Rows and blocks are the page's whole body, sent as a pair. A save
+        // that leaves both out changes the document's own fields only; it is
+        // NOT a request to empty the page (an absent list used to be read as
+        // an empty one, which deleted every block). One without the other
+        // cannot be applied safely, so it is refused.
+        $hasRows = array_key_exists('rows', $body);
+        $hasBlocks = array_key_exists('blocks', $body);
+        if ($hasRows !== $hasBlocks) {
+            return $this->json(
+                ['error' => 'Rows and blocks are saved together: send both, or neither.'],
+                Response::HTTP_UNPROCESSABLE_ENTITY
+            );
+        }
+
         $connection = $this->documents()->connection();
         $connection->beginTransaction();
 
         try {
             $this->applyDocument($id, $document, (array) ($body['document'] ?? []));
-            $rowIds = $this->applyRows($id, (array) ($body['rows'] ?? []));
-            $blockIds = $this->applyBlocks($id, $document, (array) ($body['blocks'] ?? []), $rowIds);
+            $rowIds = [];
+            $blockIds = [];
+            if ($hasRows) {
+                $rowIds = $this->applyRows($id, (array) $body['rows']);
+                $blockIds = $this->applyBlocks($id, $document, (array) $body['blocks'], $rowIds);
+            }
 
             if ($document['type'] === DocumentStore::TYPE_PROFILE && isset($body['keyFacts'])) {
                 $this->documents()->replaceKeyFacts($id, (array) $body['keyFacts']);
