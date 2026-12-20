@@ -36,9 +36,13 @@ class PlayerPresenter extends Presenter
     protected $options = [
         // Poster/fallback image geometry, as the SMP presenter had it, so the
         // holding frame is the same size the page already reserved.
+        // A `sizes` value is a FRACTION of the viewport, or a literal CSS
+        // length as a string (ImagePresenter::buildSizes) - so pixel widths
+        // must be strings, or 976 becomes "97600vw" and every browser fetches
+        // the largest rendition there is.
         'sizes' => [
-            0 => 640,
-            695 => 976,
+            0 => 1,
+            695 => '976px',
         ],
         'srcsets' => [80, 160, 320, 480, 640, 768, 896, 976, 1008],
         'default_width' => 640,

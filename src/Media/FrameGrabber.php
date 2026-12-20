@@ -57,7 +57,10 @@ class FrameGrabber
         }
 
         $out = sys_get_temp_dir() . '/frame-' . bin2hex(random_bytes(8)) . '.jpg';
-        $scale = sprintf("scale='min(%d,iw)':-2", self::MAX_WIDTH);
+        // Square the pixels first. Anamorphic video (a 720x576 PAL frame
+        // shown at 16:9, say) stores non-square pixels that a player
+        // stretches; a still taken as stored would come out squashed.
+        $scale = sprintf("scale='trunc(iw*sar/2)*2':ih,setsar=1,scale='min(%d,iw)':-2", self::MAX_WIDTH);
         $base = [$ffmpeg, '-nostdin', '-hide_banner', '-loglevel', 'error'];
         $tail = ['-frames:v', '1', '-q:v', '3', '-y', $out];
 

@@ -232,6 +232,10 @@ class VersionController extends AdminController
         // item. It cannot know about the ancestors' available_* counters, so
         // this is what makes the new audio visible in a brand's counts.
         $report = $this->denormaliser()->refresh([$itemId]);
+        // The upload can also have given the item a picture (a still from the
+        // video, or the audio's cover art), which the cached page would not
+        // show - nor would it show the new media - for two minutes.
+        $this->resetReadCache();
 
         $this->noticeWithDenormalisation(sprintf(
             'Attached %s (%s).',
@@ -268,6 +272,7 @@ class VersionController extends AdminController
         $report = $itemId === null
             ? $this->denormaliser()->refresh([])
             : $this->denormaliser()->refresh([$itemId]);
+        $this->resetReadCache();
 
         $this->noticeWithDenormalisation(sprintf('Removed %s.', $name), $report);
 

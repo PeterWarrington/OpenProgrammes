@@ -10,6 +10,7 @@ use App\Admin\Form\Field;
 use App\Admin\Form\Form;
 use App\Admin\Pid\PidGenerator;
 use App\Admin\Security\AdminAuthenticator;
+use App\Admin\Wysiwyg\ProgrammeCacheReset;
 use App\Media\MediaUploader;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
@@ -37,6 +38,7 @@ abstract class AdminController extends AbstractController
             EntityManagerInterface::class,
             MediaUploader::class,
             PidGenerator::class,
+            ProgrammeCacheReset::class,
         ]);
     }
 
@@ -53,6 +55,15 @@ abstract class AdminController extends AbstractController
     protected function denormaliser(): Denormaliser
     {
         return $this->get(Denormaliser::class);
+    }
+
+    /**
+     * Forget the 120-second read cache, after a write a reader would
+     * otherwise not see for up to two minutes. See ProgrammeCacheReset.
+     */
+    protected function resetReadCache(): void
+    {
+        $this->get(ProgrammeCacheReset::class)->clear();
     }
 
     protected function em(): EntityManagerInterface

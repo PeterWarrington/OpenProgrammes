@@ -52,6 +52,20 @@ class FrameGrabberTest extends TestCase
         $this->assertSame([320, 240], array_slice(getimagesize($frame), 0, 2));
     }
 
+    public function testAnAnamorphicVideoGivesAStillAtItsDisplayShape()
+    {
+        // 720x576 stored, 64:45 pixels: shown at 1024x576, which is 16:9.
+        $video = $this->synthesise([
+            '-f', 'lavfi', '-i', 'testsrc=duration=2:size=720x576:rate=10',
+            '-vf', 'setsar=64/45',
+        ], 'mp4');
+
+        $frame = $this->track((new FrameGrabber())->grab($video, MediaKind::VIDEO, 2));
+
+        $this->assertNotNull($frame);
+        $this->assertSame([1024, 576], array_slice(getimagesize($frame), 0, 2));
+    }
+
     public function testAVideoShorterThanTheSeekStillGivesAFrame()
     {
         $video = $this->synthesise(['-f', 'lavfi', '-i', 'testsrc=duration=1:size=160x120:rate=10'], 'mp4');

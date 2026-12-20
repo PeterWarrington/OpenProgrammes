@@ -21,8 +21,17 @@
     border: 0;
 }
 
-.playout__media--video {
-    // Letterbox rather than crop when the file's ratio is not the box's.
+// ONE FRAME, WHATEVER THE FILE'S SHAPE. The box is 16:9 and never taller
+// than most of the screen; what is inside it is letterboxed (or pillarboxed)
+// rather than cropped or allowed to set the height. Without this a portrait
+// phone video at full column width is nearly twice as tall as it is wide,
+// and the page is the video.
+.playout__media--video,
+.playout__poster .playout__holding {
+    aspect-ratio: 16 / 9;
+    height: auto;
+    max-height: 75vh;
+    object-fit: contain;
     background: var(--theme-bg, #212121);
 }
 
@@ -33,6 +42,10 @@
 
 .playout__poster .playout__holding {
     display: block;
+    // Cover art is usually square, and the image service scales rather than
+    // crops, so a "640x360" rendition of it is 640x640: the frame above is
+    // what keeps an audio page from opening on a wall of artwork.
+    width: 100%;
 }
 
 .playout__fallback {

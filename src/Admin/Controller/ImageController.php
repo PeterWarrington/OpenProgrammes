@@ -114,6 +114,8 @@ class ImageController extends AdminController
 
             $problem = $this->attach($image, $form);
             $this->em()->flush();
+            // A new file has a new extension, and the alt text is in the page.
+            $this->resetReadCache();
 
             if ($problem === null) {
                 $this->notice(sprintf('Saved image "%s".', $image->getTitle()));
@@ -171,6 +173,9 @@ class ImageController extends AdminController
 
         $this->em()->remove($image);
         $this->em()->flush();
+        // Cached pages still name the deleted file, and would show a broken
+        // picture rather than the inherited one until they expire.
+        $this->resetReadCache();
 
         $this->notice($users === 0
             ? sprintf('Deleted image "%s".', $title)
