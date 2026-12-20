@@ -1482,6 +1482,18 @@ class CatalogueApiController extends AdminJsonController
         // of question a publishing system should be able to work out.
         $child->setMasterBrand($parent->getMasterBrand());
 
+        // A picture uploaded in the same panel (api.addPicture first, then
+        // this with its pid). One that is not in the library is refused
+        // rather than quietly dropped.
+        $picturePid = trim((string) ($body['picture'] ?? ''));
+        if ($picturePid !== '') {
+            $picture = $this->em()->getRepository(Image::class)->findOneBy(['pid' => $picturePid]);
+            if (!$picture instanceof Image) {
+                throw new InvalidArgumentException('That picture is not in the library any more.');
+            }
+            $child->setImage($picture);
+        }
+
         // project_space cascades from the parent and both Show controllers
         // 404 a page whose space differs from its parent's. Inheriting it
         // here is why a newly added episode has a page at all.

@@ -87,6 +87,9 @@ class MediaUploader
     /** @var PidGenerator|null */
     private $pids;
 
+    /** @var ProgrammeImageFallback|null */
+    private $fallback;
+
     /**
      * $frames and $pids are optional so that something constructing an
      * uploader by hand (the tests) gets one that stores files and does
@@ -97,8 +100,10 @@ class MediaUploader
         MediaStorage $storage,
         int $mediaMaxUploadBytes = self::DEFAULT_MAX_BYTES,
         ?FrameGrabber $frames = null,
-        ?PidGenerator $pids = null
+        ?PidGenerator $pids = null,
+        ?ProgrammeImageFallback $fallback = null
     ) {
+        $this->fallback = $fallback;
         $this->entityManager = $entityManager;
         $this->storage = $storage;
         $this->maxBytes = $mediaMaxUploadBytes;
@@ -171,6 +176,12 @@ class MediaUploader
         ]);
 
         $this->pictureFromMedia($version, $media, $kind, $duration === null ? null : (int) $duration);
+
+        // A clip's picture - its own, or the still just made - goes to any
+        // series or brand above it that has none. See ProgrammeImageFallback.
+        if ($this->fallback !== null) {
+            $this->fallback->lendToAncestors($version->getProgrammeItem());
+        }
 
         if ($options['flush'] ?? true) {
             $this->entityManager->flush();

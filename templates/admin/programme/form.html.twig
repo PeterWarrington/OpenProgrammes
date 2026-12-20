@@ -60,7 +60,7 @@
         actions
     ) }}
 
-    {% embed 'admin/_form.html.twig' with {form: form, action: action} %}
+    {% embed 'admin/_form.html.twig' with {form: form, action: action, enctype: 'multipart/form-data'} %}
         {% block actions %}
             <button type="submit" class="ad-button ad-button--primary">
                 {{ gelicon('basics', 'save', 'gel-icon gel-icon--text') }} Save

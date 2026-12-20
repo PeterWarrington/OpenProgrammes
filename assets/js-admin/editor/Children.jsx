@@ -42,7 +42,9 @@ export default function Children({
     const [type, setType] = useState('');
     const [busy, setBusy] = useState(false);
     const [added, setAdded] = useState([]);
+    const [picture, setPicture] = useState(null);
     const inputRef = useRef(null);
+    const pictureRef = useRef(null);
 
     const accepts = (programme && programme.accepts) || {};
     const types = Object.keys(accepts);
@@ -90,15 +92,26 @@ export default function Children({
         }
 
         setBusy(true);
-        api.child({
-            action: 'create',
-            parent: programme.id,
-            type,
-            title: clean,
-        })
+        // The picture first, if there is one: the new item is created with
+        // it, so it is never briefly without.
+        const uploaded = picture
+            ? api.addPicture(picture, clean)
+            : Promise.resolve(null);
+        uploaded
+            .then((upload) => api.child({
+                action: 'create',
+                parent: programme.id,
+                type,
+                title: clean,
+                picture: upload && upload.picture && upload.picture.pid ? upload.picture.pid : '',
+            }))
             .then((answer) => {
                 setBusy(false);
                 setTitle('');
+                setPicture(null);
+                if (pictureRef.current) {
+                    pictureRef.current.value = '';
+                }
                 setAdded((current) => current.concat([answer.child]));
                 onStatus(
                     answer.child.title + ' added at position ' + answer.child.position + '.',
@@ -195,6 +208,24 @@ export default function Children({
                     Its position is the next one along, and its channel is inherited. Nothing
                     else is asked for &mdash; open it afterwards to add a version, a broadcast
                     or a file.
+                </span>
+            </label>
+
+            <label className="wy-field">
+                <span className="wy-field__label">Picture (optional)</span>
+                <input
+                    ref={pictureRef}
+                    type="file"
+                    accept="image/*"
+                    className="wy-field__input"
+                    disabled={busy}
+                    onChange={(event) => setPicture(
+                        event.target.files && event.target.files[0] ? event.target.files[0] : null,
+                    )}
+                />
+                <span className="wy-field__note">
+                    Added to the picture library too. Leave it out and a clip gets a still from its
+                    file when one is attached.
                 </span>
             </label>
 

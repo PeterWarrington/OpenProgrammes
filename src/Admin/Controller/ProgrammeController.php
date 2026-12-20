@@ -10,6 +10,8 @@ use App\Admin\Form\Form;
 use App\Admin\Pid\PidGenerator;
 use App\Admin\Wysiwyg\SurfaceRegistry;
 use App\Media\Entity\Media;
+use App\Media\Exception\MediaException;
+use App\Media\MediaKind;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Brand;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Clip;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Collection;
@@ -316,6 +318,7 @@ class ProgrammeController extends AdminController
             );
 
             $this->apply($entity, $form, $type);
+            $pictureProblem = $this->uploadedPicture($entity, $form);
 
             $this->em()->persist($entity);
             // Flush and refresh in one step, and before anything can reference
@@ -326,6 +329,9 @@ class ProgrammeController extends AdminController
                 sprintf('Created %s "%s" (%s).', $type, $entity->getTitle(), $entity->getPid()),
                 $report
             );
+            if ($pictureProblem !== null) {
+                $this->problem($pictureProblem . ' The ' . $type . ' was saved without it.');
+            }
 
             if (in_array($type, self::ITEMS, true)) {
                 // An episode or clip is not playable or schedulable until it
@@ -375,6 +381,7 @@ class ProgrammeController extends AdminController
             $formerParent = (int) ($row['parent_id'] ?? 0);
             $entity->setTitle($form->getString('title'));
             $this->apply($entity, $form, $type);
+            $pictureProblem = $this->uploadedPicture($entity, $form);
 
             $report = $this->save(array_filter([$formerParent, $this->parentIdOf($form), $id]));
 
@@ -382,6 +389,9 @@ class ProgrammeController extends AdminController
                 sprintf('Saved "%s".', $entity->getTitle()),
                 $report
             );
+            if ($pictureProblem !== null) {
+                $this->problem($pictureProblem . ' Everything else was saved.');
+            }
 
             // Back to the SETTINGS screen, not to the page: somebody who
             // has just set an embargo flag and a weighting is still working
@@ -408,6 +418,47 @@ class ProgrammeController extends AdminController
                 && preg_match(PidGenerator::PATTERN, (string) $row['pid']) === 1,
             'action' => $this->generateUrl('admin_programme_settings', ['id' => $id]),
         ], $form->wasSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
+    }
+
+    /**
+     * The "Upload a picture" field: a new Image made from the file, set as
+     * the programme's picture (over whatever the Image select said). The
+     * same path as Images > New, so the picture is in the library too.
+     *
+     * @return string|null why the file was refused; the programme saves anyway
+     */
+    private function uploadedPicture(CoreEntity $entity, Form $form): ?string
+    {
+        $file = $form->has('image_upload') ? $form->getFile('image_upload') : null;
+        if ($file === null) {
+            return null;
+        }
+
+        $image = new Image($this->pids()->generate('image'), mb_substr($entity->getTitle(), 0, 128));
+        $image->setType('standard');
+        $this->em()->persist($image);
+
+        try {
+            $this->media()->attachToImage($image, $file, ['flush' => false]);
+        } catch (MediaException $e) {
+            $this->em()->remove($image);
+
+            return 'The picture was not used: ' . $e->getMessage();
+        }
+
+        $entity->setImage($image);
+
+        return null;
+    }
+
+    private function imageAcceptAttribute(): string
+    {
+        $types = $this->media()->acceptedTypes(MediaKind::IMAGE);
+        $extensions = array_map(function (string $extension): string {
+            return '.' . $extension;
+        }, array_keys($types));
+
+        return implode(',', array_merge($extensions, array_values(array_unique($types))));
     }
 
     public function delete(Request $request, int $id): Response
@@ -622,7 +673,12 @@ class ProgrammeController extends AdminController
             ->searchable('picture')
             ->section('Presentation')
             ->withValue((string) ($row['image_id'] ?? ''))
-            ->help('Inherited from the parent when blank. Upload one under Images.');
+            ->help('Inherited from the parent when blank. Or upload a new one below.');
+
+        $fields[] = Field::file('image_upload', 'Upload a picture')
+            ->section('Presentation')
+            ->accept($this->imageAcceptAttribute())
+            ->help('A new picture for this programme, added to Images too. Used instead of the one chosen above.');
 
         if ($isItem) {
             $fields[] = Field::select('media_type', 'Media type', [
