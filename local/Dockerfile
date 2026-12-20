@@ -18,7 +18,7 @@ RUN printf '%s\n' \
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git unzip libicu-dev libzip-dev zlib1g-dev \
     && docker-php-ext-configure intl \
-    && docker-php-ext-install -j"$(nproc)" intl pdo_mysql zip \
+    && docker-php-ext-install -j"$(nproc)" intl pdo_mysql zip opcache \
     && pecl install redis-5.3.7 apcu-5.1.23 \
     && docker-php-ext-enable redis apcu \
     && rm -rf /var/lib/apt/lists/*

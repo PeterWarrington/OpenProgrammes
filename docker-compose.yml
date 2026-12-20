@@ -59,6 +59,11 @@ services:
             # of this stack is to run the checkout you are editing. An image for
             # real deployment would COPY the tree and build the cache in.
             - '.:/app'
+            # The compiled container, Twig and Doctrine caches are thousands of
+            # small files read on every request. Keep them on the VM's own disk
+            # instead of the (slow) host bind mount. var/log and var/media stay
+            # on the host. Clear with `bin/console cache:clear` as before.
+            - 'appcache:/app/var/cache'
 
     web:
         image: nginx:1.27-alpine
@@ -82,6 +87,8 @@ volumes:
     dbdata:
         # The pre-existing volume, kept by name so current data survives.
         name: progs-dbdata
+    appcache:
+        name: progs-appcache
 
 networks:
     default:
