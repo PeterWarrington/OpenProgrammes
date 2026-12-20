@@ -1,6 +1,11 @@
 {% extends "@Ds2013/Presenters/Domain/ContentBlock/content_block.html.twig" %}
 
 {% block blockContent %}
-    {{ ds_shared('image', content_block.getBlock().getImageUrl(), 256, {0: 1, 770: 1/2, 1008: '490px'}, {'is_lazy_loaded': false}) }}
+    {#- `ratio: auto` asks for `{width}xn`: the picture at its own shape. A
+        picture an editor put in an article is shown WHOLE - a tall
+        screenshot or a square logo cropped to 16:9 would lose what it was
+        put there to show. Cards and lists, which do want a uniform shape,
+        keep asking for one. -#}
+    {{ ds_shared('image', content_block.getBlock().getImageUrl(), 256, {0: 1, 770: 1/2, 1008: '490px'}, {'is_lazy_loaded': false, 'ratio': 'auto'}) }}
     <div class="centi island--vertical">{{ content_block.getBlock().getCaption() }}</div>
 {% endblock %}
