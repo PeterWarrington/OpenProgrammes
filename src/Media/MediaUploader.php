@@ -3,6 +3,7 @@ declare(strict_types = 1);
 
 namespace App\Media;
 
+use App\Admin\Pid\PidGenerator;
 use App\Media\Entity\Media;
 use App\Media\Exception\MediaException;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Image;
@@ -34,6 +35,10 @@ use Symfony\Component\HttpFoundation\File\MimeType\MimeTypeGuesser;
  *         available_from  DateTime|null default now.
  *         available_until DateTime|null default: the Version's, else indefinite.
  *         flush           bool          default true.
+ *       If the programme item has no picture of its own, it is given one made
+ *       from the file: a representative frame of a video, or the cover art
+ *       embedded in an audio file (App\Media\FrameGrabber). Never fatal: an
+ *       upload with no frame to take is an upload with no picture.
  *
  *   attachToImage(Image $image, SplFileInfo $file, array $options = []): Media
  *       Store an image and make it the file served for that Image entity, at
@@ -76,14 +81,29 @@ class MediaUploader
     /** @var int */
     private $maxBytes;
 
+    /** @var FrameGrabber|null */
+    private $frames;
+
+    /** @var PidGenerator|null */
+    private $pids;
+
+    /**
+     * $frames and $pids are optional so that something constructing an
+     * uploader by hand (the tests) gets one that stores files and does
+     * nothing else. The container autowires both.
+     */
     public function __construct(
         EntityManagerInterface $entityManager,
         MediaStorage $storage,
-        int $mediaMaxUploadBytes = self::DEFAULT_MAX_BYTES
+        int $mediaMaxUploadBytes = self::DEFAULT_MAX_BYTES,
+        ?FrameGrabber $frames = null,
+        ?PidGenerator $pids = null
     ) {
         $this->entityManager = $entityManager;
         $this->storage = $storage;
         $this->maxBytes = $mediaMaxUploadBytes;
+        $this->frames = $frames;
+        $this->pids = $pids;
     }
 
     /**
@@ -150,11 +170,64 @@ class MediaUploader
             'available_until' => $options['available_until'] ?? null,
         ]);
 
+        $this->pictureFromMedia($version, $media, $kind, $duration === null ? null : (int) $duration);
+
         if ($options['flush'] ?? true) {
             $this->entityManager->flush();
         }
 
         return $media;
+    }
+
+    /**
+     * Give a programme item with no picture one made from its own media.
+     *
+     * Only the item's OWN image counts: one it would inherit from its brand
+     * is a picture of the brand, and a still from the thing itself is a
+     * better picture of the thing. An item that has an image is never
+     * touched, so an editor's choice is never replaced, and uploading a
+     * second file does not replace the first file's still either.
+     */
+    private function pictureFromMedia(Version $version, Media $media, string $kind, ?int $duration): void
+    {
+        if ($this->frames === null || $this->pids === null) {
+            return;
+        }
+
+        $item = $version->getProgrammeItem();
+        if ($item->getImage() !== null) {
+            return;
+        }
+
+        $frame = $this->frames->grab($this->storage->absolutePath($media), $kind, $duration);
+        if ($frame === null) {
+            return;
+        }
+
+        $image = null;
+
+        try {
+            // The title is the alt text: say what the picture is.
+            $title = mb_substr(
+                ($kind === MediaKind::VIDEO ? 'A still from ' : 'Artwork for ') . $item->getTitle(),
+                0,
+                128
+            );
+            $image = new Image($this->pids->generate('image'), $title);
+            $image->setType('standard');
+            $this->entityManager->persist($image);
+            $this->attachToImage($image, new SplFileInfo($frame), ['flush' => false]);
+            $item->setImage($image);
+        } catch (\Throwable $e) {
+            // The file is stored and its flags are set; a missing picture is
+            // not a reason to report the upload as failed. An image row with
+            // no file behind it would be worse than none, so it goes.
+            if ($image !== null) {
+                $this->entityManager->remove($image);
+            }
+        } finally {
+            @unlink($frame);
+        }
     }
 
     /**

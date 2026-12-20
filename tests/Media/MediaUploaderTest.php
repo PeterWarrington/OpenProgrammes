@@ -3,13 +3,16 @@ declare(strict_types = 1);
 
 namespace Tests\App\Media;
 
+use App\Admin\Pid\PidGenerator;
 use App\Media\Entity\Media;
 use App\Media\Exception\MediaException;
+use App\Media\FrameGrabber;
 use App\Media\MediaKind;
 use App\Media\MediaRepository;
 use App\Media\MediaStorage;
 use App\Media\MediaUploader;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Episode;
+use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Image;
 use BBC\ProgrammesPagesService\Data\ProgrammesDb\Entity\Version;
 use BBC\ProgrammesPagesService\Domain\Enumeration\MediaTypeEnum;
 use Doctrine\DBAL\Connection;
@@ -213,9 +216,106 @@ class MediaUploaderTest extends TestCase
         $this->assertSame(MediaKind::typesFor(MediaKind::AUDIO), $this->uploader()->acceptedTypes(MediaKind::AUDIO));
     }
 
+    public function testAVideoWithNoPictureIsGivenAStillFromItself()
+    {
+        $version = $this->version();
+        $frames = $this->frames($this->file('frame.jpg', $this->jpegBytes())->getPathname());
+
+        $frames->expects($this->once())->method('grab')
+            ->with($this->stringContains('/video/'), MediaKind::VIDEO, 104);
+
+        $this->uploaderWithFrames($frames)->attachToVersion(
+            $version,
+            $this->file('clip.webm'),
+            ['duration' => 104, 'flush' => false]
+        );
+
+        $image = $version->getProgrammeItem()->getImage();
+        $this->assertInstanceOf(Image::class, $image);
+        $this->assertSame('p9000001', $image->getPid());
+        $this->assertSame('A still from An episode', $image->getTitle());
+        $this->assertSame('jpg', $image->getExtension());
+        $this->assertContains($image, $this->persisted);
+    }
+
+    public function testAnItemThatAlreadyHasAPictureKeepsIt()
+    {
+        $version = $this->version();
+        $mine = new Image('p9000002', 'Chosen by an editor');
+        $version->getProgrammeItem()->setImage($mine);
+        $frames = $this->frames(null);
+
+        $frames->expects($this->never())->method('grab');
+
+        $this->uploaderWithFrames($frames)->attachToVersion($version, $this->file('clip.mp4'), ['flush' => false]);
+
+        $this->assertSame($mine, $version->getProgrammeItem()->getImage());
+    }
+
+    public function testNoFrameMeansNoPictureAndTheUploadStillSucceeds()
+    {
+        $version = $this->version();
+
+        $media = $this->uploaderWithFrames($this->frames(null))
+            ->attachToVersion($version, $this->file('episode.mp3'), ['flush' => false]);
+
+        $this->assertSame(MediaKind::AUDIO, $media->getKind());
+        $this->assertNull($version->getProgrammeItem()->getImage());
+        foreach ($this->persisted as $entity) {
+            $this->assertNotInstanceOf(Image::class, $entity);
+        }
+    }
+
+    public function testAFrameThatIsNotAPictureIsDroppedAndTheUploadStillSucceeds()
+    {
+        $version = $this->version();
+        // Named .jpg, contents a script: attachToImage refuses it.
+        $frame = $this->file('frame.jpg', "<?php echo 'not a picture';\n" . str_repeat('x', 256))->getPathname();
+        $this->entityManager->expects($this->once())->method('remove')
+            ->with($this->isInstanceOf(Image::class));
+
+        $this->uploaderWithFrames($this->frames($frame))
+            ->attachToVersion($version, $this->file('clip.mp4'), ['flush' => false]);
+
+        $this->assertNull($version->getProgrammeItem()->getImage());
+    }
+
+    public function testTheFrameFileIsCleanedUp()
+    {
+        $frame = $this->file('frame.jpg', $this->jpegBytes())->getPathname();
+
+        $this->uploaderWithFrames($this->frames($frame))
+            ->attachToVersion($this->version(), $this->file('clip.mp4'), ['flush' => false]);
+
+        $this->assertFileNotExists($frame);
+    }
+
     private function uploader(): MediaUploader
     {
         return new MediaUploader($this->entityManager, new MediaStorage($this->root));
+    }
+
+    /** @return FrameGrabber|\PHPUnit_Framework_MockObject_MockObject */
+    private function frames(?string $returns)
+    {
+        $frames = $this->createMock(FrameGrabber::class);
+        $frames->method('grab')->willReturn($returns);
+
+        return $frames;
+    }
+
+    private function uploaderWithFrames(FrameGrabber $frames): MediaUploader
+    {
+        $pids = $this->createMock(PidGenerator::class);
+        $pids->method('generate')->with('image')->willReturn('p9000001');
+
+        return new MediaUploader(
+            $this->entityManager,
+            new MediaStorage($this->root),
+            MediaUploader::DEFAULT_MAX_BYTES,
+            $frames,
+            $pids
+        );
     }
 
     private function version(): Version

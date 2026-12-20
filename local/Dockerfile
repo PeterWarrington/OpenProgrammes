@@ -15,8 +15,12 @@ RUN printf '%s\n' \
         > /etc/apt/sources.list \
     && printf 'Acquire::Check-Valid-Until "false";\n' > /etc/apt/apt.conf.d/99no-check-valid
 
+# ffmpeg is for App\Media\FrameGrabber: a picture for a programme that has
+# none, taken from the video or audio uploaded to it. Without it uploads still
+# work; they just do not come with a picture.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git unzip libicu-dev libzip-dev zlib1g-dev \
+        ffmpeg \
     && docker-php-ext-configure intl \
     && docker-php-ext-install -j"$(nproc)" intl pdo_mysql zip opcache \
     && pecl install redis-5.3.7 apcu-5.1.23 \
