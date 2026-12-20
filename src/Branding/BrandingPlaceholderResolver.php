@@ -5,6 +5,7 @@ namespace App\Branding;
 use App\Admin\Editorial\DocumentStore;
 use App\Admin\Wysiwyg\EditingContext;
 use App\Admin\Wysiwyg\NavConfiguration;
+use App\Catalogue\SiteCatalogue;
 use App\Translate\TranslateProvider;
 use BBC\BrandingClient\Branding;
 use BBC\ProgrammesPagesService\Domain\Entity\CoreEntity;
@@ -56,6 +57,9 @@ class BrandingPlaceholderResolver
     /** @var EditingContext|null */
     private $editing;
 
+    /** @var SiteCatalogue|null */
+    private $catalogue;
+
     public function __construct(
         UrlGeneratorInterface $router,
         TranslateProvider $translateProvider,
@@ -63,8 +67,10 @@ class BrandingPlaceholderResolver
         ProgrammesAggregationService $aggregationService,
         DocumentStore $documents,
         NavConfiguration $nav,
-        ?EditingContext $editing = null
+        ?EditingContext $editing = null,
+        ?SiteCatalogue $catalogue = null
     ) {
+        $this->catalogue = $catalogue;
         $this->router = $router;
         $this->translateProvider = $translateProvider;
         $this->programmesService = $programmesService;
@@ -374,6 +380,13 @@ class BrandingPlaceholderResolver
 
         if ($galleries > 0) {
             $sections[] = ['galleries', 'programme_galleries', 'nav_galleries', null];
+        }
+
+        // Collections an editor made inside the programme (a brand's "the
+        // scenes" set, say). Only when there is one: a nav item for an empty
+        // list is a link to nothing.
+        if ($this->catalogue !== null && $this->catalogue->collectionPidsWithin($tleo->getDbId()) !== []) {
+            $sections[] = ['collections', 'programme_collections', 'nav_collections', null];
         }
 
         // Editorial pages. "Features" rather than "Articles" because that is

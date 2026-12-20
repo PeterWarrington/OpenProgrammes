@@ -1,0 +1,27 @@
+{% extends 'base_ds2013.html.twig' %}
+
+{% block title %}{{ meta_context.titlePrefix() }} - {{ tr('collections') }}{% endblock %}
+{% block page_classes %}text-base programmes-page--smallpush prog-layout{% endblock %}
+
+{%- block body -%}
+
+<div class="programmes-page prog-layout__primary br-box-page">
+    <h1><span class="context">{{ ds_shared('entityContext', programme) }} </span>{{ tr('collections') }}</h1>
+    <ol class="highlight-box-wrapper grid-wrapper clips-grid-wrapper">
+        {% for collection in collections %}
+        <li class="grid 1/2@bpb1 1/3@bpw 1/4@bpe">
+            {{ ds2013('group', collection, {
+                'context_programme': programme,
+                'highlight_box_classes':'highlight-box--list highlight-box--grid@bpb1 programme--grid@bpb1 highlight-box--grid@bpw programme--grid@bpw',
+                'img_classes': '1/1@bpb1 1/1@bpw',
+                'img_default_width': 240,
+                'show_synopsis': true,
+                'branding_context': 'page',
+                'title_tag': 'h4'
+            }) }}
+        </li>
+        {% endfor %}
+    </ol>
+</div>
+
+{%- endblock -%}

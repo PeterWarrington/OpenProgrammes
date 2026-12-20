@@ -5,6 +5,7 @@ namespace Tests\App\Branding;
 use App\Admin\Editorial\DocumentStore;
 use App\Admin\Wysiwyg\NavConfiguration;
 use App\Branding\BrandingPlaceholderResolver;
+use App\Catalogue\SiteCatalogue;
 use App\Translate\TranslateProvider;
 use BBC\BrandingClient\Branding;
 use BBC\ProgrammesPagesService\Domain\Entity\Episode;
@@ -43,6 +44,7 @@ class BrandingPlaceholderResolverTest extends TestCase
         $routeCollectionBuilder->add('/programmes/{pid}/episodes', '', 'programme_episodes');
         $routeCollectionBuilder->add('/programmes/{pid}/clips', '', 'programme_clips');
         $routeCollectionBuilder->add('/programmes/{pid}/galleries', '', 'programme_galleries');
+        $routeCollectionBuilder->add('/programmes/{pid}/collections', '', 'programme_collections');
         $routeCollectionBuilder->add('/programmes/{pid}/episodes/downloads', '', 'programme_podcast_episodes_download');
         $routeCollectionBuilder->add('/programmes/{pid}/articles', '', 'programme_article_listings');
         $routeCollectionBuilder->add('/programmes/{pid}/profiles', '', 'programme_profile_listings');
@@ -82,6 +84,8 @@ class BrandingPlaceholderResolverTest extends TestCase
         $this->nav = $this->createMock(NavConfiguration::class);
         $this->nav->method('forProgramme')->willReturn(['sections' => [], 'custom' => []]);
 
+        $this->router = $router;
+        $this->translateProvider = $translateProvider;
         $this->resolver = new BrandingPlaceholderResolver(
             $router,
             $translateProvider,
@@ -90,6 +94,53 @@ class BrandingPlaceholderResolverTest extends TestCase
             $this->documents,
             $this->nav
         );
+    }
+
+    /** @var UrlGenerator */
+    private $router;
+
+    /** @var TranslateProvider */
+    private $translateProvider;
+
+    private function resolverWithCollections(array $collectionPids): BrandingPlaceholderResolver
+    {
+        $catalogue = $this->createMock(SiteCatalogue::class);
+        $catalogue->method('collectionPidsWithin')->willReturn($collectionPids);
+
+        return new BrandingPlaceholderResolver(
+            $this->router,
+            $this->translateProvider,
+            $this->programmesService,
+            $this->aggregationService,
+            $this->documents,
+            $this->nav,
+            null,
+            $catalogue
+        );
+    }
+
+    public function testAProgrammeWithACollectionLinksToItsCollections()
+    {
+        $resolvedBranding = $this->resolverWithCollections(['p0000001'])->resolve(
+            $this->branding(),
+            $this->buildContext(ProgrammeContainer::class, 0, 1, 0)
+        );
+
+        $this->assertContains(
+            '<li class="br-nav__item"><a class="br-nav__link" href="/programmes/b0000001/clips" data-linktrack="nav_clips">clips</a></li>' .
+            '<li class="br-nav__item"><a class="br-nav__link" href="/programmes/b0000001/collections" data-linktrack="nav_collections">collections</a></li>',
+            $resolvedBranding->getBodyFirst()
+        );
+    }
+
+    public function testAProgrammeWithNoCollectionHasNoCollectionsLink()
+    {
+        $resolvedBranding = $this->resolverWithCollections([])->resolve(
+            $this->branding(),
+            $this->buildContext(ProgrammeContainer::class, 0, 1, 0)
+        );
+
+        $this->assertNotContains('nav_collections', $resolvedBranding->getBodyFirst());
     }
 
     public function testContextIsNull()

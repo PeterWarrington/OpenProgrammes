@@ -151,6 +151,12 @@ programme_galleries:
     controller: App\Controller\Gallery\GalleriesController
     requirements: { pid: '[0-9b-df-hj-np-tv-z]{8,15}' }
 
+# The collections inside a programme (App\Catalogue\SiteCatalogue::collectionPidsWithin)
+programme_collections:
+    path: /programmes/{pid}/collections
+    controller: App\Controller\CollectionsController
+    requirements: { pid: '[0-9b-df-hj-np-tv-z]{8,15}' }
+
 # Gallery
 programme_gallery:
     path: /programmes/{pid}/{imagePid}
