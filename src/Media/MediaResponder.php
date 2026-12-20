@@ -57,12 +57,18 @@ class MediaResponder
     /**
      * @param bool $asAttachment true for a download (a podcast enclosure),
      *                           false to stream it in a media element
+     * @param string|null $storedPath a file DERIVED from $media to send in its
+     *                           place (a resized picture: App\Media\ImageVariants),
+     *                           relative to the store like Media::getPath().
+     *                           Same type, same name, same caching.
      * @throws NotFoundHttpException if the row's file is missing from the store
      */
-    public function serve(Request $request, Media $media, bool $asAttachment = false): Response
+    public function serve(Request $request, Media $media, bool $asAttachment = false, ?string $storedPath = null): Response
     {
-        if (!$this->storage->exists($media)) {
-            throw new NotFoundHttpException(sprintf('Media file "%s" is missing from the store', $media->getPath()));
+        $path = $storedPath ?? $media->getPath();
+
+        if (!$this->storage->exists($path)) {
+            throw new NotFoundHttpException(sprintf('Media file "%s" is missing from the store', $path));
         }
 
         $disposition = $asAttachment ? ResponseHeaderBag::DISPOSITION_ATTACHMENT : ResponseHeaderBag::DISPOSITION_INLINE;
@@ -76,7 +82,7 @@ class MediaResponder
             // for the body it ends up sending. The nosniff header for this
             // path is therefore in local/nginx/default.conf.template.
             $response = new Response('', 200, [
-                'X-Accel-Redirect' => $this->xAccelPrefix . '/' . $media->getPath(),
+                'X-Accel-Redirect' => $this->xAccelPrefix . '/' . $path,
                 'Content-Type' => $media->getMimeType(),
             ]);
             $response->headers->set(
@@ -84,7 +90,7 @@ class MediaResponder
                 $response->headers->makeDisposition($disposition, $filename, $this->asciiFallback($filename))
             );
         } else {
-            $response = new BinaryFileResponse($this->storage->absolutePath($media));
+            $response = new BinaryFileResponse($this->storage->absolutePath($path));
             $response->headers->set('Content-Type', $media->getMimeType());
             $response->setContentDisposition($disposition, $filename, $this->asciiFallback($filename));
             // Honour Range / If-Range, which is what makes <video> seekable.

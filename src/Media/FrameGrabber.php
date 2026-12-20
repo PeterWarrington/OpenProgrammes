@@ -29,20 +29,17 @@ class FrameGrabber
     /** How far in to start looking, at most, in seconds. */
     private const MAX_SEEK = 10;
 
-    /** @var string */
-    private $binary;
-
-    /** @var string|null|false false = not looked for yet */
-    private $resolved = false;
+    /** @var Ffmpeg */
+    private $ffmpeg;
 
     public function __construct(string $ffmpegBinary = 'ffmpeg')
     {
-        $this->binary = $ffmpegBinary;
+        $this->ffmpeg = new Ffmpeg($ffmpegBinary);
     }
 
     public function isAvailable(): bool
     {
-        return $this->resolve() !== null;
+        return $this->ffmpeg->isAvailable();
     }
 
     /**
@@ -51,8 +48,7 @@ class FrameGrabber
      */
     public function grab(string $source, string $kind, ?int $duration = null): ?string
     {
-        $ffmpeg = $this->resolve();
-        if ($ffmpeg === null || !is_file($source) || !MediaKind::isAudioVisual($kind)) {
+        if (!$this->ffmpeg->isAvailable() || !is_file($source) || !MediaKind::isAudioVisual($kind)) {
             return null;
         }
 
@@ -61,7 +57,7 @@ class FrameGrabber
         // shown at 16:9, say) stores non-square pixels that a player
         // stretches; a still taken as stored would come out squashed.
         $scale = sprintf("scale='trunc(iw*sar/2)*2':ih,setsar=1,scale='min(%d,iw)':-2", self::MAX_WIDTH);
-        $base = [$ffmpeg, '-nostdin', '-hide_banner', '-loglevel', 'error'];
+        $base = [];
         $tail = ['-frames:v', '1', '-q:v', '3', '-y', $out];
 
         if ($kind === MediaKind::VIDEO) {
@@ -81,7 +77,7 @@ class FrameGrabber
 
         foreach ($attempts as $command) {
             @unlink($out);
-            if ($this->run($command) && is_file($out) && filesize($out) > 0) {
+            if ($this->ffmpeg->run($command) && is_file($out) && filesize($out) > 0) {
                 return $out;
             }
         }
@@ -89,52 +85,5 @@ class FrameGrabber
         @unlink($out);
 
         return null;
-    }
-
-    /** @param string[] $command */
-    private function run(array $command): bool
-    {
-        $process = @proc_open($command, [
-            0 => ['file', '/dev/null', 'r'],
-            1 => ['file', '/dev/null', 'w'],
-            2 => ['file', '/dev/null', 'w'],
-        ], $pipes);
-
-        if (!is_resource($process)) {
-            return false;
-        }
-
-        return proc_close($process) === 0;
-    }
-
-    private function resolve(): ?string
-    {
-        if ($this->resolved !== false) {
-            return $this->resolved;
-        }
-
-        $this->resolved = null;
-
-        if (strpos($this->binary, '/') !== false) {
-            if (is_file($this->binary) && is_executable($this->binary)) {
-                $this->resolved = $this->binary;
-            }
-
-            return $this->resolved;
-        }
-
-        // php-fpm can be configured to clear the environment; the usual
-        // places are then still worth a look.
-        $path = (string) getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin';
-
-        foreach (explode(PATH_SEPARATOR, $path) as $directory) {
-            $candidate = rtrim($directory, '/') . '/' . $this->binary;
-            if ($directory !== '' && is_file($candidate) && is_executable($candidate)) {
-                $this->resolved = $candidate;
-                break;
-            }
-        }
-
-        return $this->resolved;
     }
 }

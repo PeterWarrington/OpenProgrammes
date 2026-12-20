@@ -3,6 +3,7 @@ declare(strict_types = 1);
 
 namespace App\Controller;
 
+use App\Media\ImageVariants;
 use App\Media\MediaLibrary;
 use App\Media\MediaResponder;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,18 +21,13 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * ## Resizing
  *
- * There is none. This PHP has neither gd nor imagick (see `php -m` in the
- * application image), so there is nothing to resample with: a recipe is parsed
- * and then the *original* bytes are served for every recipe of a given file.
- * That is correct but not cheap - a 3000px original is sent to a slot asking
- * for 320px - and the pages compensate only in that every presenter emits
- * `srcset`/`sizes`, so a browser at least picks one size rather than several.
- *
- * To add real resizing: install gd in local/Dockerfile, then derive a variant
- * per recipe in the media store next to the original (the recipe belongs in
- * the derived file's name) and serve that, falling back to the original when
- * the variant cannot be produced. Nothing outside this action and
- * App\Media\MediaStorage has to change for that, and no URL changes.
+ * The recipe is honoured: App\Media\ImageVariants makes the picture at that
+ * size and shape (cover-and-crop for `WxH`, letterboxed for `WxH_b`, width
+ * only for `Wxn`) once, keeps it in the media store, and this serves it. A
+ * list of 16:9 cards is therefore sixteen-by-nine whatever was uploaded, and
+ * an 80px slot costs an 80px file. When a variant cannot be made, the
+ * original is served exactly as before - see ImageVariants for why that is
+ * the only failure mode.
  *
  * ## No upload yet
  *
@@ -76,6 +72,7 @@ class ImageController
         Request $request,
         MediaLibrary $mediaLibrary,
         MediaResponder $responder,
+        ImageVariants $variants,
         string $recipe,
         string $filename
     ): Response {
@@ -94,15 +91,15 @@ class ImageController
         //
         // Falling back to the pid fixes every one of those at once, and is
         // honest rather than lenient: the pid is the picture's identity, the
-        // extension is not, and nothing here resamples or converts anything -
-        // the original bytes are served for every recipe, with the stored
-        // mime type. See App\Media\MediaRepository::findImageByPid().
+        // extension is not, and nothing converts between formats - a variant
+        // keeps its original's type, served with the stored mime type. See
+        // App\Media\MediaRepository::findImageByPid().
         if ($media === null) {
             $media = $mediaLibrary->findImageByPid($this->pidFrom($filename));
         }
 
         if ($media !== null) {
-            return $responder->serve($request, $media);
+            return $responder->serve($request, $media, false, $variants->pathFor($media, $recipe));
         }
 
         return $this->placeholder($recipe);
